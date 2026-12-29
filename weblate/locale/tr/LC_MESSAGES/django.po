@@ -34,7 +34,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: 2026-12-23 02:34+0000\n"
 "Last-Translator: Kaya Zeren <kayazeren@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Turkish <https://hosted.weblate.org/projects/weblate/"
@@ -2477,9 +2477,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
-"Kurallı ifade kipinde {{ component }} ekleyin. Dosya biçimi kipinde {{ "
-"component }}, {{ filename }}, {{ stem }}, {{ directory }} ya da {{ path }} "
-"kullanın."
+"Kurallı ifade kipinde {{ component }} ekleyin. Dosya biçimi kipinde "
+"{{ component }}, {{ filename }}, {{ stem }}, {{ directory }} ya da "
+"{{ path }} kullanın."
 
 msgid "Define the monolingual base filename"
 msgstr "Tek dil temel dosyası adını tanımlayın"
@@ -3012,6 +3012,21 @@ msgstr "ITS kural dosyasında çok fazla XPath ifadesi var."
 
 msgid "ITS XPath expression is too long."
 msgstr "ITS XPath ifadesi çok uzun."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Yüklenen dosyada çok fazla sayıda dil tanımı var."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS kural dosyası çok büyük."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS kural dosyasında çok fazla bileşen var."
 
 msgid "Too many ITS rule files."
 msgstr "Çok fazla ITS kural dosyası var."
@@ -5938,7 +5953,8 @@ msgstr "Çevirideki JSX ifadeleri kaynak ile aynı değil."
 #, python-format
 msgid ""
 "Translation flags can contain at most %d unquoted commas and colons in total."
-msgstr "Çeviri imlerinde en fazla %d tırnaksız virgül ve iki nokta bulunabilir."
+msgstr ""
+"Çeviri imlerinde en fazla %d tırnaksız virgül ve iki nokta bulunabilir."
 
 msgid "Placeholders"
 msgstr "Yer belirticiler"
@@ -6092,6 +6108,11 @@ msgstr "Yazı tipi"
 
 msgid "Font has to be in the same project as the font group."
 msgstr "Yazı tipi, yazı tipi grubu ile aynı projede olmalıdır."
+
+#, fuzzy
+#| msgid "Template rendering failed or exceeded its resource limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "Kalıp oluşturulamadı veya kaynak sınırlarını aştı."
 
 msgid "Unsupported file format."
 msgstr "Dosya biçimi desteklenmiyor."
@@ -10532,6 +10553,16 @@ msgstr "Bekleyen ödeme"
 
 msgid "Current plan"
 msgstr "Geçerli tarife"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Weblate deposunda eksik işlemeler"
+
+#, fuzzy
+#| msgid "Customer care is currently unavailable."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Şu anda müşteri destek hizmetleri verilmiyor."
 
 msgid "Extend trial"
 msgstr "Deneme süresini uzat"
@@ -18742,8 +18773,10 @@ msgstr[1] "Düzenlenen yazı çok uzun olacağından %d dizge değişmeden bıra
 msgid "%d string was left unchanged because it changed after the preview."
 msgid_plural ""
 "%d strings were left unchanged because they changed after the preview."
-msgstr[0] "Ön izleme sonrasında değiştirildiğinden %d dizge değişmeden bırakıldı."
-msgstr[1] "Ön izleme sonrasında değiştirildiğinden %d dizge değişmeden bırakıldı."
+msgstr[0] ""
+"Ön izleme sonrasında değiştirildiğinden %d dizge değişmeden bırakıldı."
+msgstr[1] ""
+"Ön izleme sonrasında değiştirildiğinden %d dizge değişmeden bırakıldı."
 
 msgid "Invalid target state."
 msgstr "Hedef durumu geçersiz."
@@ -19849,6 +19882,15 @@ msgstr "Depo dalları yüklenemedi. Lütfen yeniden deneyin."
 
 msgid "You do not have permission to edit this project."
 msgstr "Bu projeyi düzenleme izniniz yok."
+
+#, fuzzy
+#| msgid ""
+#| "The target workspace's billing plan only allows public projects without "
+#| "restricted components."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+"Hedef çalışma alanının faturalama planı, yalnızca kısıtlanmış bileşenleri "
+"olmayan herkese açık projelere izin verir."
 
 msgid "ZIP file containing translations"
 msgstr "Çevirilerin bulunduğu ZIP dosyası"
@@ -25526,9 +25568,6 @@ msgstr "Çalışma alanı kaldırıldı."
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "Sözlüğe göz at: %(name)s"
 
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr "Kalıp oluşturulamadı veya kaynak sınırlarını aştı."
-
 #~ msgid "Oversized template response."
 #~ msgstr "Kalıp yanıtı boyutu aştı."
 
@@ -27299,9 +27338,6 @@ msgstr "Çalışma alanı kaldırıldı."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Değişiklikleri uzak depoya it"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Weblate deposunda eksik işlemeler"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Uzak depodaki değişikliklerle güncelle"

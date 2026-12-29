@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Weblate / Application\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -77,8 +77,8 @@ msgstr ""
 #: weblate/templates/dashboard/user.html:113 weblate/templates/data.html:30
 #: weblate/templates/data.html:71 weblate/templates/data.html:137
 #: weblate/templates/language.html:75 weblate/templates/list-projects.html:3
-#: weblate/templates/snippets/list-objects.html:63 weblate/trans/forms.py:3431
-#: weblate/trans/forms.py:3775 weblate/trans/models/announcement.py:228
+#: weblate/templates/snippets/list-objects.html:63 weblate/trans/forms.py:3455
+#: weblate/trans/forms.py:3801 weblate/trans/models/announcement.py:228
 #: weblate/trans/models/category.py:114 weblate/trans/models/component.py:682
 #: weblate/trans/models/component.py:722 weblate/workspaces/models.py:172
 msgid "Project"
@@ -162,7 +162,7 @@ msgstr ""
 msgid "Commit e-mail"
 msgstr ""
 
-#: weblate/accounts/forms.py:306 weblate/accounts/models.py:1679
+#: weblate/accounts/forms.py:306 weblate/accounts/models.py:1680
 msgid "Use account e-mail address"
 msgstr ""
 
@@ -190,7 +190,7 @@ msgstr ""
 msgid "Public e-mail"
 msgstr ""
 
-#: weblate/accounts/forms.py:357 weblate/accounts/models.py:1696
+#: weblate/accounts/forms.py:357 weblate/accounts/models.py:1697
 msgid "Hide e-mail address from public view"
 msgstr ""
 
@@ -948,16 +948,16 @@ msgstr ""
 msgid "Site-wide"
 msgstr ""
 
-#: weblate/accounts/models.py:696 weblate/billing/models.py:349
+#: weblate/accounts/models.py:696 weblate/billing/models.py:351
 #: weblate/templates/billing/list.html:6
 #: weblate/templates/manage/workspaces.html:36
 #: weblate/templates/vcs/github_connections.html:27
 #: weblate/templates/vcs/github_installation_detail.html:56
 #: weblate/templates/vcs/github_repository_list.html:43
 #: weblate/templates/vcs/github_repository_list.html:90
-#: weblate/templates/workspaces.html:33 weblate/trans/forms.py:4305
-#: weblate/trans/forms.py:4337 weblate/trans/forms.py:4343
-#: weblate/trans/forms.py:4378 weblate/trans/models/project.py:334
+#: weblate/templates/workspaces.html:33 weblate/trans/forms.py:4336
+#: weblate/trans/forms.py:4368 weblate/trans/forms.py:4374
+#: weblate/trans/forms.py:4409 weblate/trans/models/project.py:334
 #: weblate/vcs/forms.py:64 weblate/vcs/models.py:102
 #: weblate/wladmin/models.py:215 weblate/workspaces/models.py:173
 msgid "Workspace"
@@ -1304,22 +1304,22 @@ msgstr ""
 msgid "Selecting component list has no effect when not shown on the dashboard."
 msgstr ""
 
-#: weblate/accounts/models.py:1614 weblate/trans/views/edit.py:1039
+#: weblate/accounts/models.py:1615 weblate/trans/views/edit.py:1039
 #, python-format
 msgid ""
 "Added %(language)s to your translated languages. You can adjust them in the "
 "settings."
 msgstr ""
 
-#: weblate/accounts/models.py:1659
+#: weblate/accounts/models.py:1660
 msgid "Use anonymous account name"
 msgstr ""
 
-#: weblate/accounts/models.py:1661
+#: weblate/accounts/models.py:1662
 msgid "Use account name"
 msgstr ""
 
-#: weblate/accounts/models.py:1852
+#: weblate/accounts/models.py:1853
 msgid "Please provide an e-mail address for submitting translations."
 msgstr ""
 
@@ -1700,7 +1700,7 @@ msgid "You can confirm your registration only while signed in."
 msgstr ""
 
 #: weblate/accounts/pipeline.py:715 weblate/accounts/pipeline.py:959
-#: weblate/accounts/views.py:1654 weblate/auth/views.py:377
+#: weblate/accounts/views.py:1652 weblate/auth/views.py:377
 msgid ""
 "This invitation can be accepted only by the e-mail address chosen by the "
 "inviter; it can't be used by your account."
@@ -1783,8 +1783,8 @@ msgstr ""
 msgid "%(name)s (#%(id)s)"
 msgstr ""
 
-#: weblate/accounts/views.py:334 weblate/accounts/views.py:1860
-#: weblate/accounts/views.py:1965 weblate/templates/accounts/email-sent.html:8
+#: weblate/accounts/views.py:334 weblate/accounts/views.py:1858
+#: weblate/accounts/views.py:1963 weblate/templates/accounts/email-sent.html:8
 #: weblate/templates/accounts/reset.html:9
 #: weblate/templates/accounts/reset.html:36
 #: weblate/templates/accounts/user.html:460
@@ -1802,105 +1802,106 @@ msgstr ""
 msgid "E-mail verification"
 msgstr ""
 
-#: weblate/accounts/views.py:343 weblate/accounts/views.py:1681
+#: weblate/accounts/views.py:343 weblate/accounts/views.py:1679
 msgid "User registration"
 msgstr ""
 
-#: weblate/accounts/views.py:389
+#: weblate/accounts/views.py:389 weblate/accounts/views.py:421
+#: weblate/billing/views.py:220
 msgid "Could not send message to administrator."
 msgstr ""
 
-#: weblate/accounts/views.py:408 weblate/accounts/views.py:429
+#: weblate/accounts/views.py:426
 msgid "Your request has been sent, you will shortly hear from us."
 msgstr ""
 
-#: weblate/accounts/views.py:621
+#: weblate/accounts/views.py:619
 msgid "Your profile has been updated."
 msgstr ""
 
-#: weblate/accounts/views.py:696
+#: weblate/accounts/views.py:694
 msgid "User profile"
 msgstr ""
 
-#: weblate/accounts/views.py:725
+#: weblate/accounts/views.py:723
 msgid "An account e-mail address is required to confirm account removal."
 msgstr ""
 
-#: weblate/accounts/views.py:742
+#: weblate/accounts/views.py:740
 msgid "Your account has been removed."
 msgstr ""
 
-#: weblate/accounts/views.py:821
+#: weblate/accounts/views.py:819
 msgid "Too many messages sent, please try again later."
 msgstr ""
 
-#: weblate/accounts/views.py:860 weblate/accounts/views.py:1377
+#: weblate/accounts/views.py:858 weblate/accounts/views.py:1375
 #: weblate/templates/accounts/contact.html:11 weblate/templates/footer.html:41
 msgid "Contact"
 msgstr ""
 
-#: weblate/accounts/views.py:886 weblate/templates/accounts/hosting.html:7
+#: weblate/accounts/views.py:884 weblate/templates/accounts/hosting.html:7
 msgid "Hosting"
 msgstr ""
 
-#: weblate/accounts/views.py:904
+#: weblate/accounts/views.py:902
 msgid "Invalid trial plan."
 msgstr ""
 
-#: weblate/accounts/views.py:913
+#: weblate/accounts/views.py:911
 msgid ""
 "Seems you've already requested a trial period recently. Please contact us "
 "with your inquiry so we can find the best solution for you."
 msgstr ""
 
-#: weblate/accounts/views.py:935
+#: weblate/accounts/views.py:933
 msgid ""
 "Your trial period is now up and running; create your translation project and "
 "start Weblating!"
 msgstr ""
 
-#: weblate/accounts/views.py:945 weblate/templates/accounts/hosting.html:64
+#: weblate/accounts/views.py:943 weblate/templates/accounts/hosting.html:64
 #: weblate/templates/accounts/trial.html:7
 msgid "Gratis trial"
 msgstr ""
 
-#: weblate/accounts/views.py:974
+#: weblate/accounts/views.py:972
 #, python-format
 msgid "Notification diagnostics for %(user)s"
 msgstr ""
 
-#: weblate/accounts/views.py:1164
+#: weblate/accounts/views.py:1162
 #, python-format
 msgid "Reverting edits by %(user)s site-wide was scheduled."
 msgstr ""
 
-#: weblate/accounts/views.py:1180
+#: weblate/accounts/views.py:1178
 #, python-format
 msgid "Cleaning up contributions by %(user)s site-wide was scheduled."
 msgstr ""
 
-#: weblate/accounts/views.py:1187 weblate/trans/views/acl.py:482
+#: weblate/accounts/views.py:1185 weblate/trans/views/acl.py:482
 msgid "No cleanup action was selected."
 msgstr ""
 
-#: weblate/accounts/views.py:1376 weblate/templates/base.html:486
+#: weblate/accounts/views.py:1374 weblate/templates/base.html:486
 msgid "Website"
 msgstr ""
 
-#: weblate/accounts/views.py:1378
+#: weblate/accounts/views.py:1376
 msgid "Code site"
 msgstr ""
 
-#: weblate/accounts/views.py:1398
+#: weblate/accounts/views.py:1396
 msgid "This profile link is no longer available."
 msgstr ""
 
-#: weblate/accounts/views.py:1410
+#: weblate/accounts/views.py:1408
 #: weblate/templates/accounts/user_profile_link.html:19
 msgid "External profile link"
 msgstr ""
 
-#: weblate/accounts/views.py:1546 weblate/templates/403.html:20
+#: weblate/accounts/views.py:1544 weblate/templates/403.html:20
 #: weblate/templates/404.html:21 weblate/templates/accounts/2fa.html:7
 #: weblate/templates/accounts/2fa.html:33
 #: weblate/templates/accounts/login.html:7
@@ -1914,208 +1915,208 @@ msgstr ""
 msgid "Sign in"
 msgstr ""
 
-#: weblate/accounts/views.py:1596
+#: weblate/accounts/views.py:1594
 msgid "Signed out"
 msgstr ""
 
-#: weblate/accounts/views.py:1713 weblate/templates/accounts/email.html:11
+#: weblate/accounts/views.py:1711 weblate/templates/accounts/email.html:11
 #: weblate/templates/accounts/email.html:26
 #: weblate/templates/accounts/profile.html:166
 #: weblate/templates/accounts/profile.html:585
 msgid "Add and verify e-mail address"
 msgstr ""
 
-#: weblate/accounts/views.py:1764 weblate/accounts/views.py:1922
+#: weblate/accounts/views.py:1762 weblate/accounts/views.py:1920
 msgid "Cannot reset password, e-mail authentication is turned off."
 msgstr ""
 
-#: weblate/accounts/views.py:1802 weblate/templates/accounts/profile.html:445
+#: weblate/accounts/views.py:1800 weblate/templates/accounts/profile.html:445
 #: weblate/wladmin/templates/admin/base.html:13
 msgid "Change password"
 msgstr ""
 
-#: weblate/accounts/views.py:1802 weblate/templates/accounts/profile.html:447
+#: weblate/accounts/views.py:1800 weblate/templates/accounts/profile.html:447
 msgid "Set password"
 msgstr ""
 
-#: weblate/accounts/views.py:1827 weblate/accounts/views.py:1847
+#: weblate/accounts/views.py:1825 weblate/accounts/views.py:1845
 msgid "Password reset has been already completed."
 msgstr ""
 
-#: weblate/accounts/views.py:1834
+#: weblate/accounts/views.py:1832
 msgid "Too many password reset attempts. Please try again later."
 msgstr ""
 
-#: weblate/accounts/views.py:2009
+#: weblate/accounts/views.py:2007
 msgid "Request the export again after verification."
 msgstr ""
 
-#: weblate/accounts/views.py:2040
+#: weblate/accounts/views.py:2038
 #, python-format
 msgid " and %s more"
 msgstr ""
 
-#: weblate/accounts/views.py:2043
+#: weblate/accounts/views.py:2041
 #, python-format
 msgid "Some settings could not be imported: %s"
 msgstr ""
 
-#: weblate/accounts/views.py:2046
+#: weblate/accounts/views.py:2044
 msgid "Your settings have been imported."
 msgstr ""
 
-#: weblate/accounts/views.py:2243
+#: weblate/accounts/views.py:2241
 msgid "Could not remove user identity"
 msgstr ""
 
-#: weblate/accounts/views.py:2253
+#: weblate/accounts/views.py:2251
 msgid "Add another identity by confirming your e-mail address first."
 msgstr ""
 
-#: weblate/accounts/views.py:2350
+#: weblate/accounts/views.py:2348
 msgid "Could not complete registration."
 msgstr ""
 
-#: weblate/accounts/views.py:2353
+#: weblate/accounts/views.py:2351
 msgid "Please check if you have already registered an account."
 msgstr ""
 
-#: weblate/accounts/views.py:2353
+#: weblate/accounts/views.py:2351
 msgid "You can also request a new password, if you have lost your credentials."
 msgstr ""
 
-#: weblate/accounts/views.py:2363
+#: weblate/accounts/views.py:2361
 msgid "Please authenticate with the provider again."
 msgstr ""
 
-#: weblate/accounts/views.py:2366
+#: weblate/accounts/views.py:2364
 msgid ""
 "The authentication response could not be verified. Please try signing in "
 "again."
 msgstr ""
 
-#: weblate/accounts/views.py:2370
+#: weblate/accounts/views.py:2368
 msgid "The authentication response has expired. Please try signing in again."
 msgstr ""
 
-#: weblate/accounts/views.py:2374
+#: weblate/accounts/views.py:2372
 msgid "The authorization code was rejected. Please try signing in again."
 msgstr ""
 
-#: weblate/accounts/views.py:2378
+#: weblate/accounts/views.py:2376
 msgid ""
 "Authentication could not be completed. Please try signing in again. If the "
 "problem persists, contact the administrator."
 msgstr ""
 
-#: weblate/accounts/views.py:2387
+#: weblate/accounts/views.py:2385
 msgid ""
 "Try resetting your password again to verify your identity, the confirmation "
 "link probably expired."
 msgstr ""
 
-#: weblate/accounts/views.py:2394
+#: weblate/accounts/views.py:2392
 msgid ""
 "Try registering again to verify your identity, the confirmation link "
 "probably expired."
 msgstr ""
 
-#: weblate/accounts/views.py:2402
+#: weblate/accounts/views.py:2400
 msgid "Could not authenticate due to invalid session state."
 msgstr ""
 
-#: weblate/accounts/views.py:2506
+#: weblate/accounts/views.py:2504
 msgid "New registrations are turned off."
 msgstr ""
 
-#: weblate/accounts/views.py:2510
+#: weblate/accounts/views.py:2508
 msgid "Got no e-mail address from third party authentication service."
 msgstr ""
 
-#: weblate/accounts/views.py:2513
+#: weblate/accounts/views.py:2511
 msgid "Please register using e-mail instead."
 msgstr ""
 
-#: weblate/accounts/views.py:2557
+#: weblate/accounts/views.py:2555
 msgid "Could not parse RelayState from SAML Identity Provider."
 msgstr ""
 
-#: weblate/accounts/views.py:2561
+#: weblate/accounts/views.py:2559
 msgid "Authentication cancelled."
 msgstr ""
 
-#: weblate/accounts/views.py:2565
+#: weblate/accounts/views.py:2563
 msgid "The server does not allow authentication."
 msgstr ""
 
-#: weblate/accounts/views.py:2571
+#: weblate/accounts/views.py:2569
 msgid "The supplied user identity is already in use for another account."
 msgstr ""
 
-#: weblate/accounts/views.py:2574
+#: weblate/accounts/views.py:2572
 msgid "The supplied e-mail address is already in use for another account."
 msgstr ""
 
-#: weblate/accounts/views.py:2577
+#: weblate/accounts/views.py:2575
 msgid "The supplied username is already in use for another account."
 msgstr ""
 
-#: weblate/accounts/views.py:2598
+#: weblate/accounts/views.py:2596
 msgid ""
 "The authentication provider is temporarily unavailable. Please try again "
 "later."
 msgstr ""
 
-#: weblate/accounts/views.py:2612
+#: weblate/accounts/views.py:2610
 msgid "Authentication needs an administrator to check its configuration."
 msgstr ""
 
-#: weblate/accounts/views.py:2620
+#: weblate/accounts/views.py:2618
 msgid ""
 "Authentication could not be completed. Please contact the administrator."
 msgstr ""
 
-#: weblate/accounts/views.py:2850 weblate/accounts/views.py:2870
+#: weblate/accounts/views.py:2848 weblate/accounts/views.py:2868
 msgid "Notification settings adjusted."
 msgstr ""
 
-#: weblate/accounts/views.py:2863
+#: weblate/accounts/views.py:2861
 msgid ""
 "The notification change link is no longer valid, please sign in to configure "
 "notifications."
 msgstr ""
 
-#: weblate/accounts/views.py:3217
+#: weblate/accounts/views.py:3222
 msgid "The security key was removed."
 msgstr ""
 
-#: weblate/accounts/views.py:3218
+#: weblate/accounts/views.py:3223
 #, python-format
 msgid "The security key %s was registered."
 msgstr ""
 
-#: weblate/accounts/views.py:3287
+#: weblate/accounts/views.py:3292
 msgid "The authentication app was removed."
 msgstr ""
 
-#: weblate/accounts/views.py:3288
+#: weblate/accounts/views.py:3293
 #, python-format
 msgid "The authentication app %s was registered."
 msgstr ""
 
-#: weblate/accounts/views.py:3376
+#: weblate/accounts/views.py:3381
 msgid ""
 "This authentication app registration is no longer valid. Start a new "
 "registration."
 msgstr ""
 
-#: weblate/accounts/views.py:3457
+#: weblate/accounts/views.py:3462
 msgid ""
 "Too many failed authentication attempts. Please reset your password to "
 "regain access to your account."
 msgstr ""
 
-#: weblate/accounts/views.py:3576
+#: weblate/accounts/views.py:3581
 msgid "Second factor sign in"
 msgstr ""
 
@@ -2914,7 +2915,7 @@ msgid "Discovery method"
 msgstr ""
 
 #: weblate/addons/forms.py:1069 weblate/checks/placeholders.py:253
-#: weblate/trans/forms.py:4864
+#: weblate/trans/forms.py:4895
 msgid "Regular expression"
 msgstr ""
 
@@ -2922,7 +2923,7 @@ msgstr ""
 #: weblate/templates/snippets/libre-checklist.html:26
 #: weblate/templates/trans/alert/unsupportedconfiguration.html:16
 #: weblate/templates/trans/discover-choice.html:7 weblate/trans/forms.py:1018
-#: weblate/trans/forms.py:3475 weblate/trans/models/component.py:855
+#: weblate/trans/forms.py:3499 weblate/trans/models/component.py:855
 msgid "File format"
 msgstr ""
 
@@ -3268,7 +3269,7 @@ msgstr ""
 msgid "Could not parse CSS selector: %s"
 msgstr ""
 
-#: weblate/addons/forms.py:1907 weblate/billing/models.py:805
+#: weblate/addons/forms.py:1907 weblate/billing/models.py:812
 #: weblate/templates/snippets/query-builder.html:16
 #: weblate/templates/snippets/query-builder.html:20
 #: weblate/templates/snippets/translation.html:12 weblate/trans/admin.py:239
@@ -3594,105 +3595,117 @@ msgid ""
 "project configuration."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:40
+#: weblate/addons/gettext_rules.py:43
 msgid "ITS rule file is too large."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:54
+#: weblate/addons/gettext_rules.py:57
 msgid "ITS rules must be encoded in UTF-8."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:60
+#: weblate/addons/gettext_rules.py:63
 msgid "ITS rule file contains too many XPath expressions."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:63
+#: weblate/addons/gettext_rules.py:66
 msgid "ITS XPath expression is too long."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:69
-msgid "Too many ITS rule files."
+#: weblate/addons/gettext_rules.py:78
+msgid "ITS rule file contains too many namespace declarations."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:71
-msgid "ITS rule files are too large."
+#: weblate/addons/gettext_rules.py:83
+msgid "ITS rule namespace URI is too long."
+msgstr ""
+
+#: weblate/addons/gettext_rules.py:92
+msgid "ITS rule file contains too many attributes."
 msgstr ""
 
 #: weblate/addons/gettext_rules.py:98
+msgid "Too many ITS rule files."
+msgstr ""
+
+#: weblate/addons/gettext_rules.py:100
+msgid "ITS rule files are too large."
+msgstr ""
+
+#: weblate/addons/gettext_rules.py:127
 msgid "ITS directories must be a list of strings."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:101
+#: weblate/addons/gettext_rules.py:130
 msgid "Invalid ITS directory path."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:124
+#: weblate/addons/gettext_rules.py:153
 msgid "ITS rules must not contain a document type."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:129
+#: weblate/addons/gettext_rules.py:158
 msgid "Invalid ITS rule document root."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:133
+#: weblate/addons/gettext_rules.py:164
 msgid "ITS rule file contains too many elements."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:135
+#: weblate/addons/gettext_rules.py:166
 msgid "Unsupported ITS rule content."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:143
+#: weblate/addons/gettext_rules.py:174
 msgid "Unsupported ITS locating rule."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:145
+#: weblate/addons/gettext_rules.py:176
 msgid "ITS locating rules require a pattern."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:152
+#: weblate/addons/gettext_rules.py:183
 msgid "ITS locating rules require a target or a document rule."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:155
+#: weblate/addons/gettext_rules.py:186
 msgid "ITS document rules require a target."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:157
+#: weblate/addons/gettext_rules.py:188
 msgid "Unsupported ITS rule namespace."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:162
+#: weblate/addons/gettext_rules.py:193
 msgid "External ITS rule references are not allowed."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:184
+#: weblate/addons/gettext_rules.py:211
 msgid "ITS targets must name a rule in the same directory."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:188
+#: weblate/addons/gettext_rules.py:215
 msgid "ITS target is missing or is a symbolic link."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:202
+#: weblate/addons/gettext_rules.py:229
 msgid "ITS directories must not contain symbolic links."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:206
+#: weblate/addons/gettext_rules.py:233
 #, python-format
 msgid "ITS directory does not exist: %(path)s"
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:214
+#: weblate/addons/gettext_rules.py:241
 msgid "ITS rules must be regular files, not symbolic links."
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:223
+#: weblate/addons/gettext_rules.py:250
 #, python-format
 msgid "Invalid ITS rule %(path)s: %(error)s"
 msgstr ""
 
-#: weblate/addons/gettext_rules.py:231
+#: weblate/addons/gettext_rules.py:258
 #, python-format
 msgid "Could not parse ITS rule: %(path)s"
 msgstr ""
@@ -4147,7 +4160,7 @@ msgstr ""
 
 #: weblate/api/serializers.py:4314
 #: weblate/templates/snippets/saved-search-table.html:7
-#: weblate/trans/forms.py:5367 weblate/trans/models/saved_search.py:46
+#: weblate/trans/forms.py:5398 weblate/trans/models/saved_search.py:46
 msgid "Search query"
 msgstr ""
 
@@ -4203,7 +4216,7 @@ msgstr ""
 msgid "Expected an object."
 msgstr ""
 
-#: weblate/api/views.py:1754 weblate/trans/forms.py:5588
+#: weblate/api/views.py:1754 weblate/trans/forms.py:5619
 msgid "At least one team is required for a project token."
 msgstr ""
 
@@ -4239,7 +4252,7 @@ msgstr ""
 msgid "You do not have permission to approve strings."
 msgstr ""
 
-#: weblate/api/views.py:4960 weblate/trans/models/translation.py:4235
+#: weblate/api/views.py:4960 weblate/trans/models/translation.py:4224
 msgid "This string seems to already exist."
 msgstr ""
 
@@ -4249,7 +4262,7 @@ msgstr ""
 
 #: weblate/api/views.py:6538 weblate/templates/addons/addon_components.html:16
 #: weblate/templates/component.html:418 weblate/trans/diagnostics.py:67
-#: weblate/trans/forms.py:3435 weblate/trans/forms.py:3782
+#: weblate/trans/forms.py:3459 weblate/trans/forms.py:3808
 #: weblate/trans/models/announcement.py:235
 #: weblate/trans/models/category.py:119 weblate/trans/models/component.py:688
 #: weblate/trans/views/reports.py:483
@@ -5054,11 +5067,11 @@ msgstr ""
 msgid "From component list"
 msgstr ""
 
-#: weblate/auth/models.py:602 weblate/billing/admin.py:81
-#: weblate/billing/models.py:797 weblate/templates/accounts/profile.html:717
+#: weblate/auth/models.py:602 weblate/billing/admin.py:120
+#: weblate/billing/models.py:804 weblate/templates/accounts/profile.html:717
 #: weblate/templates/auth/team.html:97 weblate/templates/base.html:124
 #: weblate/templates/billing/list.html:8
-#: weblate/templates/billing/status.html:119 weblate/templates/language.html:13
+#: weblate/templates/billing/status.html:128 weblate/templates/language.html:13
 #: weblate/templates/manage/teams.html:30
 #: weblate/templates/manage/users.html:66 weblate/templates/projects.html:7
 #: weblate/templates/snippets/info.html:426
@@ -5083,7 +5096,7 @@ msgstr ""
 #: weblate/templates/snippets/info.html:536
 #: weblate/templates/snippets/info.html:556
 #: weblate/templates/trans/project-access.html:318
-#: weblate/templates/workspace-language.html:14 weblate/trans/forms.py:4262
+#: weblate/templates/workspace-language.html:14 weblate/trans/forms.py:4293
 msgid "Components"
 msgstr ""
 
@@ -5099,7 +5112,7 @@ msgstr ""
 msgid "Language selection"
 msgstr ""
 
-#: weblate/auth/models.py:627 weblate/billing/models.py:833
+#: weblate/auth/models.py:627 weblate/billing/models.py:840
 #: weblate/lang/views.py:56 weblate/templates/accounts/profile.html:41
 #: weblate/templates/accounts/profile.html:287
 #: weblate/templates/accounts/profile.html:718
@@ -5116,8 +5129,8 @@ msgstr ""
 #: weblate/templates/snippets/info.html:562
 #: weblate/templates/trans/project-access.html:317
 #: weblate/templates/workspace.html:14 weblate/trans/admin.py:247
-#: weblate/trans/formatting.py:895 weblate/trans/forms.py:1716
-#: weblate/trans/forms.py:4517 weblate/wladmin/models.py:461
+#: weblate/trans/formatting.py:898 weblate/trans/forms.py:1716
+#: weblate/trans/forms.py:4548 weblate/wladmin/models.py:461
 msgid "Languages"
 msgstr ""
 
@@ -5177,7 +5190,7 @@ msgstr ""
 msgid "A user with that username already exists."
 msgstr ""
 
-#: weblate/auth/models.py:1246 weblate/billing/models.py:360
+#: weblate/auth/models.py:1246 weblate/billing/models.py:362
 #: weblate/memory/models.py:1160 weblate/templates/check_list.html:38
 #: weblate/templates/vcs/github_connections.html:47
 #: weblate/templates/vcs/github_installation_detail.html:67
@@ -5209,7 +5222,7 @@ msgstr ""
 #: weblate/templates/trans/project-access.html:75
 #: weblate/templates/trans/project-access.html:309
 #: weblate/templates/trans/project-access.html:415
-#: weblate/templates/workspace-access.html:17 weblate/trans/forms.py:5481
+#: weblate/templates/workspace-access.html:17 weblate/trans/forms.py:5512
 #: weblate/wladmin/forms.py:255 weblate/wladmin/forms.py:302
 #: weblate/wladmin/views.py:157
 msgid "Teams"
@@ -5426,8 +5439,8 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
-#: weblate/auth/permissions.py:1056 weblate/trans/models/translation.py:2921
-#: weblate/trans/models/translation.py:3711
+#: weblate/auth/permissions.py:1056 weblate/trans/models/translation.py:2914
+#: weblate/trans/models/translation.py:3700
 msgid "Propose this source term for review before adding it."
 msgstr ""
 
@@ -5635,7 +5648,7 @@ msgid "Invalid CEL condition: %s"
 msgstr ""
 
 #: weblate/automation/forms.py:98 weblate/templates/lang/language_form.html:11
-#: weblate/trans/forms.py:3972 weblate/trans/forms.py:4218
+#: weblate/trans/forms.py:4003 weblate/trans/forms.py:4249
 msgid "Workflow"
 msgstr ""
 
@@ -5812,7 +5825,7 @@ msgid "Add condition"
 msgstr ""
 
 #: weblate/automation/ui.py:106 weblate/templates/keyboard-shortcuts.html:27
-#: weblate/trans/forms.py:5286
+#: weblate/trans/forms.py:5317
 msgid "Action"
 msgstr ""
 
@@ -5876,7 +5889,7 @@ msgid ""
 "Please describe the project and your relation to it, preferably in English."
 msgstr ""
 
-#: weblate/billing/forms.py:49 weblate/billing/models.py:343
+#: weblate/billing/forms.py:49 weblate/billing/models.py:345
 #: weblate/templates/billing/detail-content.html:14
 msgid "Billing plan"
 msgstr ""
@@ -5890,161 +5903,161 @@ msgid ""
 "Set this billing to the regular trial period and clear scheduled removal."
 msgstr ""
 
-#: weblate/billing/models.py:307 weblate/billing/models.py:318
+#: weblate/billing/models.py:309 weblate/billing/models.py:320
 #: weblate/trans/workspace_move.py:99
 msgid "No valid billing found or limit exceeded."
 msgstr ""
 
-#: weblate/billing/models.py:356 weblate/templates/billing/status.html:17
+#: weblate/billing/models.py:358 weblate/templates/billing/status.html:24
 msgid "Customer name"
 msgstr ""
 
-#: weblate/billing/models.py:361 weblate/templates/billing/state-snippet.html:7
+#: weblate/billing/models.py:363 weblate/templates/billing/state-snippet.html:7
 #: weblate/templates/manage/billing.html:12
 msgid "Trial"
 msgstr ""
 
-#: weblate/billing/models.py:362 weblate/templates/billing/state-snippet.html:9
+#: weblate/billing/models.py:364 weblate/templates/billing/state-snippet.html:9
 #: weblate/templates/manage/billing.html:47
 msgid "Terminated"
 msgstr ""
 
-#: weblate/billing/models.py:365
+#: weblate/billing/models.py:367
 msgid "Billing state"
 msgstr ""
 
-#: weblate/billing/models.py:370 weblate/templates/billing/list.html:12
-#: weblate/templates/billing/status.html:23
+#: weblate/billing/models.py:372 weblate/templates/billing/list.html:12
+#: weblate/templates/billing/status.html:30
 msgid "Trial expiry date"
 msgstr ""
 
-#: weblate/billing/models.py:376
+#: weblate/billing/models.py:378
 #: weblate/templates/billing/libre-cleanup-warning.html:4
 #: weblate/templates/billing/list.html:15
 #: weblate/templates/billing/state-snippet.html:13
-#: weblate/templates/billing/status.html:37
+#: weblate/templates/billing/status.html:44
 #: weblate/templates/manage/alerts.html:40
 #: weblate/templates/manage/billing.html:40
 msgid "Scheduled removal"
 msgstr ""
 
-#: weblate/billing/models.py:380
+#: weblate/billing/models.py:382
 msgid "Paid"
 msgstr ""
 
-#: weblate/billing/models.py:392
+#: weblate/billing/models.py:394
 msgid "In limits"
 msgstr ""
 
-#: weblate/billing/models.py:403
+#: weblate/billing/models.py:405
 msgid "Inactive recurring payment notification"
 msgstr ""
 
-#: weblate/billing/models.py:408
+#: weblate/billing/models.py:410
 msgid "Latest upstream commit"
 msgstr ""
 
-#: weblate/billing/models.py:413
+#: weblate/billing/models.py:415
 msgid "Oldest pending Weblate change"
 msgstr ""
 
-#: weblate/billing/models.py:418
+#: weblate/billing/models.py:420
 msgid "Repository changes alert"
 msgstr ""
 
-#: weblate/billing/models.py:423
+#: weblate/billing/models.py:425
 msgid "Push failure alert"
 msgstr ""
 
-#: weblate/billing/models.py:428
+#: weblate/billing/models.py:430
 msgid "Scheduled recurring payment disablement"
 msgstr ""
 
-#: weblate/billing/models.py:621
+#: weblate/billing/models.py:628
 msgid "Billing workspace can not be changed."
 msgstr ""
 
-#: weblate/billing/models.py:681
+#: weblate/billing/models.py:688
 msgid "Billing needs to be saved before assigning projects."
 msgstr ""
 
-#: weblate/billing/models.py:691
+#: weblate/billing/models.py:698
 msgid "Project already belongs to another workspace."
 msgstr ""
 
-#: weblate/billing/models.py:695
+#: weblate/billing/models.py:702
 msgid "Project needs to be saved before assigning it to billing."
 msgstr ""
 
-#: weblate/billing/models.py:785
+#: weblate/billing/models.py:792
 msgid "Changes in last month"
 msgstr ""
 
-#: weblate/billing/models.py:789
+#: weblate/billing/models.py:796
 msgid "Number of changes"
 msgstr ""
 
-#: weblate/billing/models.py:813 weblate/wladmin/models.py:458
+#: weblate/billing/models.py:820 weblate/wladmin/models.py:458
 msgid "Hosted strings"
 msgstr ""
 
-#: weblate/billing/models.py:825 weblate/trans/admin.py:243
+#: weblate/billing/models.py:832 weblate/trans/admin.py:243
 #: weblate/trans/views/reports.py:485
 msgid "Source words"
 msgstr ""
 
-#: weblate/billing/models.py:866 weblate/templates/addons/generate_help.html:54
+#: weblate/billing/models.py:873 weblate/templates/addons/generate_help.html:54
 msgid "Number of strings"
 msgstr ""
 
-#: weblate/billing/models.py:876 weblate/templates/billing/status.html:108
+#: weblate/billing/models.py:883 weblate/templates/billing/status.html:117
 msgid "Last invoice"
 msgstr ""
 
-#: weblate/billing/models.py:881
+#: weblate/billing/models.py:888
 msgid "N/A"
 msgstr ""
 
 #. Translators: Whether the package is inside displayed (soft) limits
-#: weblate/billing/models.py:886
+#: weblate/billing/models.py:893
 msgid "In display limits"
 msgstr ""
 
-#: weblate/billing/models.py:1234
+#: weblate/billing/models.py:1241
 #, python-format
 msgid "Contains %d project"
 msgid_plural "Contains %d projects"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/billing/models.py:1249
+#: weblate/billing/models.py:1256
 msgid "Project website missing!"
 msgstr ""
 
-#: weblate/billing/models.py:1256
+#: weblate/billing/models.py:1263
 msgid "Only public projects are allowed"
 msgstr ""
 
-#: weblate/billing/models.py:1273
+#: weblate/billing/models.py:1280
 #, python-format
 msgid "Contains %d component"
 msgid_plural "Contains %d components"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/billing/models.py:1285
+#: weblate/billing/models.py:1292
 msgid "Restricted components are not allowed by this billing plan."
 msgstr ""
 
-#: weblate/billing/models.py:1293
+#: weblate/billing/models.py:1300
 msgid "Missing license"
 msgstr ""
 
-#: weblate/billing/models.py:1295
+#: weblate/billing/models.py:1302
 msgid "Not a libre license"
 msgstr ""
 
-#: weblate/billing/models.py:1510 weblate/templates/accounts/user.html:214
+#: weblate/billing/models.py:1517 weblate/templates/accounts/user.html:214
 #: weblate/templates/billing/merge.html:10
 #: weblate/templates/billing/overview.html:10
 #: weblate/templates/manage/billing.html:57 weblate/templates/project.html:208
@@ -6054,77 +6067,78 @@ msgstr ""
 msgid "Billing"
 msgstr ""
 
-#: weblate/billing/models.py:1514 weblate/templates/billing/log-table.html:7
+#: weblate/billing/models.py:1521 weblate/templates/billing/log-table.html:7
 msgid "Billing event"
 msgstr ""
 
-#: weblate/billing/models.py:1531
+#: weblate/billing/models.py:1538
 msgid "Workspace has no components."
 msgstr ""
 
-#: weblate/billing/models.py:1546
+#: weblate/billing/models.py:1553
 msgid "monthly"
 msgstr ""
 
-#: weblate/billing/models.py:1548
+#: weblate/billing/models.py:1555
 msgid "yearly"
 msgstr ""
 
-#: weblate/billing/models.py:1549
+#: weblate/billing/models.py:1556
 msgid "unknown period"
 msgstr ""
 
-#: weblate/billing/models.py:1556
+#: weblate/billing/models.py:1563
 msgid "Changed from \"{}\" to \"{}\"."
 msgstr ""
 
-#: weblate/billing/models.py:1568
+#: weblate/billing/models.py:1575
 msgid "Payment \"{}\" initiated for \"{}\" ({})."
 msgstr ""
 
-#: weblate/billing/models.py:1577
+#: weblate/billing/models.py:1584
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected: {}."
 msgstr ""
 
-#: weblate/billing/models.py:1584
+#: weblate/billing/models.py:1591
 msgid "Payment \"{}\" for \"{}\" ({}) was rejected."
 msgstr ""
 
-#: weblate/billing/models.py:1591
+#: weblate/billing/models.py:1598
 msgid "Automatic payment \"{}\" received for \"{}\" ({})."
 msgstr ""
 
-#: weblate/billing/models.py:1593
+#: weblate/billing/models.py:1600
 msgid "Payment \"{}\" received for \"{}\" ({})."
 msgstr ""
 
-#: weblate/billing/models.py:1611
+#: weblate/billing/models.py:1618
 msgid "Merged billing \"{}\" into \"{}\"."
 msgstr ""
 
-#: weblate/billing/tasks.py:112
+#: weblate/billing/tasks.py:158
 msgid ""
 "You will stop receiving this notification once you pay the bills or the "
 "project is removed."
 msgstr ""
 
-#: weblate/billing/tasks.py:117
+#: weblate/billing/tasks.py:163
 msgid ""
 "You will stop receiving this notification once you change to regular "
 "subscription or the project is removed."
 msgstr ""
 
-#: weblate/billing/views.py:165
+#: weblate/billing/views.py:170
 #: weblate/templates/billing/detail-content.html:32
 #: weblate/templates/billing/detail-content.html:53
 msgid "To terminate billing you have to remove all projects first."
 msgstr ""
 
-#: weblate/billing/views.py:307
+#: weblate/billing/views.py:353
 msgid "Externally managed billings cannot be merged."
 msgstr ""
 
-#: weblate/billing/views.py:360 weblate/billing/views.py:379
+#: weblate/billing/views.py:356 weblate/billing/views.py:411
+#: weblate/billing/views.py:430
 msgid "Cannot merge such a billing."
 msgstr ""
 
@@ -6191,19 +6205,19 @@ msgstr ""
 msgid "AngularJS interpolation strings do not match source."
 msgstr ""
 
-#: weblate/checks/base.py:649
+#: weblate/checks/base.py:656
 msgid "The following format strings are missing: {}"
 msgstr ""
 
-#: weblate/checks/base.py:654
+#: weblate/checks/base.py:661
 msgid "The following format strings are extra: {}"
 msgstr ""
 
-#: weblate/checks/base.py:663
+#: weblate/checks/base.py:670
 msgid "The following errors were found:"
 msgstr ""
 
-#: weblate/checks/base.py:746
+#: weblate/checks/base.py:753
 msgid "Could not parse {} flag: {}"
 msgstr ""
 
@@ -6347,106 +6361,106 @@ msgstr ""
 msgid "Translation should not exceed given length."
 msgstr ""
 
-#: weblate/checks/chars.py:595 weblate/checks/flags.py:175
+#: weblate/checks/chars.py:598 weblate/checks/flags.py:175
 msgid "Maximum number of lines"
 msgstr ""
 
-#: weblate/checks/chars.py:596
+#: weblate/checks/chars.py:599
 msgid "Translation should not exceed given number of lines."
 msgstr ""
 
-#: weblate/checks/chars.py:612
+#: weblate/checks/chars.py:618
 msgid "Mismatched semicolon"
 msgstr ""
 
-#: weblate/checks/chars.py:614
+#: weblate/checks/chars.py:620
 msgid "Source and translation do not both end with a semicolon."
 msgstr ""
 
-#: weblate/checks/chars.py:628
+#: weblate/checks/chars.py:634
 msgid "Kashida letter used"
 msgstr ""
 
-#: weblate/checks/chars.py:629
+#: weblate/checks/chars.py:635
 msgid "The decorative kashida letters should not be used."
 msgstr ""
 
-#: weblate/checks/chars.py:649 weblate/trans/autofixes/chars.py:105
+#: weblate/checks/chars.py:655 weblate/trans/autofixes/chars.py:105
 msgid "Punctuation spacing"
 msgstr ""
 
-#: weblate/checks/chars.py:651
+#: weblate/checks/chars.py:657
 msgid "Missing non breakable space before double punctuation sign."
 msgstr ""
 
-#: weblate/checks/chars.py:733
+#: weblate/checks/chars.py:739
 msgid "Missing non breakable space before punctuation mark {}."
 msgid_plural "Missing non breakable space before punctuation marks {}."
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/checks/chars.py:783
+#: weblate/checks/chars.py:789
 msgid "Multiple capitals"
 msgstr ""
 
-#: weblate/checks/chars.py:785
+#: weblate/checks/chars.py:791
 msgid "Translation contains words with multiple misplaced capital letters."
 msgstr ""
 
-#: weblate/checks/consistency.py:512
+#: weblate/checks/consistency.py:671
 msgid "Missing plurals"
 msgstr ""
 
-#: weblate/checks/consistency.py:513
+#: weblate/checks/consistency.py:672
 msgid "Some plural forms are untranslated."
 msgstr ""
 
-#: weblate/checks/consistency.py:541
+#: weblate/checks/consistency.py:700
 msgid "Same plurals"
 msgstr ""
 
-#: weblate/checks/consistency.py:542
+#: weblate/checks/consistency.py:701
 msgid "Some plural forms are translated in the same way."
 msgstr ""
 
-#: weblate/checks/consistency.py:565
+#: weblate/checks/consistency.py:724
 msgid "Inconsistent"
 msgstr ""
 
-#: weblate/checks/consistency.py:567
+#: weblate/checks/consistency.py:726
 msgid ""
 "This string has more than one translation in its propagation group or is "
 "untranslated in some components."
 msgstr ""
 
-#: weblate/checks/consistency.py:814
+#: weblate/checks/consistency.py:973
 msgid "Reused translation"
 msgstr ""
 
-#: weblate/checks/consistency.py:815
+#: weblate/checks/consistency.py:974
 msgid "Different strings are translated the same."
 msgstr ""
 
-#: weblate/checks/consistency.py:913
+#: weblate/checks/consistency.py:1072
 msgid "Other source string:"
 msgid_plural "Other source strings:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/checks/consistency.py:916
+#: weblate/checks/consistency.py:1075
 #, python-format
 msgid "“%s”"
 msgstr ""
 
-#: weblate/checks/consistency.py:1062
+#: weblate/checks/consistency.py:1191
 msgid "Has been translated"
 msgstr ""
 
-#: weblate/checks/consistency.py:1063
+#: weblate/checks/consistency.py:1192
 msgid "This string has been translated in the past."
 msgstr ""
 
-#: weblate/checks/consistency.py:1081
+#: weblate/checks/consistency.py:1210
 #, python-format
 msgid "Previous translation was \"%s\"."
 msgstr ""
@@ -6505,11 +6519,11 @@ msgstr ""
 msgid "Strict format string checks"
 msgstr ""
 
-#: weblate/checks/flags.py:138 weblate/trans/forms.py:4736
+#: weblate/checks/flags.py:138 weblate/trans/forms.py:4767
 msgid "Forbidden translation"
 msgstr ""
 
-#: weblate/checks/flags.py:139 weblate/trans/forms.py:4731
+#: weblate/checks/flags.py:139 weblate/trans/forms.py:4762
 msgid "Terminology"
 msgstr ""
 
@@ -6624,48 +6638,48 @@ msgstr ""
 msgid "Other"
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:138
+#: weblate/checks/fluent/inner_html.py:153
 #, python-brace-format
 msgid ""
 "The Fluent reference in {sequence} may expand into an HTML tag. Maybe use "
 "{suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:153
+#: weblate/checks/fluent/inner_html.py:168
 #, python-brace-format
 msgid ""
 "The Fluent reference in {sequence} may expand into an HTML character "
 "reference. Maybe use {suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:181
+#: weblate/checks/fluent/inner_html.py:196
 #, python-brace-format
 msgid ""
 "The sequence {sequence} begins with an HTML closing tag, but the name or "
 "syntax is not valid. If you do not want a closing tag, use {suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:194
+#: weblate/checks/fluent/inner_html.py:209
 #, python-brace-format
 msgid ""
 "The sequence {sequence} begins with an HTML tag, but the name is not valid. "
 "If you do not want to begin an HTML tag, use {suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:207
+#: weblate/checks/fluent/inner_html.py:222
 #, python-brace-format
 msgid ""
 "The sequence {sequence} begins with an HTML tag, but the tag is never closed "
 "by {close}. If you do not want to begin an HTML tag, use {suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:221
+#: weblate/checks/fluent/inner_html.py:236
 #, python-brace-format
 msgid ""
 "Fluent inner HTML should not include {sequence}. Maybe use {suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:237
+#: weblate/checks/fluent/inner_html.py:252
 #, python-brace-format
 msgid ""
 "The sequence {sequence} begins with an HTML tag, but the sequence "
@@ -6673,51 +6687,51 @@ msgid ""
 "begin an HTML tag, use {suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:255
+#: weblate/checks/fluent/inner_html.py:270
 #, python-brace-format
 msgid "The HTML attribute name {name} for the {tag} tag is not valid."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:270
+#: weblate/checks/fluent/inner_html.py:285
 #, python-brace-format
 msgid ""
 "The HTML {name} attribute value {value} for the {tag} tag is not a valid "
 "quoted value."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:286
+#: weblate/checks/fluent/inner_html.py:301
 #, python-brace-format
 msgid "The HTML {name} attribute appears twice for the {tag} tag."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:298
+#: weblate/checks/fluent/inner_html.py:313
 #, python-brace-format
 msgid "Unmatched HTML end tag: {tag}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:308
+#: weblate/checks/fluent/inner_html.py:323
 #, python-brace-format
 msgid "The HTML {name} void element should not have an end tag: {end}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:321
+#: weblate/checks/fluent/inner_html.py:336
 #, python-brace-format
 msgid ""
 "The HTML {name} element is not a known void element, so should not have a "
 "self-closing tag: {self_close}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:335
+#: weblate/checks/fluent/inner_html.py:350
 #, python-brace-format
 msgid "The HTML {tag} tag is missing a matching end tag: {end}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:347
+#: weblate/checks/fluent/inner_html.py:362
 #, python-brace-format
 msgid "The HTML {tag} tag is nested too deeply."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:362
+#: weblate/checks/fluent/inner_html.py:377
 #, python-brace-format
 msgid ""
 "The sequence {sequence} will begin an HTML character reference, but does not "
@@ -6725,44 +6739,44 @@ msgid ""
 "{suggestion}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:380
+#: weblate/checks/fluent/inner_html.py:395
 #, python-brace-format
 msgid "The sequence {sequence} is not a valid HTML character reference."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:960
+#: weblate/checks/fluent/inner_html.py:982
 msgid "Fluent source inner HTML"
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:961
+#: weblate/checks/fluent/inner_html.py:983
 msgid "Fluent source should be valid inner HTML."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1032
+#: weblate/checks/fluent/inner_html.py:1054
 #, python-brace-format
 msgid "Fluent value is missing an HTML {tag} tag."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1037
+#: weblate/checks/fluent/inner_html.py:1059
 #, python-brace-format
 msgid ""
 "Fluent value is missing an HTML {tag} tag for the following variants: "
 "{variant_list}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1051
+#: weblate/checks/fluent/inner_html.py:1073
 #, python-brace-format
 msgid "Fluent value has an unexpected extra HTML {tag} tag."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1056
+#: weblate/checks/fluent/inner_html.py:1078
 #, python-brace-format
 msgid ""
 "Fluent value has an unexpected extra HTML {tag} tag for the following "
 "variants: {variant_list}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1130
+#: weblate/checks/fluent/inner_html.py:1152
 #, python-brace-format
 msgid ""
 "The following variants in the original Fluent value do not have at least one "
@@ -6770,24 +6784,24 @@ msgid ""
 "{variant_list}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1145
+#: weblate/checks/fluent/inner_html.py:1167
 msgid ""
 "The translated Fluent value does not have a matching variant in the original "
 "with the same set of HTML elements."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1152
+#: weblate/checks/fluent/inner_html.py:1174
 #, python-brace-format
 msgid ""
 "The following variants in the translated Fluent value do not have a matching "
 "variant in the original with the same set of HTML elements: {variant_list}."
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1233
+#: weblate/checks/fluent/inner_html.py:1255
 msgid "Fluent translation inner HTML"
 msgstr ""
 
-#: weblate/checks/fluent/inner_html.py:1234
+#: weblate/checks/fluent/inner_html.py:1256
 msgid "Fluent target should be valid inner HTML that matches."
 msgstr ""
 
@@ -7465,23 +7479,23 @@ msgid ""
 "translations."
 msgstr ""
 
-#: weblate/checks/source.py:93
+#: weblate/checks/source.py:96
 msgid "Multiple failing checks"
 msgstr ""
 
-#: weblate/checks/source.py:95
+#: weblate/checks/source.py:98
 msgid "The translations in several languages have failing checks."
 msgstr ""
 
-#: weblate/checks/source.py:166
+#: weblate/checks/source.py:169
 msgid "Following checks are failing:"
 msgstr ""
 
-#: weblate/checks/source.py:192
+#: weblate/checks/source.py:195
 msgid "Long untranslated"
 msgstr ""
 
-#: weblate/checks/source.py:193
+#: weblate/checks/source.py:196
 msgid "The string has not been translated for a long time."
 msgstr ""
 
@@ -7563,6 +7577,10 @@ msgstr ""
 
 #: weblate/fonts/models.py:188
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+#: weblate/fonts/render.py:561
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 #: weblate/fonts/validators.py:17 weblate/fonts/validators.py:23
@@ -8184,7 +8202,7 @@ msgstr ""
 
 #: weblate/glossary/forms.py:107 weblate/machinery/views.py:273
 #: weblate/templates/translate.html:841 weblate/templates/translate.html:856
-#: weblate/trans/formatting.py:822 weblate/trans/forms.py:2869
+#: weblate/trans/formatting.py:825 weblate/trans/forms.py:2869
 msgid "Glossary"
 msgstr ""
 
@@ -8194,13 +8212,13 @@ msgstr ""
 
 #. Translators: Translation context for Gettext
 #: weblate/glossary/forms.py:137 weblate/trans/change_display.py:633
-#: weblate/trans/forms.py:4685 weblate/trans/models/component.py:7957
+#: weblate/trans/forms.py:4716 weblate/trans/models/component.py:7957
 msgid "Context"
 msgstr ""
 
 #: weblate/glossary/forms.py:139 weblate/templates/translate.html:160
 #: weblate/templates/translate.html:975 weblate/templates/zen-units.html:53
-#: weblate/trans/forms.py:798 weblate/trans/forms.py:4563
+#: weblate/trans/forms.py:798 weblate/trans/forms.py:4594
 #: weblate/trans/models/unit.py:996
 msgid "Explanation"
 msgstr ""
@@ -8209,7 +8227,7 @@ msgstr ""
 msgid "Suggested translation"
 msgstr ""
 
-#: weblate/glossary/term_review.py:123 weblate/trans/forms.py:4601
+#: weblate/glossary/term_review.py:123 weblate/trans/forms.py:4632
 msgid "Select an existing term in this glossary."
 msgstr ""
 
@@ -8223,7 +8241,7 @@ msgstr ""
 msgid "A translation key is required."
 msgstr ""
 
-#: weblate/glossary/views.py:57 weblate/trans/models/translation.py:3656
+#: weblate/glossary/views.py:57 weblate/trans/models/translation.py:3645
 msgid "Permission denied."
 msgstr ""
 
@@ -9670,7 +9688,7 @@ msgstr ""
 msgid "Source language of the document when not specified in file"
 msgstr ""
 
-#: weblate/memory/forms.py:42 weblate/trans/forms.py:3521
+#: weblate/memory/forms.py:42 weblate/trans/forms.py:3545
 msgid "Target language"
 msgstr ""
 
@@ -12750,8 +12768,8 @@ msgstr ""
 #: weblate/templates/snippets/unit-readonly-badge.html:8
 #: weblate/templates/snippets/unit-readonly-badge.html:11
 #: weblate/templates/snippets/unit-readonly-badge.html:14
-#: weblate/templates/translate.html:104 weblate/trans/forms.py:4620
-#: weblate/trans/forms.py:4697 weblate/utils/views.py:267
+#: weblate/templates/translate.html:104 weblate/trans/forms.py:4651
+#: weblate/trans/forms.py:4728 weblate/utils/views.py:267
 msgid "Source string"
 msgstr ""
 
@@ -13079,7 +13097,7 @@ msgstr ""
 msgid "Configuration errors"
 msgstr ""
 
-#: weblate/templates/base.html:328 weblate/templates/billing/status.html:126
+#: weblate/templates/base.html:328 weblate/templates/billing/status.html:135
 #: weblate/templates/trans/project_form.html:12
 #: weblate/templates/workspace.html:106 weblate/templates/workspace.html:178
 msgid "Add new translation project"
@@ -13235,7 +13253,7 @@ msgid "Change billing plan"
 msgstr ""
 
 #: weblate/templates/billing/detail-content.html:87
-#: weblate/templates/billing/status.html:11
+#: weblate/templates/billing/status.html:18
 msgid "Change plan"
 msgstr ""
 
@@ -13337,7 +13355,7 @@ msgid "Hosted words"
 msgstr ""
 
 #: weblate/templates/billing/list.html:32
-#: weblate/templates/billing/status.html:121
+#: weblate/templates/billing/status.html:130
 msgid "No projects currently assigned!"
 msgstr ""
 
@@ -13399,38 +13417,46 @@ msgstr ""
 msgid "Current plan"
 msgstr ""
 
-#: weblate/templates/billing/status.html:30
-#: weblate/templates/billing/status.html:44
+#: weblate/templates/billing/status.html:12
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#: weblate/templates/billing/status.html:14
+msgid "Subscription management is temporarily unavailable."
+msgstr ""
+
+#: weblate/templates/billing/status.html:37
+#: weblate/templates/billing/status.html:51
 msgid "Extend trial"
 msgstr ""
 
-#: weblate/templates/billing/status.html:50
+#: weblate/templates/billing/status.html:58
 msgid "Monthly price"
 msgstr ""
 
-#: weblate/templates/billing/status.html:60
-#: weblate/templates/billing/status.html:77
+#: weblate/templates/billing/status.html:68
+#: weblate/templates/billing/status.html:85
 #: weblate/templates/mail/billing_expired.html:64
 msgid "New payment"
 msgstr ""
 
-#: weblate/templates/billing/status.html:67
+#: weblate/templates/billing/status.html:75
 msgid "Yearly price"
 msgstr ""
 
-#: weblate/templates/billing/status.html:85
+#: weblate/templates/billing/status.html:94
 msgid "Hosted strings limit"
 msgstr ""
 
-#: weblate/templates/billing/status.html:91
+#: weblate/templates/billing/status.html:100
 msgid "Strings limit"
 msgstr ""
 
-#: weblate/templates/billing/status.html:97
+#: weblate/templates/billing/status.html:106
 msgid "Languages limit"
 msgstr ""
 
-#: weblate/templates/billing/status.html:103
+#: weblate/templates/billing/status.html:112
 msgid "Projects limit"
 msgstr ""
 
@@ -13491,7 +13517,7 @@ msgid ""
 msgstr ""
 
 #: weblate/templates/bootstrap5/layout/radioselect_access.html:77
-#: weblate/trans/forms.py:4092 weblate/trans/forms.py:4180
+#: weblate/trans/forms.py:4123 weblate/trans/forms.py:4211
 msgid "You do not have permission to change project access control."
 msgstr ""
 
@@ -13634,7 +13660,7 @@ msgstr ""
 msgid "Source flags (all languages)"
 msgstr ""
 
-#: weblate/templates/bulk-edit.html:75 weblate/trans/forms.py:5036
+#: weblate/templates/bulk-edit.html:75 weblate/trans/forms.py:5067
 #: weblate/trans/models/category.py:126 weblate/trans/models/component.py:919
 #: weblate/trans/models/project.py:459 weblate/trans/models/unit.py:987
 #: weblate/workspaces/models.py:251
@@ -17391,7 +17417,7 @@ msgstr ""
 
 #: weblate/templates/project-label-edit.html:8
 #: weblate/templates/project-labels.html:8 weblate/templates/project.html:187
-#: weblate/templates/translate.html:1007 weblate/trans/forms.py:5049
+#: weblate/templates/translate.html:1007 weblate/trans/forms.py:5080
 #: weblate/trans/models/unit.py:1010 weblate/utils/views.py:266
 msgid "Labels"
 msgstr ""
@@ -17490,9 +17516,9 @@ msgstr ""
 msgid "You have been signed out, please sign in and try again later."
 msgstr ""
 
-#: weblate/templates/ratelimit.html:8 weblate/trans/models/translation.py:2823
-#: weblate/trans/models/translation.py:2970
-#: weblate/trans/models/translation.py:3184 weblate/trans/util.py:255
+#: weblate/templates/ratelimit.html:8 weblate/trans/models/translation.py:2816
+#: weblate/trans/models/translation.py:2963
+#: weblate/trans/models/translation.py:3177 weblate/trans/util.py:255
 #: weblate/trans/views/edit.py:2097
 msgid "Please try again later."
 msgstr ""
@@ -18037,7 +18063,7 @@ msgstr ""
 
 #: weblate/templates/snippets/glossary-concept.html:33
 #: weblate/templates/snippets/glossary-row.html:4
-#: weblate/trans/formatting.py:781
+#: weblate/trans/formatting.py:784
 msgid "This translation is forbidden."
 msgstr ""
 
@@ -18061,7 +18087,7 @@ msgid "Translation explanation"
 msgstr ""
 
 #: weblate/templates/snippets/glossary-concept.html:60
-#: weblate/trans/forms.py:4623
+#: weblate/trans/forms.py:4654
 msgid "Source explanation"
 msgstr ""
 
@@ -18482,8 +18508,8 @@ msgid "The project has had active development for at least three months."
 msgstr ""
 
 #: weblate/templates/snippets/libre-checklist.html:24
-#: weblate/trans/forms.py:2858 weblate/trans/forms.py:3965
-#: weblate/trans/forms.py:4200
+#: weblate/trans/forms.py:2858 weblate/trans/forms.py:3996
+#: weblate/trans/forms.py:4231
 msgid "License"
 msgstr ""
 
@@ -19040,7 +19066,7 @@ msgid "Suggested change:"
 msgstr ""
 
 #: weblate/templates/snippets/suggestions.html:24
-#: weblate/trans/formatting.py:767
+#: weblate/trans/formatting.py:770
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr ""
@@ -19139,7 +19165,7 @@ msgid "The source string cannot be edited."
 msgstr ""
 
 #: weblate/templates/snippets/unit-readonly-badge.html:20
-#: weblate/trans/forms.py:4743
+#: weblate/trans/forms.py:4774
 msgid "Untranslatable term"
 msgstr ""
 
@@ -19199,7 +19225,7 @@ msgid "Delete all comments from <b>%(user)s</b> in this project."
 msgstr ""
 
 #: weblate/templates/snippets/user-list.html:32 weblate/trans/forms.py:1987
-#: weblate/trans/forms.py:5604 weblate/utils/forms.py:236
+#: weblate/trans/forms.py:5635 weblate/utils/forms.py:236
 #: weblate/utils/forms.py:242 weblate/wladmin/forms.py:294
 msgid "Could not find any such user."
 msgstr ""
@@ -19687,7 +19713,7 @@ msgid "The component contains several duplicated translation strings."
 msgstr ""
 
 #: weblate/templates/trans/alert/duplicatestring.html:13
-#: weblate/templates/translate.html:439 weblate/trans/formatting.py:578
+#: weblate/templates/translate.html:439 weblate/trans/formatting.py:579
 msgid "Source"
 msgstr ""
 
@@ -20081,7 +20107,7 @@ msgid_plural "Backups are removed after %(keep_days)s days."
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/templates/trans/change_date.html:7 weblate/trans/forms.py:5257
+#: weblate/templates/trans/change_date.html:7 weblate/trans/forms.py:5288
 msgid "Jump to date"
 msgstr ""
 
@@ -23333,7 +23359,7 @@ msgstr[1] ""
 msgid "Invalid target state."
 msgstr ""
 
-#: weblate/trans/bulk.py:591 weblate/trans/forms.py:5073
+#: weblate/trans/bulk.py:591 weblate/trans/forms.py:5104
 msgid "Choose either replacement or clearing translations."
 msgstr ""
 
@@ -23342,11 +23368,11 @@ msgstr ""
 msgid "Bulk edits are limited to %(limit)d strings. Narrow the search query."
 msgstr ""
 
-#: weblate/trans/change_display.py:44 weblate/trans/models/change.py:770
+#: weblate/trans/change_display.py:44 weblate/trans/models/change.py:772
 msgid "The component was automatically locked because of an alert."
 msgstr ""
 
-#: weblate/trans/change_display.py:48 weblate/trans/models/change.py:774
+#: weblate/trans/change_display.py:48 weblate/trans/models/change.py:776
 msgid "Fixing an alert automatically unlocked the component."
 msgstr ""
 
@@ -23396,7 +23422,7 @@ msgctxt "Setting value"
 msgid "Not set"
 msgstr ""
 
-#: weblate/trans/change_display.py:333 weblate/trans/forms.py:4348
+#: weblate/trans/change_display.py:333 weblate/trans/forms.py:4379
 #: weblate/trans/views/create.py:136
 msgid "No workspace"
 msgstr ""
@@ -23467,7 +23493,7 @@ msgstr ""
 msgid "State: %(state)s"
 msgstr ""
 
-#: weblate/trans/change_display.py:824 weblate/trans/formatting.py:569
+#: weblate/trans/change_display.py:824 weblate/trans/formatting.py:570
 msgid "Previous source"
 msgstr ""
 
@@ -23596,7 +23622,7 @@ msgid "{filename} ({parameter}) does not exist."
 msgstr ""
 
 #. Translators: condensed rendering of a change action in history
-#: weblate/trans/feeds.py:55 weblate/trans/models/change.py:940
+#: weblate/trans/feeds.py:55 weblate/trans/models/change.py:942
 #, python-format
 msgid "%(action)s at %(time)s on %(translation)s"
 msgstr ""
@@ -24122,46 +24148,46 @@ msgid "Labeled: {}"
 msgstr ""
 
 #. Translators: Glossary term formatting used in a tooltip
-#: weblate/trans/formatting.py:298
+#: weblate/trans/formatting.py:299
 #, python-brace-format
 msgctxt "glossary term"
 msgid "{target} [{source}]"
 msgstr ""
 
-#: weblate/trans/formatting.py:316
+#: weblate/trans/formatting.py:317
 msgid "Forbidden translation:"
 msgid_plural "Forbidden translations:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/trans/formatting.py:329
+#: weblate/trans/formatting.py:330
 msgid "Untranslatable term:"
 msgid_plural "Untranslatable terms:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/trans/formatting.py:342
+#: weblate/trans/formatting.py:343
 msgid "Glossary term:"
 msgid_plural "Glossary terms:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/trans/formatting.py:772
+#: weblate/trans/formatting.py:775
 msgctxt "String state"
 msgid "Dismissed checks:"
 msgstr ""
 
-#: weblate/trans/formatting.py:775
+#: weblate/trans/formatting.py:778
 msgctxt "String state"
 msgid "Commented"
 msgstr ""
 
-#: weblate/trans/formatting.py:777
+#: weblate/trans/formatting.py:780
 msgctxt "String state"
 msgid "Suggested"
 msgstr ""
 
-#: weblate/trans/formatting.py:779
+#: weblate/trans/formatting.py:782
 msgctxt "String state"
 msgid "Automatically translated"
 msgstr ""
@@ -24170,7 +24196,7 @@ msgstr ""
 msgid "Repository branch is required for this integration."
 msgstr ""
 
-#: weblate/trans/forms.py:343 weblate/trans/forms.py:5281
+#: weblate/trans/forms.py:343 weblate/trans/forms.py:5312
 msgid "Invalid date!"
 msgstr ""
 
@@ -24464,7 +24490,7 @@ msgid "You do not have permission to edit these flags."
 msgstr ""
 
 #: weblate/trans/forms.py:1885 weblate/trans/forms.py:1928
-#: weblate/trans/forms.py:4771 weblate/trans/models/translation.py:3616
+#: weblate/trans/forms.py:4802 weblate/trans/models/translation.py:3605
 msgid "You do not have permission to create terminology."
 msgstr ""
 
@@ -24604,8 +24630,8 @@ msgstr ""
 msgid "This submission has been identified as spam!"
 msgstr ""
 
-#: weblate/trans/forms.py:2845 weblate/trans/forms.py:3955
-#: weblate/trans/forms.py:4188
+#: weblate/trans/forms.py:2845 weblate/trans/forms.py:3986
+#: weblate/trans/forms.py:4219
 msgid "Basic"
 msgstr ""
 
@@ -24629,8 +24655,8 @@ msgstr ""
 msgid "Version control settings"
 msgstr ""
 
-#: weblate/trans/forms.py:2926 weblate/trans/forms.py:3981
-#: weblate/trans/forms.py:4252 weblate/workspaces/forms.py:208
+#: weblate/trans/forms.py:2926 weblate/trans/forms.py:4012
+#: weblate/trans/forms.py:4283 weblate/workspaces/forms.py:208
 msgid "Commit messages"
 msgstr ""
 
@@ -24662,418 +24688,422 @@ msgstr ""
 msgid "You do not have permission to edit this project."
 msgstr ""
 
-#: weblate/trans/forms.py:3492
+#: weblate/trans/forms.py:3448
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+
+#: weblate/trans/forms.py:3516
 msgid "ZIP file containing translations"
 msgstr ""
 
-#: weblate/trans/forms.py:3515
+#: weblate/trans/forms.py:3539
 msgid "Document to translate"
 msgstr ""
 
-#: weblate/trans/forms.py:3522
+#: weblate/trans/forms.py:3546
 msgid "Target language of the document for bilingual files"
 msgstr ""
 
-#: weblate/trans/forms.py:3634
+#: weblate/trans/forms.py:3658
 msgid "Choose translation files to import"
 msgstr ""
 
-#: weblate/trans/forms.py:3635
+#: weblate/trans/forms.py:3659
 msgid "Specify configuration manually"
 msgstr ""
 
-#: weblate/trans/forms.py:3827 weblate/trans/models/announcement.py:298
+#: weblate/trans/forms.py:3853 weblate/trans/models/announcement.py:298
 msgid "The category does not belong to the selected project."
 msgstr ""
 
-#: weblate/trans/forms.py:4100
+#: weblate/trans/forms.py:4131
 msgid "You do not have permission to change project access settings."
 msgstr ""
 
-#: weblate/trans/forms.py:4119
+#: weblate/trans/forms.py:4150
 msgid ""
 "You must specify a license for these components to make them publicly "
 "accessible:"
 msgstr ""
 
-#: weblate/trans/forms.py:4140
+#: weblate/trans/forms.py:4171
 msgid ""
 "Approved-only commit policy requires translation reviews to be enabled. "
 "Please enable translation reviews first or choose a different commit policy."
 msgstr ""
 
-#: weblate/trans/forms.py:4155
+#: weblate/trans/forms.py:4186
 msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
 
-#: weblate/trans/forms.py:4207
+#: weblate/trans/forms.py:4238
 msgid "Access"
 msgstr ""
 
-#: weblate/trans/forms.py:4276
+#: weblate/trans/forms.py:4307
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
 "component origin regardless of project access control."
 msgstr ""
 
-#: weblate/trans/forms.py:4283
+#: weblate/trans/forms.py:4314
 msgid ""
 "Uses and contributes to the pool of shared translations between projects in "
 "the workspace."
 msgstr ""
 
-#: weblate/trans/forms.py:4327
+#: weblate/trans/forms.py:4358
 msgid ""
 "Enter the UUID of a workspace where you have permission to edit settings and "
 "add projects."
 msgstr ""
 
-#: weblate/trans/forms.py:4332
+#: weblate/trans/forms.py:4363
 msgid ""
 "Enter the UUID of a workspace where you have permission to edit settings and "
 "add projects, or leave empty to move the project out of a workspace."
 msgstr ""
 
-#: weblate/trans/forms.py:4357
+#: weblate/trans/forms.py:4388
 msgid "No matching workspace found."
 msgstr ""
 
-#: weblate/trans/forms.py:4401
+#: weblate/trans/forms.py:4432
 msgid "Skip duplicate target translations"
 msgstr ""
 
-#: weblate/trans/forms.py:4403
+#: weblate/trans/forms.py:4434
 msgid ""
 "The repository files are preserved. Weblate data listed for the skipped "
 "translations will be omitted."
 msgstr ""
 
-#: weblate/trans/forms.py:4461
+#: weblate/trans/forms.py:4492
 msgid ""
 "The conflicting translations changed. Reload this page to review the updated "
 "preview."
 msgstr ""
 
-#: weblate/trans/forms.py:4471
+#: weblate/trans/forms.py:4502
 msgid "ZIP file containing project backup"
 msgstr ""
 
-#: weblate/trans/forms.py:4500
+#: weblate/trans/forms.py:4531
 #, python-format
 msgid ""
 "The backup is from an incompatible version (%(version)s). Please upgrade "
 "your Weblate instance."
 msgstr ""
 
-#: weblate/trans/forms.py:4503
+#: weblate/trans/forms.py:4534
 #, python-format
 msgid "Could not load project backup: %s"
 msgstr ""
 
-#: weblate/trans/forms.py:4507
+#: weblate/trans/forms.py:4538
 msgid "Could not load project backup."
 msgstr ""
 
-#: weblate/trans/forms.py:4621
+#: weblate/trans/forms.py:4652
 msgid "Key or context"
 msgstr ""
 
-#: weblate/trans/forms.py:4659
+#: weblate/trans/forms.py:4690
 msgid "Translation key"
 msgstr ""
 
-#: weblate/trans/forms.py:4661
+#: weblate/trans/forms.py:4692
 msgid ""
 "Key used to identify the string in the translation file. File-format "
 "specific rules might apply."
 msgstr ""
 
-#: weblate/trans/forms.py:4667
+#: weblate/trans/forms.py:4698
 msgid "Source language text"
 msgstr ""
 
-#: weblate/trans/forms.py:4669
+#: weblate/trans/forms.py:4700
 msgid ""
 "You can edit this later, as with any other string in the source language."
 msgstr ""
 
-#: weblate/trans/forms.py:4686
+#: weblate/trans/forms.py:4717
 msgid "Optional context to clarify the source strings."
 msgstr ""
 
-#: weblate/trans/forms.py:4693
+#: weblate/trans/forms.py:4724
 msgid "Auto-adjust context when an identical string already exists."
 msgstr ""
 
-#: weblate/trans/forms.py:4713
+#: weblate/trans/forms.py:4744
 msgid "Translated string"
 msgstr ""
 
-#: weblate/trans/forms.py:4715
+#: weblate/trans/forms.py:4746
 msgid "You can edit this later, as with any other string in the translation."
 msgstr ""
 
-#: weblate/trans/forms.py:4732
+#: weblate/trans/forms.py:4763
 msgid "String will be part of the glossary in all languages"
 msgstr ""
 
-#: weblate/trans/forms.py:4738
+#: weblate/trans/forms.py:4769
 msgid "Mark this option for translations that should not be used."
 msgstr ""
 
-#: weblate/trans/forms.py:4745
+#: weblate/trans/forms.py:4776
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
 msgstr ""
 
-#: weblate/trans/forms.py:4854
+#: weblate/trans/forms.py:4885
 msgid "Invalid string selection!"
 msgstr ""
 
-#: weblate/trans/forms.py:4861
+#: weblate/trans/forms.py:4892
 msgid "Search type"
 msgstr ""
 
-#: weblate/trans/forms.py:4863
+#: weblate/trans/forms.py:4894
 msgid "Text"
 msgstr ""
 
-#: weblate/trans/forms.py:4871
+#: weblate/trans/forms.py:4902
 msgid "Search string"
 msgstr ""
 
-#: weblate/trans/forms.py:4875
+#: weblate/trans/forms.py:4906
 msgid ""
 "Case-sensitive text or regular expression to replace in matching strings. "
 "Leave empty to disable replacement."
 msgstr ""
 
-#: weblate/trans/forms.py:4879
+#: weblate/trans/forms.py:4910
 msgid "Replacement string"
 msgstr ""
 
-#: weblate/trans/forms.py:4883
+#: weblate/trans/forms.py:4914
 msgid ""
 "Leave empty to remove matching text. In regular expression mode, use \\1 for "
 "the first captured group. Named group references are also supported."
 msgstr ""
 
-#: weblate/trans/forms.py:4887
+#: weblate/trans/forms.py:4918
 msgid "State to set"
 msgstr ""
 
-#: weblate/trans/forms.py:4888
+#: weblate/trans/forms.py:4919
 msgid "Do not change"
 msgstr ""
 
-#: weblate/trans/forms.py:4891 weblate/trans/forms.py:4893
+#: weblate/trans/forms.py:4922 weblate/trans/forms.py:4924
 msgid "Add flags"
 msgstr ""
 
-#: weblate/trans/forms.py:4892 weblate/trans/forms.py:4895
+#: weblate/trans/forms.py:4923 weblate/trans/forms.py:4926
 msgid "Remove flags"
 msgstr ""
 
-#: weblate/trans/forms.py:4898
+#: weblate/trans/forms.py:4929
 msgid ""
 "Only flags set directly on these translations are removed. Inherited flags "
 "remain in effect."
 msgstr ""
 
-#: weblate/trans/forms.py:4904
+#: weblate/trans/forms.py:4935
 msgid "Add labels"
 msgstr ""
 
-#: weblate/trans/forms.py:4910
+#: weblate/trans/forms.py:4941
 msgid "Remove labels"
 msgstr ""
 
-#: weblate/trans/forms.py:4990
+#: weblate/trans/forms.py:5021
 msgid "Preview changes"
 msgstr ""
 
-#: weblate/trans/forms.py:5004
+#: weblate/trans/forms.py:5035
 msgid "Choose flags to add…"
 msgstr ""
 
-#: weblate/trans/forms.py:5007
+#: weblate/trans/forms.py:5038
 msgid "Choose flags to remove…"
 msgstr ""
 
-#: weblate/trans/forms.py:5023
+#: weblate/trans/forms.py:5054
 msgid "Source flags"
 msgstr ""
 
-#: weblate/trans/forms.py:5026
+#: weblate/trans/forms.py:5057
 msgid ""
 "Flags are set on the source strings corresponding to your selection and "
 "apply to their translations in every language."
 msgstr ""
 
-#: weblate/trans/forms.py:5031
+#: weblate/trans/forms.py:5062
 msgid ""
 "Flags are set on the source strings corresponding to your filter results and "
 "apply to their translations in every language."
 msgstr ""
 
-#: weblate/trans/forms.py:5039
+#: weblate/trans/forms.py:5070
 msgid ""
 "Flags apply only to translations in your selection. Source strings are "
 "excluded."
 msgstr ""
 
-#: weblate/trans/forms.py:5044
+#: weblate/trans/forms.py:5075
 msgid ""
 "Flags apply only to translations matching your filter. Source strings are "
 "excluded."
 msgstr ""
 
-#: weblate/trans/forms.py:5052
+#: weblate/trans/forms.py:5083
 msgid ""
 "Labels apply to the source strings corresponding to your selection and are "
 "shared across all languages."
 msgstr ""
 
-#: weblate/trans/forms.py:5057
+#: weblate/trans/forms.py:5088
 msgid ""
 "Labels apply to the source strings corresponding to your filter results and "
 "are shared across all languages."
 msgstr ""
 
-#: weblate/trans/forms.py:5081
+#: weblate/trans/forms.py:5112
 msgid "Select strings to edit or enter a search query."
 msgstr ""
 
-#: weblate/trans/forms.py:5095
+#: weblate/trans/forms.py:5126
 msgid "I accept the contributor license agreement"
 msgstr ""
 
-#: weblate/trans/forms.py:5124
+#: weblate/trans/forms.py:5155
 msgid "The slug does not match the one marked for deletion!"
 msgstr ""
 
-#: weblate/trans/forms.py:5130 weblate/trans/forms.py:5156
-#: weblate/trans/forms.py:5171 weblate/trans/forms.py:5196
-#: weblate/trans/forms.py:5209 weblate/trans/forms.py:5226
+#: weblate/trans/forms.py:5161 weblate/trans/forms.py:5187
+#: weblate/trans/forms.py:5202 weblate/trans/forms.py:5227
+#: weblate/trans/forms.py:5240 weblate/trans/forms.py:5257
 #: weblate/workspaces/forms.py:30
 msgid "Removal confirmation"
 msgstr ""
 
-#: weblate/trans/forms.py:5132
+#: weblate/trans/forms.py:5163
 msgid "Please type in the full slug of the translation to confirm."
 msgstr ""
 
-#: weblate/trans/forms.py:5149
+#: weblate/trans/forms.py:5180
 msgid "Delete translation memory created from this component"
 msgstr ""
 
-#: weblate/trans/forms.py:5151
+#: weblate/trans/forms.py:5182
 msgid ""
 "Select this to delete project, workspace, and shared translation memory "
 "entries created from this component. Leave it unselected to retain them. "
 "Personal and uploaded entries are always preserved."
 msgstr ""
 
-#: weblate/trans/forms.py:5158
+#: weblate/trans/forms.py:5189
 msgid "Please type in the full slug of the component to confirm."
 msgstr ""
 
-#: weblate/trans/forms.py:5172
+#: weblate/trans/forms.py:5203
 msgid "Please type in the slug of the project to confirm."
 msgstr ""
 
-#: weblate/trans/forms.py:5188
+#: weblate/trans/forms.py:5219
 msgid "Delete translation memory created from components in this category"
 msgstr ""
 
-#: weblate/trans/forms.py:5191
+#: weblate/trans/forms.py:5222
 msgid ""
 "Select this to delete project, workspace, and shared translation memory "
 "entries created from components in this category. Leave it unselected to "
 "retain them. Personal and uploaded entries are always preserved."
 msgstr ""
 
-#: weblate/trans/forms.py:5197
+#: weblate/trans/forms.py:5228
 msgid "Please type in the slug of the category to confirm."
 msgstr ""
 
-#: weblate/trans/forms.py:5211
+#: weblate/trans/forms.py:5242
 msgid "Please type in the slug of the project and language to confirm."
 msgstr ""
 
-#: weblate/trans/forms.py:5228
+#: weblate/trans/forms.py:5259
 msgid "Please type in the slug of the category and language to confirm."
 msgstr ""
 
-#: weblate/trans/forms.py:5275
+#: weblate/trans/forms.py:5306
 msgid "The date cannot be in the future."
 msgstr ""
 
-#: weblate/trans/forms.py:5292
+#: weblate/trans/forms.py:5323
 msgid "Author username"
 msgstr ""
 
-#: weblate/trans/forms.py:5300
+#: weblate/trans/forms.py:5331
 msgid "Exclude author (username)"
 msgstr ""
 
-#: weblate/trans/forms.py:5308
+#: weblate/trans/forms.py:5339
 msgid "Date range"
 msgstr ""
 
-#: weblate/trans/forms.py:5386
+#: weblate/trans/forms.py:5417
 msgid "Available to"
 msgstr ""
 
-#: weblate/trans/forms.py:5388
+#: weblate/trans/forms.py:5419
 msgid "Only me"
 msgstr ""
 
-#: weblate/trans/forms.py:5392
+#: weblate/trans/forms.py:5423
 msgid "Everybody in project {}"
 msgstr ""
 
-#: weblate/trans/forms.py:5429 weblate/trans/models/saved_search.py:73
+#: weblate/trans/forms.py:5460 weblate/trans/models/saved_search.py:73
 #: weblate/trans/models/saved_search.py:80
 msgid "A saved search with this name already exists."
 msgstr ""
 
-#: weblate/trans/forms.py:5434
+#: weblate/trans/forms.py:5465
 #, python-format
 msgid "You can save at most %d searches in each scope."
 msgstr ""
 
-#: weblate/trans/forms.py:5524 weblate/wladmin/forms.py:335
+#: weblate/trans/forms.py:5555 weblate/wladmin/forms.py:335
 #, python-format
 msgid "Limit languages for %(team)s"
 msgstr ""
 
-#: weblate/trans/forms.py:5616
+#: weblate/trans/forms.py:5647
 msgid "Customize translation workflow for this language"
 msgstr ""
 
-#: weblate/trans/forms.py:5618
+#: weblate/trans/forms.py:5649
 msgid ""
 "The translation workflow is configured at project and component. By enabling "
 "customization here, you override these settings for this language."
 msgstr ""
 
-#: weblate/trans/forms.py:5681
+#: weblate/trans/forms.py:5712
 msgid "Customize translation workflow for this language in this project"
 msgstr ""
 
-#: weblate/trans/forms.py:5684
+#: weblate/trans/forms.py:5715
 msgid ""
 "The translation workflow is configured at project, component, and language. "
 "By enabling customization here, you override these settings for this "
 "language in this project."
 msgstr ""
 
-#: weblate/trans/forms.py:5698
+#: weblate/trans/forms.py:5729
 msgid "Turn on customization above to change these settings."
 msgstr ""
 
@@ -25498,27 +25528,27 @@ msgstr ""
 msgid "Repository path for this category already exists and is not empty."
 msgstr ""
 
-#: weblate/trans/models/change.py:97
+#: weblate/trans/models/change.py:96
 msgid "Component created from scratch"
 msgstr ""
 
-#: weblate/trans/models/change.py:98
+#: weblate/trans/models/change.py:97
 msgid "Component created as a branch"
 msgstr ""
 
-#: weblate/trans/models/change.py:99
+#: weblate/trans/models/change.py:98
 msgid "Component created via API"
 msgstr ""
 
-#: weblate/trans/models/change.py:100
+#: weblate/trans/models/change.py:99
 msgid "Component created from version control"
 msgstr ""
 
-#: weblate/trans/models/change.py:101
+#: weblate/trans/models/change.py:100
 msgid "Component created via ZIP upload"
 msgstr ""
 
-#: weblate/trans/models/change.py:102
+#: weblate/trans/models/change.py:101
 msgid "Component created via document upload"
 msgstr ""
 
@@ -26648,94 +26678,94 @@ msgstr ""
 msgid "The suggestion could not be accepted automatically: %s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:183
-#: weblate/trans/models/translation.py:187 weblate/utils/validators.py:185
+#: weblate/trans/models/translation.py:182
+#: weblate/trans/models/translation.py:186 weblate/utils/validators.py:185
 msgid "Uploaded translation file is too big."
 msgstr ""
 
-#: weblate/trans/models/translation.py:639
+#: weblate/trans/models/translation.py:638
 #, python-format
 msgid ""
 "Filename %s not found in repository! To add new translation, add language "
 "file into repository."
 msgstr ""
 
-#: weblate/trans/models/translation.py:648
+#: weblate/trans/models/translation.py:647
 #, python-format
 msgid "Could not parse file %(file)s: %(error)s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:1262
+#: weblate/trans/models/translation.py:1261
 msgid "Removing duplicate strings is not supported for this file format."
 msgstr ""
 
-#: weblate/trans/models/translation.py:1269
+#: weblate/trans/models/translation.py:1268
 msgid "No duplicate strings were found in the translation file."
 msgstr ""
 
-#: weblate/trans/models/translation.py:1280
+#: weblate/trans/models/translation.py:1279
 msgid "Cleanup of unused strings is not supported for this file format."
 msgstr ""
 
-#: weblate/trans/models/translation.py:1287
+#: weblate/trans/models/translation.py:1286
 msgid "No unused strings were found in the translation file."
 msgstr ""
 
-#: weblate/trans/models/translation.py:1298
+#: weblate/trans/models/translation.py:1297
 msgid "Removing obsolete strings is not supported for this file format."
 msgstr ""
 
-#: weblate/trans/models/translation.py:1305
+#: weblate/trans/models/translation.py:1304
 msgid "No obsolete strings were found in the translation file."
 msgstr ""
 
-#: weblate/trans/models/translation.py:2342
+#: weblate/trans/models/translation.py:2335
 msgid "“{}”"
 msgstr ""
 
-#: weblate/trans/models/translation.py:2345
+#: weblate/trans/models/translation.py:2338
 msgid "…"
 msgstr ""
 
-#: weblate/trans/models/translation.py:2352
+#: weblate/trans/models/translation.py:2345
 #, python-format
 msgid "Could not find %d string:"
 msgid_plural "Could not find %d strings:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/trans/models/translation.py:2367
+#: weblate/trans/models/translation.py:2360
 #, python-format
 msgid "Plural form %d in the uploaded file is out of range."
 msgstr ""
 
-#: weblate/trans/models/translation.py:2373
+#: weblate/trans/models/translation.py:2366
 #, python-format
 msgid "Plural form %d in the uploaded file is missing."
 msgstr ""
 
-#: weblate/trans/models/translation.py:2387
+#: weblate/trans/models/translation.py:2380
 #, python-format
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:2436
+#: weblate/trans/models/translation.py:2429
 #, python-format
 msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:2620
+#: weblate/trans/models/translation.py:2613
 #, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] ""
 msgstr[1] ""
 
-#: weblate/trans/models/translation.py:2746
+#: weblate/trans/models/translation.py:2739
 msgid "The uploaded file contains too many language declarations."
 msgstr ""
 
-#: weblate/trans/models/translation.py:2777
+#: weblate/trans/models/translation.py:2770
 #, python-format
 msgid ""
 "The uploaded file language (%(language)s) does not match the current "
@@ -26743,69 +26773,69 @@ msgid ""
 "anyway."
 msgstr ""
 
-#: weblate/trans/models/translation.py:2806
-#: weblate/trans/models/translation.py:3144
+#: weblate/trans/models/translation.py:2799
+#: weblate/trans/models/translation.py:3137
 #, python-format
 msgid "Could not parse uploaded file: %s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:2822
-#: weblate/trans/models/translation.py:2827
-#: weblate/trans/models/translation.py:2969
-#: weblate/trans/models/translation.py:2974
-#: weblate/trans/models/translation.py:3183
-#: weblate/trans/models/translation.py:3188 weblate/trans/tasks.py:335
+#: weblate/trans/models/translation.py:2815
+#: weblate/trans/models/translation.py:2820
+#: weblate/trans/models/translation.py:2962
+#: weblate/trans/models/translation.py:2967
+#: weblate/trans/models/translation.py:3176
+#: weblate/trans/models/translation.py:3181 weblate/trans/tasks.py:335
 #, python-format
 msgid "Could not commit pending changes: %s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:2945
+#: weblate/trans/models/translation.py:2938
 #, python-brace-format
 msgid "Could not parse uploaded file as {file_format}: {error}"
 msgstr ""
 
-#: weblate/trans/models/translation.py:3096
+#: weblate/trans/models/translation.py:3089
 #, python-format
 msgid "Suggestion uploads are limited to %d strings."
 msgstr ""
 
-#: weblate/trans/models/translation.py:3649
+#: weblate/trans/models/translation.py:3638
 #, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:3789
+#: weblate/trans/models/translation.py:3778
 msgid "You do not have permission to edit string flags."
 msgstr ""
 
-#: weblate/trans/models/translation.py:4148
+#: weblate/trans/models/translation.py:4137
 #, python-format
 msgid "Could not parse translation file: %s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:4276
+#: weblate/trans/models/translation.py:4265
 msgid "Plurals are not supported by the file format."
 msgstr ""
 
-#: weblate/trans/models/translation.py:4281 weblate/trans/models/unit.py:1676
+#: weblate/trans/models/translation.py:4270 weblate/trans/models/unit.py:1676
 #: weblate/utils/forms.py:210
 #, python-format
 msgid "String contains control character: %s"
 msgstr ""
 
-#: weblate/trans/models/translation.py:4286
+#: weblate/trans/models/translation.py:4275
 msgid "Empty state is supported for blank strings only."
 msgstr ""
 
-#: weblate/trans/models/translation.py:4289
+#: weblate/trans/models/translation.py:4278
 msgid "Blank strings require an empty state."
 msgstr ""
 
-#: weblate/trans/models/translation.py:4293
+#: weblate/trans/models/translation.py:4282
 msgid "Approved state is not available as reviews are not enabled."
 msgstr ""
 
-#: weblate/trans/models/translation.py:4309
+#: weblate/trans/models/translation.py:4298
 msgid "Failed adding string, no translation found."
 msgstr ""
 
@@ -28925,7 +28955,7 @@ msgstr ""
 msgid "Serialized value exceeds the size limit of %(limit)d bytes."
 msgstr ""
 
-#: weblate/utils/requests.py:880
+#: weblate/utils/requests.py:893
 #, python-format
 msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."

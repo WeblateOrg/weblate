@@ -46,9 +46,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-21 19:07+0000\n"
-"Last-Translator: cwpute <cwpute@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"PO-Revision-Date: 2026-12-28 15:40+0000\n"
+"Last-Translator: Christian Wia "
+"<christianwia@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/weblate/"
 "application/fr/>\n"
 "Language: fr\n"
@@ -2548,6 +2549,8 @@ msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Expression régulière facultative qui détecte le chemin entier de base "
+"relatif au dépôt ou masque des fichiers dans le mode de format des fichiers."
 
 msgid "Excluded paths"
 msgstr "Chemins exclus"
@@ -2556,6 +2559,9 @@ msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Entrer une expression régulière par ligne. Chacune correspond à un chemin "
+"complet relatif au dépôt. L'exclusion d'un chemin garde les composants "
+"existants."
 
 msgid "Regular expression to match translation files against"
 msgstr ""
@@ -2582,8 +2588,8 @@ msgid ""
 "{{ path }}."
 msgstr ""
 "Avec le mode Expression rationnelle, utilisez {{ component }}. avec le mode "
-"Format de fichier, utilisez {{ component }}, {{ filename }}, {{ stem }}, {{ "
-"directory }} ou {{ path }}."
+"Format de fichier, utilisez {{ component }}, {{ filename }}, {{ stem }}, "
+"{{ directory }} ou {{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Définir le nom du fichier de base mono-langue"
@@ -2740,7 +2746,7 @@ msgid "Also matches new source files with this layout."
 msgstr "Compare également les nouveaux fichiers sources avec configuration."
 
 msgid "Matches the source files found during detection."
-msgstr ""
+msgstr "Correspond aux fichiers source trouvés lors de la détection."
 
 #, python-format
 msgid "%d detected component"
@@ -2755,8 +2761,8 @@ msgstr ""
 #, python-format
 msgid "%d excluded path"
 msgid_plural "%d excluded paths"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%d chemin exclu"
+msgstr[1] "%d chemins exclus"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3137,6 +3143,21 @@ msgstr "Le fichier des règles ITS contient trop d’expressions XPATH."
 
 msgid "ITS XPath expression is too long."
 msgstr "L'expression ITS XPATH est trop longue."
+
+#, fuzzy
+#| msgid "The uploaded file contains too many language declarations."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Le fichier téléversé contient trop de déclarations de langues."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "Le fichier des règles ITS est trop volumineux."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "Le fichier des règles ITS contient trop d'éléments."
 
 msgid "Too many ITS rule files."
 msgstr "Trop de fichiers de règles ITS."
@@ -4182,6 +4203,8 @@ msgstr "Le courriel d’invitation a été envoyé."
 
 msgid "Local password setup requires superuser status."
 msgstr ""
+"La configuration du mot de passe local nécessite d'avoir les droits de super-"
+"utilisateur."
 
 #, fuzzy
 #| msgid "No repositories available from connected accounts."
@@ -4433,12 +4456,14 @@ msgstr ""
 "tard."
 
 msgid "Allow local password setup"
-msgstr ""
+msgstr "Autoriser la configuration du mot de passe local"
 
 msgid ""
 "Let a new superuser set a password for the administration sign-in page using "
 "the invitation link."
 msgstr ""
+"Permet à un nouveau super-utilisateur de configurer un mot de passe pour la "
+"page de connexion à l'administration à l'aide du lien d'invitation."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Vous n'êtes pas autorisé à modifier les entrées du glossaire."
@@ -4579,7 +4604,7 @@ msgstr ""
 "chaîne source à la place."
 
 msgid "Propose this source term for review before adding it."
-msgstr ""
+msgstr "Proposer ce terme source à la relecture avant de l'ajouter."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
@@ -6197,6 +6222,8 @@ msgstr ""
 msgid ""
 "Translation flags can contain at most %d unquoted commas and colons in total."
 msgstr ""
+"Les drapeaux de traduction peuvent contenir au plus %d virgules et points-"
+"virgules sans apostrophe au total."
 
 msgid "Placeholders"
 msgstr "Balises de remplacement"
@@ -6302,7 +6329,7 @@ msgid "Reported source issue"
 msgstr "Signaler une anomalie"
 
 msgid "Review the unresolved source issue in the comments."
-msgstr ""
+msgstr "Relire les problèmes de source non résolus dans les commentaires."
 
 msgid "Failing checks"
 msgstr "Vérifications en échec"
@@ -6360,6 +6387,11 @@ msgstr "Police"
 msgid "Font has to be in the same project as the font group."
 msgstr ""
 "La police doit se trouver dans le même projet que le groupe de polices."
+
+#, fuzzy
+#| msgid "Format matching exceeded its time limit."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "La correspondance de format a dépassé son délai imparti."
 
 msgid "Unsupported file format."
 msgstr "Format de fichier non pris en charge."
@@ -11022,6 +11054,16 @@ msgstr "En attente de paiement"
 
 msgid "Current plan"
 msgstr "Offre actuelle"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Commits manquants dans le dépôt Weblate"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Service actuellement non disponible."
 
 msgid "Extend trial"
 msgstr "Prolonger l’essai"
@@ -20964,6 +21006,11 @@ msgstr "Impossible de charger les branches du répertoire. Veuillez réessayer."
 msgid "You do not have permission to edit this project."
 msgstr "Vous n'êtes pas autorisé à modifier les entrées du glossaire."
 
+#, fuzzy
+#| msgid "The billing plan does not allow private access control."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "Cet abonnement ne permet pas un contrôle de l'accès privé."
+
 msgid "ZIP file containing translations"
 msgstr "Fichier Zip contenant les traductions"
 
@@ -29200,9 +29247,6 @@ msgstr "La source a été retirée."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Pousser les modifications vers le dépôt distant"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Commits manquants dans le dépôt Weblate"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Intégrer les modifications du dépôt distant"

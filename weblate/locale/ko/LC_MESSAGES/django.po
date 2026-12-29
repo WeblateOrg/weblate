@@ -25,9 +25,9 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-21 19:07+0000\n"
-"Last-Translator: 나플 <napple7724@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"PO-Revision-Date: 2026-12-28 05:12+0000\n"
+"Last-Translator: Hyeonjeong Lee <hayden@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Korean <https://hosted.weblate.org/projects/weblate/"
 "application/ko/>\n"
 "Language: ko\n"
@@ -117,10 +117,8 @@ msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
 msgid "The uploaded file is not valid user data: %s"
 msgstr "업로드된 이미지가 유효하지 않습니다."
 
-#, fuzzy
-#| msgid "The ZIP file contains too many entries."
 msgid "The uploaded file contains too many settings."
-msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+msgstr "업로드한 파일에 너무 많은 설정이 포함되어 있습니다."
 
 msgid "Commit e-mail"
 msgstr "커밋 이메일"
@@ -307,13 +305,13 @@ msgid ""
 msgstr ""
 "관리자 권한이 있는 프로젝트에서 해당 이벤트가 발생할 때마다 알림을 받습니다."
 
-#, fuzzy, python-format
+#, python-format
 msgid "You will receive a notification for every such event in %(project)s."
-msgstr "%(project)에서 해당 이벤트가 발생할 때마다 알림을 받습니다."
+msgstr "%(project)s에서 해당 이벤트가 발생할 때마다 알림을 받습니다."
 
-#, fuzzy, python-format
+#, python-format
 msgid "You will receive a notification for every such event in %(component)s."
-msgstr "%(component)에서 해당 이벤트가 발생할 때마다 알림을 받습니다."
+msgstr "%(component)s에서 해당 이벤트가 발생할 때마다 알림을 받습니다."
 
 msgid ""
 "You will only receive these notifications for your translated languages in "
@@ -3003,6 +3001,21 @@ msgstr "ITS 규칙 파일에 XPath 표현식이 포함되어 있습니다."
 msgid "ITS XPath expression is too long."
 msgstr "ITS XPath 표현식이 너무 깁니다."
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS 규칙 파일이 너무 큽니다."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS 규칙 파일에 너무 많은 요소가 포함되어 있습니다."
+
 msgid "Too many ITS rule files."
 msgstr "ITS 규칙 파일이 너무 많습니다."
 
@@ -4413,10 +4426,8 @@ msgstr "대신 원문 언어에 문자열을 추가하세요."
 msgid "Adding strings is disabled in the component configuration."
 msgstr "구성요소 설정에서 문자열 추가가 비활성화되어 있습니다."
 
-#, fuzzy
-#| msgid "Only include approved translations"
 msgid "Only reviewers can change approved strings."
-msgstr "승인된 번역만 포함"
+msgstr "검토자만 승인된 문자열을 변경할 수 있습니다."
 
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
@@ -6231,6 +6242,11 @@ msgstr "글꼴"
 #| msgid "Parent category has to be in the same project!"
 msgid "Font has to be in the same project as the font group."
 msgstr "상위 카테고리는 동일한 프로젝트에 있어야 합니다!"
+
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "결제 플랜의 한도를 초과했습니다."
 
 msgid "Unsupported file format."
 msgstr "지원되지 않는 파일 형식입니다."
@@ -10715,6 +10731,16 @@ msgstr "결제 대기 중"
 msgid "Current plan"
 msgstr "현재 플랜"
 
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "웹레이트 저장소에서 누락된 커밋"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "서비스를 현재 사용할 수 없습니다."
+
 msgid "Extend trial"
 msgstr "체험판 연장"
 
@@ -11839,7 +11865,7 @@ msgstr "번역의 편집 필요 표시를 해제하고 제출합니다."
 
 msgid ""
 "Approve the translation and save and continue. Only available to reviewers."
-msgstr ""
+msgstr "번역을 승인한 뒤 저장하고 진행합니다. 검토자만 이용할 수 있습니다."
 
 msgid ""
 "Submit the string as a suggestion; this works the same as pressing Suggest "
@@ -14526,23 +14552,17 @@ msgstr "소스 코드 저장소"
 msgid "Repository URL copied to clipboard."
 msgstr "저장소 URL이 클립보드에 복사되었습니다."
 
-#, fuzzy
-#| msgid "Renamed component"
 msgid "Linked component"
-msgstr "구성요소 이름 변경됨"
+msgstr "연결된 구성요소"
 
 msgid "Repository branch"
 msgstr "저장소 브랜치"
 
-#, fuzzy
-#| msgid "Gitea pull request"
 msgid "Pull request"
-msgstr "Gitea 풀 리퀘스트"
+msgstr "끌어오기 요청"
 
-#, fuzzy
-#| msgid "Repository URL copied to clipboard."
 msgid "Pull request URL copied to clipboard."
-msgstr "저장소 URL이 클립보드에 복사되었습니다."
+msgstr "끌어오기 요청 URL이 클립보드에 복사되었습니다."
 
 msgid "Last remote commit"
 msgstr "최근 원격 커밋"
@@ -15330,18 +15350,15 @@ msgstr "IP 주소가 클립보드에 복사되었습니다."
 msgid "Strings"
 msgstr "문자열"
 
-#, fuzzy, python-format
-#| msgid "%(count)s word"
-#| msgid_plural "%(count)s words"
+#, python-format
 msgid "%(number)s word"
 msgid_plural "%(number)s words"
-msgstr[0] "%(count)s 개의 단어"
+msgstr[0] "%(number)s 단어"
 
-#, fuzzy, python-format
-#| msgid "Number of characters"
+#, python-format
 msgid "%(number)s character"
 msgid_plural "%(number)s characters"
-msgstr[0] "문자 개수"
+msgstr[0] "%(number)s 자"
 
 msgid "Vote for"
 msgstr "찬성"
@@ -19284,7 +19301,7 @@ msgid "New revision: {}"
 msgstr "새 리비전: {}"
 
 msgid "Content is too long to show in the change list."
-msgstr ""
+msgstr "변경 사항 목록에 표시하기에는 내용이 너무 깁니다."
 
 #, python-format
 msgctxt "Number of edits on a change in Damerau–Levenshtein distance"
@@ -20318,6 +20335,11 @@ msgstr "저장소 브랜치를 불러오지 못했습니다. 다시 시도하세
 #| msgid "You do not have permission to edit the target workspace."
 msgid "You do not have permission to edit this project."
 msgstr "대상 작업공간을 편집할 권한이 없습니다."
+
+#, fuzzy
+#| msgid "This billing plan covers the following projects:"
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "이 결제 플랜에 포함된 프로젝트:"
 
 msgid "ZIP file containing translations"
 msgstr "번역이 포함된 ZIP 파일"
@@ -22051,12 +22073,10 @@ msgid ""
 "file."
 msgstr "편집 필요로 표시된 번역은 번역 파일에 기록되지 않습니다."
 
-#, fuzzy
-#| msgid "Only approved translations are written to the translation file."
 msgid ""
 "For languages with reviews enabled, only approved translations are written "
 "to the translation file."
-msgstr "승인된 번역만 번역 파일에 기록됩니다."
+msgstr "검토가 활성화된 언어에서는, 승인된 번역만 번역 파일에 기록됩니다."
 
 msgid "Search description"
 msgstr "검색 설명"
@@ -27883,9 +27903,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "원격 저장소로 변경사항을 올리기 (Push)"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "웹레이트 저장소에서 누락된 커밋"
 
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "원격 저장소의 변경 사항으로 갱신"
