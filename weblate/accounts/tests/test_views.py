@@ -2777,6 +2777,7 @@ class ProfileTest(FixtureTestCase):
         self.user.clear_permissions_cache()
 
         self.assertFalse(self.user.allowed_projects.filter(pk=self.project.pk).exists())
+        self.assertTrue(self.user.profile.watched.filter(pk=self.project.pk).exists())
         self.assertEqual(
             self.user.subscription_set.filter(
                 pk__in=[subscription.pk for subscription in subscriptions]
@@ -2786,6 +2787,26 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"))
         self.assertNotContains(response, self.project.name)
         self.assertNotContains(response, self.component.name)
+
+        # Retained watches and subscriptions must not reveal later renames
+        # through the account export after project access has been revoked.
+        self.project.slug = "renamed-private-project"
+        self.project.save(update_fields=["slug"])
+        self.component.slug = "renamed-private-component"
+        self.component.save(update_fields=["slug"])
+        data = self.user.profile.dump_data()
+        self.assertNotIn(self.project.slug, data["profile"]["watched"])
+        self.assertNotIn(
+            self.project.slug,
+            [subscription["project"] for subscription in data["notifications"]],
+        )
+        self.assertFalse(
+            any(
+                subscription["component"]
+                and self.component.slug in subscription["component"]
+                for subscription in data["notifications"]
+            )
+        )
 
     def test_subscription_additional_form_defaults_to_active_scope(self) -> None:
         initial_response = self.client.get(

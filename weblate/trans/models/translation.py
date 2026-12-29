@@ -133,7 +133,6 @@ from weblate.utils.state import (
     STATE_TRANSLATED,
 )
 from weblate.utils.stats import GhostStats, TranslationStats
-from weblate.utils.task_log import get_log_user_label
 from weblate.utils.tracing import start_span
 from weblate.utils.version import GIT_VERSION
 
@@ -1983,14 +1982,8 @@ class Translation(
                 store_hash=store_hash,
             )
             if committed:
-                if log_author is None or not log_author.pk:
-                    self.log_info("committed %s", files)
-                else:
-                    self.log_info(
-                        "committed %s as %s",
-                        files,
-                        get_log_user_label(log_author),
-                    )
+                # Task logs are visible without contribution.view_author.
+                self.log_info("committed %s", files)
                 if user is None:
                     user = InternalBot.COMMIT.get_user()
                 attribution = {"user": user, "author": log_author or user}
@@ -3380,11 +3373,7 @@ class Translation(
             self.__dict__.pop("filenames", None)
             filenames = self.filenames
             # Log
-            self.log_info(
-                "removing %s as %s",
-                filenames,
-                get_log_user_label(user),
-            )
+            self.log_info("removing %s", filenames)
 
             # Build commit message before deleting (needs stats from DB)
             if commit_message is None:

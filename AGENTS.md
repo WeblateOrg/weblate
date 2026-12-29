@@ -91,6 +91,12 @@ For application-developer workflows and broader product integration guidance, us
   work concerns actor attribution, not cross-version task compatibility.
 - In templates, use `{% translate %}` / `{% blocktranslate %}` for translatable
   text.
+- Hosted Weblate updates `weblate/locale/django.pot`,
+  `weblate/locale/djangojs.pot`, and the language-specific `django.po` and
+  `djangojs.po` files in separate translation commits. Leave catalog updates
+  out of feature and bug-fix commits. When reviewing new strings, check the
+  translation helpers in Python and JavaScript and the translation tags in
+  templates. A missing catalog diff is expected.
 - Preserve accessibility and the existing Bootstrap/jQuery-based frontend
   patterns. For user-facing HTML, CSS, or JavaScript changes, follow
   `ACCESSIBILITY.md` and `docs/contributing/frontend.rst`, including keyboard

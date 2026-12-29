@@ -2008,6 +2008,7 @@ class BulkEditTest(ReusableViewTestCase):
 
     def test_bulk_edit_rejects_oversized_selection_before_writing(self) -> None:
         source_id = self.unit.source_unit_id
+        assert source_id is not None
         before = self.unit.target
         with (
             patch("weblate.trans.bulk.BULK_EDIT_MAX_UNITS", 1),

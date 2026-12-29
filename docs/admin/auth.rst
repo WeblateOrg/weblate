@@ -156,6 +156,15 @@ in :doc:`psa:configuration/django`.
 
        :doc:`psa:pipeline`
 
+If you customize ``SOCIAL_AUTH_PIPELINE``, include
+``weblate.accounts.pipeline.bind_identity`` immediately after both
+``social_core.pipeline.social_auth.social_user`` and
+``social_core.pipeline.social_auth.associate_user``. These checks bind a
+paused sign-in to the account and identity that started it. Remove
+``weblate.accounts.pipeline.cycle_session`` from custom
+``SOCIAL_AUTH_DISCONNECT_PIPELINE`` configurations. Weblate now revokes
+other sessions when the identity removal succeeds.
+
 Provider names are normalized by Python Social Auth's ``social_names`` pipeline
 step before Weblate initializes an empty full name. Existing full names are
 preserved. Weblate cleans and limits the resulting name and falls back to the
