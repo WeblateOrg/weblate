@@ -29,6 +29,7 @@ from django.views.generic import RedirectView
 
 from weblate.auth.results import ContributorAgreementDenied
 from weblate.formats.models import EXPORTERS
+from weblate.glossary.term_review import can_propose_term, can_review_terms
 from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
 from weblate.trans.exceptions import FileParseError
@@ -957,6 +958,8 @@ def show_translation(
                 obj=obj,
                 project=project,
             ),
+            "can_propose_glossary_term": can_propose_term(user, obj),
+            "can_review_glossary_terms": obj.is_source and can_review_terms(user, obj),
             "new_unit_form": get_new_unit_form(obj, user),
             "new_unit_plural_form": get_new_unit_form(obj, user, is_source_plural=True),
             "announcement_form": optional_form(

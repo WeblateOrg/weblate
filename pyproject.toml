@@ -3,7 +3,7 @@ build-backend = "setuptools.build_meta"
 requires = [
   "setuptools-gettext[translate-toolkit]==0.1.20",
   "setuptools==84.2.1",
-  "translate-toolkit==3.21.3"
+  "translate-toolkit==3.21.4"
 ]
 
 [dependency-groups]
@@ -20,10 +20,10 @@ docs = [
   "jinja2==3.1.6",
   "matplotlib==3.11.2",
   "Pillow==13.0.0",
-  "Pygments==2.21.0",
+  "Pygments==2.21.1",
   "sphinx-copybutton==0.5.2",
   "sphinx-jsonschema==1.20.1",
-  "sphinx-llm==1.1.0",
+  "sphinx-llm==1.2.0",
   "sphinx-reredirects==1.1.0",
   "Sphinx==8.2.3",
   "sphinxcontrib-httpdomain==2.2.1",
@@ -43,16 +43,16 @@ package-lint = [
   "twine==7.0.0"
 ]
 pre-commit = [
-  "prek==0.6.1"
+  "prek==0.6.2"
 ]
 pylint = [
-  "pylint==4.2.0"
+  "pylint==4.2.1"
 ]
 sbom = [
   "packaging==26.3"
 ]
 schemas = [
-  "weblate-schemas==2026.15"
+  "weblate-schemas==2026.16"
 ]
 scripts = [
   "django-debug-toolbar==9.0.0",
@@ -62,8 +62,8 @@ scripts = [
   "scour==0.38.2"
 ]
 test = [
-  "coverage==7.18.0",
-  "hypothesis==6.173.3",
+  "coverage==7.18.1",
+  "hypothesis==6.177.5",
   "pytest-cov==7.1.0",
   "pytest-django==4.14.0",
   "pytest-github-actions-annotate-failures==0.4.3",
@@ -75,20 +75,20 @@ test = [
   "standardwebhooks==1.4.2"
 ]
 types = [
-  "boto3-stubs==1.44.23",
+  "boto3-stubs==1.45.3",
   "botocore-stubs==1.43.126",
   "celery-types==0.26.0",
-  "django-stubs-ext==6.1.3",
-  "django-stubs[compatible-mypy]==6.1.3",
+  "django-stubs-ext==6.1.4",
+  "django-stubs[compatible-mypy]==6.1.4",
   "djangorestframework-stubs==3.18.2",
   "mypy==2.4.1",
-  "types-dateparser==1.4.3.20261122",
-  "types-docutils==0.23.1.20261212",
-  "types-jsonschema==4.26.0.20261006",
+  "types-dateparser==1.5.0.20261223",
+  "types-docutils==0.23.2.20261229",
+  "types-jsonschema==4.26.0.20261224",
   "types-lxml==2026.2.16",
-  "types-openpyxl==3.1.5.20261204",
-  "types-python-dateutil==2.9.0.20261122",
-  "types-regex==2026.12.8.20261209",
+  "types-openpyxl==3.1.5.20261229",
+  "types-python-dateutil==2.9.0.20261223",
+  "types-regex==2026.12.28.20261227",
   "types-setuptools==84.2.0.20261204"
 ]
 
@@ -118,7 +118,7 @@ dependencies = [
   # Pin for translate-toolkit extra
   "aeidon==2.0.1",
   "ahocorasick-rs==1.0.4",
-  "altcha==2.5.0",
+  "altcha==2.6.0",
   "argon2-cffi-bindings==26.2.0",
   "argon2-cffi==25.1.0",
   "arsc-writer==0.1.0",
@@ -142,7 +142,7 @@ dependencies = [
   "cysignals==1.12.6",
   "dateparser==1.5.1",
   "diff-match-patch==20241021",
-  "disposable-email-domains==0.0.302",
+  "disposable-email-domains==0.0.304",
   "django-appconf==1.2.0",
   "django-celery-beat==2.9.0",
   "django-cors-headers==4.9.0",
@@ -161,16 +161,16 @@ dependencies = [
   "fluent.syntax==0.19.0",
   "GitPython==3.2.1",
   "hiredis==3.5.0",
-  "httpx2[brotli,socks,zstd]==2.18.1",
+  "httpx2[brotli,socks,zstd]==2.18.4",
   "idna==3.22",
   # Pin for translate-toolkit extra
   "iniparse==0.5.3",
   "jsonschema==4.26.0",
   # Celery transitional
   "kombu[redis]==5.7.0",
-  "linkify-it-py==2.2.1",
+  "linkify-it-py==2.2.3",
   "lxml==6.2.1",
-  "markdown-it-py[linkify]==4.3.0",
+  "markdown-it-py[linkify]==4.4.0",
   "matplotlib==3.11.2",
   # Transitional dependency for borg
   "msgpack==1.2.1",
@@ -178,30 +178,30 @@ dependencies = [
   # social-auth-core / django-oauth-toolkit
   "oauthlib==4.0.1",
   "openpyxl==3.1.5",
-  "opentelemetry-exporter-otlp-proto-http==1.46.1",
-  "opentelemetry-instrumentation-celery==0.67b1",
-  "opentelemetry-instrumentation-django==0.67b1",
-  "opentelemetry-instrumentation-psycopg==0.67b1",
-  "opentelemetry-instrumentation-redis==0.67b1",
-  "opentelemetry-instrumentation-requests==0.67b1",
-  "opentelemetry-sdk==1.46.1",
+  "opentelemetry-exporter-otlp-proto-http==1.46.2",
+  "opentelemetry-instrumentation-celery==0.67b2",
+  "opentelemetry-instrumentation-django==0.67b2",
+  "opentelemetry-instrumentation-psycopg==0.67b2",
+  "opentelemetry-instrumentation-redis==0.67b2",
+  "opentelemetry-instrumentation-requests==0.67b2",
+  "opentelemetry-sdk==1.46.2",
   "packaging==26.3",
   # Pin for translate-toolkit extra
   "phply==1.2.6",
   "Pillow==13.0.0",
-  "psycopg[binary]==3.3.10",
+  "psycopg[binary]==3.3.11",
   "pyaskalono==0.2.0",
   "pyasn1==0.6.5",
-  "Pygments==2.21.0",
+  "Pygments==2.21.1",
   "pyicumessageformat==1.0.0",
   "PyJWT==2.15.1",
   "pyOpenSSL==26.5.1",
-  "pyparsing==3.3.3",
+  "pyparsing==3.3.4",
   "python-dateutil==2.9.0.post0",
-  "qrcode==8.2",
-  "rapidfuzz==3.14.7",
-  "redis==8.2.0",
-  "regex==2026.12.10",
+  "qrcode==8.3.1",
+  "rapidfuzz==4.0.1",
+  "redis==8.2.1",
+  "regex==2026.12.31",
   "requests==2.34.2",
   "ruamel.yaml==0.19.1",
   "sentry-sdk==3.1.0",
@@ -211,18 +211,18 @@ dependencies = [
   "tesserocr==2.13.0",
   # Pin for translate-toolkit extra
   "tomlkit==0.15.3",
-  "translate-toolkit[chardet,fluent,ini,markdown,toml,php,rc,subtitles,yaml]==3.21.3",
-  "translation-finder==3.11.0",
-  "turbohtml==1.17.2",
+  "translate-toolkit[chardet,fluent,ini,markdown,toml,php,rc,subtitles,yaml]==3.21.4",
+  "translation-finder==3.12.0",
+  "turbohtml==1.17.5",
   "ua-parser==1.0.2",
   "unicode-segmentation-rs==1.0.1",
   "unidecode==1.4.0",
-  "urllib3[brotli,zstd]==2.8.0",
+  "urllib3[brotli,zstd]==2.8.1",
   "user-agents==2.2.0",
-  "webauthn==3.0.1",
+  "webauthn==3.1.0",
   "weblate-fonts==2026.1",
   "weblate-language-data==2026.11.1",
-  "weblate-schemas==2026.15"
+  "weblate-schemas==2026.16"
 ]
 description = "A web-based continuous localization system with tight version control integration"
 keywords = [
@@ -244,9 +244,9 @@ all = [
   "weblate[amazon,gelf,gerrit,google,google-errors,ldap,mercurial,rollbar,sphinx,storage,zxcvbn]"
 ]
 amazon = [
-  "boto3==1.44.23",
-  "botocore==1.44.23",
-  "django-ses==4.11.0"
+  "boto3==1.45.3",
+  "botocore==1.45.3",
+  "django-ses==4.11.1"
 ]
 asgi = [
   "granian==2.8.10"
@@ -258,7 +258,7 @@ gerrit = [
   "git-review==2.5.0"
 ]
 google = [
-  "google-cloud-storage==3.18.1",
+  "google-cloud-storage==3.18.2",
   "google-cloud-translate==3.29.0"
 ]
 google-errors = [
@@ -273,7 +273,7 @@ mercurial = [
 oidc = [
   "django-oauth-toolkit==3.4.2",
   # via django-oauth-toolkit
-  "jwcrypto==1.6.3"
+  "jwcrypto==1.6.4"
 ]
 rollbar = [
   "rollbar==1.5.0"
@@ -446,17 +446,10 @@ strict_settings = false
 blank_line_after_tag = "load,extends,endblock"
 # This is actually tmx formatting:
 custom_html = "tmx,header,body,tuv,tu,seg"
-# - reconsider H014 once formatter is in use
-# T003 - Endblock should have name.
-# T002 - Double quotes should be used in tags. (makes using tags in attributes hard)
-# H013 - Img tag should have an alt attribute.
-# H006 - Img tag should have height and width attributes.
 # H021 - Inline styles should be avoided.
-# H031 - Consider adding meta keywords.
-ignore = "T003,H014,T002,H013,H006,H021,H031"
+ignore = "H021"
 indent = 2
 max_attribute_length = 80
-max_blank_lines = 2
 preserve_blank_lines = true
 profile = "django"
 

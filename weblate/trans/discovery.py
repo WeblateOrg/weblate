@@ -9,7 +9,6 @@ import re
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from itertools import chain, combinations, islice
-from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, Required, TypedDict, cast
 
@@ -39,16 +38,18 @@ from weblate.utils.files import (
 )
 from weblate.utils.regex import (
     DEFAULT_LANGUAGE_REGEX,
+    REGEX_TIMEOUT,
     compile_generated_regex,
     compile_regex,
     regex_match,
 )
 from weblate.utils.regex_worker import TEMPLATE_LIMIT
 from weblate.utils.render import render_template
+from weblate.utils.validators import validate_re
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping
-    from typing import Self
+    from typing import Self, Unpack
 
     from translation_finder import DiscoveryResult
 
@@ -60,6 +61,7 @@ DISCOVERY_PRESET_COMPONENT_MARKER = "__COMPONENT__"
 DISCOVERY_PRESET_COMPONENT_TEMPLATE = "{{ component }}"
 DISCOVERY_PRESET_LANGUAGE_CAPTURE = r"(?P<language>[^/.]*)"
 DISCOVERY_PRESET_COMPONENT_CAPTURE = r"(?P<component>[^/]*)"
+MAX_DISCOVERY_EXCLUSIONS = 32
 MAX_DISCOVERY_PATHS = 100_000
 MAX_DISCOVERY_COMPARISONS = 1_000_000
 MAX_PRESET_RESULTS = 4096
@@ -69,10 +71,30 @@ MAX_PRESET_GROUP_SIZE = 128
 MAX_PRESET_COMPARISONS = 8192
 MAX_DETECTED_PRESETS = 50
 MAX_PRESET_EXAMPLES = 8
+MAX_PRESET_EXCLUSIONS = 8
 PRESET_FILE_SUFFIX = re.compile(r"[a-zA-Z0-9._*-]*")
 PRESET_PATH_SEGMENT = r"[^/*?\[\]]+"
 
 type DiscoveryResultKey = tuple[str, str, str, str, str, str]
+
+
+def validate_discovery_exclusions(value: str) -> None:
+    patterns = [
+        (i, line) for i, line in enumerate(value.splitlines(), 1) if line.strip()
+    ]
+    if len(patterns) > MAX_DISCOVERY_EXCLUSIONS:
+        raise ValidationError(
+            gettext("Enter at most %d exclusion expressions.")
+            % MAX_DISCOVERY_EXCLUSIONS
+        )
+    for number, pattern in patterns:
+        try:
+            validate_re(pattern)
+        except ValidationError as error:
+            raise ValidationError(
+                gettext("Line %(line)d: %(error)s")
+                % {"line": number, "error": error.messages[0]}
+            ) from error
 
 
 class DiscoveryErrorMatch(TypedDict):
@@ -84,7 +106,10 @@ class DiscoveryErrorMatch(TypedDict):
 
 
 class DiscoveryKwargs(TypedDict):
-    match: Required[str]
+    exclude: NotRequired[str]
+    include: NotRequired[str]
+    discovery_method: NotRequired[str]
+    match: NotRequired[str]
     name_template: Required[str]
     language_regex: NotRequired[str]
     base_file_template: NotRequired[str]
@@ -96,6 +121,8 @@ class DiscoveryKwargs(TypedDict):
 
 
 class MutableDiscoveryMatch(TypedDict):
+    candidate_path: NotRequired[str]
+    language_regex: NotRequired[str]
     files: set[str]
     languages: set[str]
     files_langs: set[tuple[str, str]]
@@ -108,6 +135,8 @@ class MutableDiscoveryMatch(TypedDict):
 
 
 class DiscoveryMatch(TypedDict):
+    candidate_path: NotRequired[str]
+    language_regex: NotRequired[str]
     files: set[str]
     languages: set[str]
     files_langs: tuple[tuple[str, str], ...]
@@ -120,6 +149,9 @@ class DiscoveryMatch(TypedDict):
 
 
 class DetectedDiscoveryPresetValues(TypedDict):
+    discovery_method: NotRequired[str]
+    include: NotRequired[str]
+    exclude: NotRequired[str]
     match: str
     file_format: str
     name_template: str
@@ -141,21 +173,25 @@ class DetectedDiscoveryPreset(TypedDict):
 class DetectedDiscoveryPresets:
     presets: list[DetectedDiscoveryPreset] = field(default_factory=list)
     truncated: bool = False
+    format_results: list[DiscoveryResult] | None = None
 
 
-get_detected_discovery_preset_values_key = cast(
-    "Callable[[DetectedDiscoveryPresetValues], tuple[str, ...]]",
-    itemgetter(
-        "match",
-        "file_format",
-        "name_template",
-        "base_file_template",
-        "new_base_template",
-        "intermediate_template",
-        "language_regex",
-        "filemask_template",
-    ),
-)
+def get_detected_discovery_preset_values_key(
+    values: DetectedDiscoveryPresetValues,
+) -> tuple[str, ...]:
+    return (
+        values.get("discovery_method", "regex"),
+        values.get("include", ""),
+        values.get("exclude", ""),
+        values["match"],
+        values["file_format"],
+        values["name_template"],
+        values["base_file_template"],
+        values["new_base_template"],
+        values["intermediate_template"],
+        values["language_regex"],
+        values["filemask_template"],
+    )
 
 
 def get_discovery_result_key(result: DiscoveryResult) -> DiscoveryResultKey:
@@ -561,6 +597,7 @@ def iter_reusable_source_presets(
     stems: list[str],
     covered: set[str],
     source_tails: Counter[tuple[str, ...]],
+    repository: PresetPaths | None,
 ) -> Iterator[DetectedDiscoveryPreset]:
     by_tail: dict[tuple[str, ...], list[str]] = defaultdict(list)
     for stem in stems:
@@ -588,13 +625,21 @@ def iter_reusable_source_presets(
             f"(?P<component>{PRESET_PATH_SEGMENT})(?P<tail>{escaped_tail})"
             f"{re.escape(layout.source_suffix)}"
         )
+        excluded: str | None = None
+        if repository:
+            paths = {stem + layout.source_suffix for stem in members}
+            if (excluded := repository.exclusions(match, paths)) is None:
+                continue
         covered.update(members)
-        yield layout.build_preset(
+        preset = layout.build_preset(
             members,
             match=match,
             stem_template="{{ parent }}{{ component }}{{ tail }}",
             reusable=True,
         )
+        if excluded:
+            preset["values"]["exclude"] = excluded
+        yield preset
 
 
 def iter_exact_source_presets(
@@ -629,8 +674,135 @@ def iter_exact_source_presets(
         )
 
 
+def iter_repository_paths(
+    root: str, entries: Callable[[str], Iterator[os.DirEntry[str]]]
+) -> Iterator[str]:
+    """Yield relative repository paths found under the discovery root."""
+    base = Path(root).resolve()
+    directories = [root]
+    while directories:
+        directory = directories.pop()
+        for entry in entries(directory):
+            try:
+                is_directory = entry.is_dir(follow_symlinks=True)
+            except OSError:
+                # Ignore entries which disappear or become inaccessible.
+                continue
+            if is_managed_vcs_metadata_path(entry.name):
+                continue
+            if not is_path_within_resolved_directory(entry.path, base):
+                continue
+            yield path_separator(os.path.relpath(entry.path, root))
+            if is_directory:
+                directories.append(entry.path)
+
+
+@dataclass
+class PresetPaths:
+    root: str
+    comparisons: int = 0
+    truncated: bool = False
+
+    @cached_property
+    def paths(self) -> list[str]:
+        entries = iter_repository_paths(
+            self.root, ComponentDiscovery.iter_directory_entries
+        )
+        paths = list(islice(entries, MAX_DISCOVERY_PATHS + 1))
+        if len(paths) > MAX_DISCOVERY_PATHS:
+            self.truncated = True
+            return []
+        return paths
+
+    def exclusions(self, match: str, expected: set[str]) -> str | None:
+        self.comparisons += len(self.paths)
+        if self.truncated or self.comparisons > MAX_DISCOVERY_COMPARISONS:
+            self.truncated = True
+            return None
+        pattern = compile_generated_regex(f"^{match}$")
+        missing = expected.copy()
+        extra: list[str] = []
+        for path in self.paths:
+            try:
+                matched = regex_match(pattern, path)
+            except TimeoutError:
+                self.truncated = True
+                return None
+            if not matched:
+                continue
+            if path in missing:
+                missing.remove(path)
+            elif len(extra) < MAX_PRESET_EXCLUSIONS and path.splitlines() == [path]:
+                extra.append(re.escape(path))
+            else:
+                return None
+        if missing or any(len(line) > TEMPLATE_LIMIT for line in extra):
+            return None
+        return "\n".join(sorted(extra))
+
+
+def infer_source_layout(
+    layout: SourcePresetLayout, stems: list[str], repository: PresetPaths
+) -> DetectedDiscoveryPreset | None:
+    """Find a common directory sequence between variable modules and packages."""
+    directories = [stem.split("/")[:-1] for stem in stems]
+    names = [stem.rpartition("/")[2] for stem in stems]
+    prefix = common_string_prefix(names)
+    suffix = common_string_suffix(names, len(prefix))
+    if len(prefix) + len(suffix) < 3 or len(set(names)) == 1:
+        return None
+    # Prefer the longest literal directory sequence shared by all sources.
+    first = min(directories, key=len)
+    for length in range(len(first) - 1, 0, -1):
+        for start in range(1, len(first) - length + 1):
+            anchor = "/" + "/".join(first[start : start + length]) + "/"
+            if all(anchor in stem for stem in stems):
+                filename = re.escape(prefix) + r"[^/.*?\[\]]*" + re.escape(suffix)
+                return build_nested_preset(layout, stems, repository, anchor, filename)
+    return None
+
+
+def build_nested_preset(
+    layout: SourcePresetLayout,
+    stems: list[str],
+    repository: PresetPaths,
+    anchor: str,
+    filename: str,
+) -> DetectedDiscoveryPreset | None:
+    heads = [stem.partition(anchor)[0] for stem in stems]
+    prefix = common_string_prefix(heads).rpartition("/")[0]
+    prefix = re.escape(prefix + "/") if prefix else ""
+    segment = PRESET_PATH_SEGMENT
+    match = (
+        f"(?P<component>{prefix}(?:{segment}/)*{segment}{re.escape(anchor)}"
+        f"(?:{segment}/)*{filename}){re.escape(layout.source_suffix)}"
+    )
+    if len(match) + 2 > TEMPLATE_LIMIT:
+        return None
+    excluded = repository.exclusions(
+        match, {stem + layout.source_suffix for stem in stems}
+    )
+    if excluded is None:
+        return None
+    preset = layout.build_preset(
+        stems,
+        match=match,
+        stem_template=DISCOVERY_PRESET_COMPONENT_TEMPLATE,
+        reusable=True,
+    )
+    preset["values"]["name_template"] = (
+        f'{{{{ component|slice:"-{COMPONENT_NAME_LENGTH}:" }}}}'
+    )
+    if excluded:
+        preset["values"]["exclude"] = excluded
+    return preset
+
+
 def detect_source_presets(
-    keys: list[DiscoveryResultKey], *, complete: bool
+    keys: list[DiscoveryResultKey],
+    *,
+    complete: bool,
+    repository: PresetPaths | None = None,
 ) -> tuple[list[DetectedDiscoveryPreset], set[DiscoveryResultKey], bool]:
     layouts: dict[SourcePresetLayout, dict[str, DiscoveryResultKey]] = defaultdict(dict)
     schemes: dict[str, set[SourcePresetLayout | None]] = defaultdict(set)
@@ -667,9 +839,21 @@ def detect_source_presets(
         if len(results) < 2:
             continue
         stems = list(results)
+        if (
+            complete
+            and repository
+            and (nested := infer_source_layout(layout, stems, repository))
+        ):
+            presets.append(nested)
+            used.update(results.values())
+            if len(presets) > MAX_DETECTED_PRESETS:
+                return presets[:MAX_DETECTED_PRESETS], used, True
+            continue
         covered: set[str] = set()
         reusable = (
-            iter_reusable_source_presets(layout, stems, covered, source_tails)
+            iter_reusable_source_presets(
+                layout, stems, covered, source_tails, repository
+            )
             if complete and len(schemes[layout.mask_suffix]) == 1
             else ()
         )
@@ -755,6 +939,7 @@ def detect_discovery_presets_from_results(
     discovered: list[DiscoveryResult],
     *,
     complete: bool = True,
+    repository: PresetPaths | None = None,
 ) -> DetectedDiscoveryPresets:
     unique_results: dict[DiscoveryResultKey, DiscoveryResult] = {}
     for result in discovered:
@@ -766,12 +951,17 @@ def detect_discovery_presets_from_results(
     sampled = len(keys) > MAX_PRESET_RESULTS
     keys = evenly_spaced(keys, MAX_PRESET_RESULTS)
     source_presets, used, source_truncated = detect_source_presets(
-        keys, complete=complete and not sampled
+        keys, complete=complete and not sampled, repository=repository
     )
     pair_groups, pair_truncated = get_preset_pair_groups(
         {key: unique_results[key] for key in keys if key not in used}
     )
-    truncated = sampled or source_truncated or pair_truncated
+    truncated = (
+        sampled
+        or source_truncated
+        or pair_truncated
+        or bool(repository and repository.truncated)
+    )
 
     candidates: dict[tuple[str, ...], dict[str, object]] = {}
     pending: deque[
@@ -829,18 +1019,70 @@ def detect_discovery_presets_from_results(
     )
 
 
+def discovery_path(key: DiscoveryResultKey) -> str:
+    return key[2] or key[3] or key[1]
+
+
+def format_name_groups(paths: list[str]) -> Iterator[dict[str, str]]:
+    """Use the shortest unique trailing path without the file extension."""
+    parts = [Path(path).with_suffix("").parts for path in paths]
+    counts = Counter(item[-size:] for item in parts for size in range(1, len(item) + 1))
+    for path, item in zip(paths, parts, strict=True):
+        filename = Path(path)
+        for size in range(1, len(item) + 1):
+            if counts[item[-size:]] == 1:
+                break
+        yield {
+            "component": " – ".join(item[-size:]).replace("*", "").strip(" –_.-")
+            or filename.parent.name,
+            "filename": filename.name,
+            "stem": filename.stem,
+            "directory": filename.parent.name,
+            "path": path,
+        }
+
+
+def format_presets(results: list[DiscoveryResult]) -> Iterator[DetectedDiscoveryPreset]:
+    groups: dict[str, set[DiscoveryResultKey]] = defaultdict(set)
+    for result in results:
+        key = get_discovery_result_key(result)
+        if key[0] in FILE_FORMATS and key[1]:
+            groups[key[0]].add(key)
+    for file_format, keys in sorted(
+        groups.items(), key=lambda item: (-len(item[1]), item[0])
+    ):
+        if len(keys) < 2 or len({key[1] for key in keys}) != len(keys):
+            continue
+        yield {
+            "examples": tuple(sorted(map(discovery_path, keys))[:MAX_PRESET_EXAMPLES]),
+            "source_count": len(keys),
+            "reusable": True,
+            "values": {
+                "discovery_method": "format",
+                "match": "",
+                "file_format": file_format,
+                "name_template": DISCOVERY_PRESET_COMPONENT_TEMPLATE,
+                "base_file_template": "",
+                "new_base_template": "",
+                "intermediate_template": "",
+                "filemask_template": "",
+                "language_regex": DEFAULT_LANGUAGE_REGEX,
+            },
+        }
+
+
 def discover_component_preset_results(
     component: Component,
-) -> tuple[list[DiscoveryResult], bool]:
+) -> tuple[list[DiscoveryResult], bool, bool]:
     discovered = discover(
         component.full_path,
         source_language=component.source_language.code,
-        hint=component.filemask,
     )
     truncated = discovered.truncated or bool(
         getattr(discovered, "sniff_limit_reasons", ())
     )
-    if not discovered:
+    eager = not discovered
+    if eager:
         discovered = discover(
             component.full_path,
             source_language=component.source_language.code,
@@ -850,16 +1092,18 @@ def discover_component_preset_results(
         truncated |= discovered.truncated or bool(
             getattr(discovered, "sniff_limit_reasons", ())
         )
-    return discovered, truncated
+    return discovered, truncated, eager
 
 
 def get_component_detected_discovery_presets(
     component: Component,
 ) -> DetectedDiscoveryPresets:
     try:
-        discovered, truncated = discover_component_preset_results(component)
+        discovered, truncated, eager = discover_component_preset_results(component)
         detected = detect_discovery_presets_from_results(
-            discovered, complete=not truncated
+            discovered,
+            complete=not truncated,
+            repository=PresetPaths(component.full_path),
         )
     except Exception:  # pragma: no cover - defensive fallback
         report_error(
@@ -867,6 +1111,17 @@ def get_component_detected_discovery_presets(
             project=component.project,
         )
         return DetectedDiscoveryPresets()
+    if not truncated and not eager and len(discovered) <= MAX_PRESET_RESULTS:
+        detected.format_results = discovered
+        detected.presets.sort(
+            key=lambda item: (
+                item.get("reusable") is False,
+                bool(item["values"].get("exclude")),
+            )
+        )
+        combined = [*format_presets(discovered), *detected.presets]
+        detected.truncated |= len(combined) > MAX_DETECTED_PRESETS
+        detected.presets = combined[:MAX_DETECTED_PRESETS]
     detected.truncated |= truncated
     return detected
 
@@ -874,102 +1129,66 @@ def get_component_detected_discovery_presets(
 class ComponentDiscovery:
     def __init__(
         self,
-        component: Component,
+        component: Component | None,
         *,
-        match: str,
-        name_template: str,
-        file_format: str,
-        language_regex: str = DEFAULT_LANGUAGE_REGEX,
-        base_file_template: str = "",
-        new_base_template: str = "",
-        intermediate_template: str = "",
-        filemask_template: str = "",
         path: str | None = None,
-        copy_addons: bool = True,
         user: User | None = None,
+        **configuration: Unpack[DiscoveryKwargs],
     ) -> None:
-        self._initialize(
-            component,
-            match=match,
-            name_template=name_template,
-            file_format=file_format,
-            language_regex=language_regex,
-            base_file_template=base_file_template,
-            new_base_template=new_base_template,
-            intermediate_template=intermediate_template,
-            filemask_template=filemask_template,
-            path=component.full_path if path is None else path,
-            copy_addons=copy_addons,
-            user=user,
+        self.component = component
+        self.user = user
+        self.path = path if path is not None else self._require_component().full_path
+        self.configuration = configuration
+        self.discovery_method = configuration.get("discovery_method", "regex")
+        by_format = self.discovery_method == "format"
+        exclude = configuration.get("exclude", "")
+        include = configuration.get("include", "")
+        validate_discovery_exclusions(exclude)
+        self.exclusions = [
+            compile_regex(line) for line in exclude.splitlines() if line.strip()
+        ]
+        self.inclusion = compile_regex(include) if include and by_format else None
+        self.excluded: list[tuple[str, str]] = []
+        self.filter_checks = 0
+        self.format_results: list[DiscoveryResult] | None = None
+        self.errors: list[tuple[DiscoveryErrorMatch, str]] = []
+        self.limit_exceeded = False
+        self.template_error = False
+        self.scan_error = False
+        self.match = "" if by_format else configuration["match"]
+        self.path_match = self.compile_match(self.match)
+        self.name_template = configuration["name_template"]
+        self.base_file_template = (
+            "" if by_format else configuration.get("base_file_template", "")
         )
+        self.new_base_template = (
+            "" if by_format else configuration.get("new_base_template", "")
+        )
+        self.intermediate_template = (
+            "" if by_format else configuration.get("intermediate_template", "")
+        )
+        self.filemask_template = (
+            "" if by_format else configuration.get("filemask_template", "")
+        )
+        self.language_re = (
+            DEFAULT_LANGUAGE_REGEX
+            if by_format
+            else configuration.get("language_regex", DEFAULT_LANGUAGE_REGEX)
+        )
+        self.language_match = compile_regex(self.language_re)
+        self.file_format = configuration["file_format"]
+        self.copy_addons = configuration.get("copy_addons", True)
 
     @classmethod
     def for_repository_import(
         cls,
         *,
         path: str,
-        match: str,
-        name_template: str,
-        file_format: str,
-        language_regex: str = DEFAULT_LANGUAGE_REGEX,
-        base_file_template: str = "",
-        new_base_template: str = "",
-        intermediate_template: str = "",
-        filemask_template: str = "",
-        copy_addons: bool = True,
         user: User | None = None,
+        **configuration: Unpack[DiscoveryKwargs],
     ) -> Self:
         """Create discovery for inspecting a repository before a component exists."""
-        instance = cls.__new__(cls)
-        instance._initialize(  # ruff: ignore[private-member-access]
-            None,
-            match=match,
-            name_template=name_template,
-            file_format=file_format,
-            language_regex=language_regex,
-            base_file_template=base_file_template,
-            new_base_template=new_base_template,
-            intermediate_template=intermediate_template,
-            filemask_template=filemask_template,
-            path=path,
-            copy_addons=copy_addons,
-            user=user,
-        )
-        return instance
-
-    def _initialize(
-        self,
-        component: Component | None,
-        *,
-        match: str,
-        name_template: str,
-        file_format: str,
-        language_regex: str,
-        base_file_template: str,
-        new_base_template: str,
-        intermediate_template: str,
-        filemask_template: str,
-        path: str,
-        copy_addons: bool,
-        user: User | None,
-    ) -> None:
-        self.component = component
-        self.user = user
-        self.match = match
-        self.errors: list[tuple[DiscoveryErrorMatch, str]] = []
-        self.limit_exceeded = False
-        self.template_error = False
-        self.path = path
-        self.path_match = self.compile_match(match)
-        self.name_template = name_template
-        self.base_file_template = base_file_template
-        self.new_base_template = new_base_template
-        self.intermediate_template = intermediate_template
-        self.filemask_template = filemask_template
-        self.language_re = language_regex
-        self.language_match = compile_regex(language_regex)
-        self.file_format = file_format
-        self.copy_addons = copy_addons
+        return cls(None, path=path, user=user, **configuration)
 
     def _require_component(self) -> Component:
         if self.component is None:
@@ -982,22 +1201,12 @@ class ComponentDiscovery:
         if self.component is not None:
             msg = "Component discovery already has a component"
             raise RuntimeError(msg)
-        discovery = type(self)(
-            component,
-            match=self.match,
-            name_template=self.name_template,
-            file_format=self.file_format,
-            language_regex=self.language_re,
-            base_file_template=self.base_file_template,
-            new_base_template=self.new_base_template,
-            intermediate_template=self.intermediate_template,
-            filemask_template=self.filemask_template,
-            copy_addons=self.copy_addons,
-            user=self.user,
-        )
+        discovery = type(self)(component, user=self.user, **self.configuration)
+        discovery.excluded = self.excluded.copy()
         discovery.errors = self.errors.copy()
         discovery.limit_exceeded = self.limit_exceeded
         discovery.template_error = self.template_error
+        discovery.scan_error = self.scan_error
         for name in (
             "repository_paths",
             "matches",
@@ -1034,7 +1243,10 @@ class ComponentDiscovery:
     def extract_kwargs(params: Mapping[str, object]) -> DiscoveryKwargs:
         """Extract kwargs for discovery from wider dict."""
         kwargs: DiscoveryKwargs = {
-            "match": cast("str", params["match"]),
+            "match": cast("str", params.get("match", "")),
+            "exclude": cast("str", params.get("exclude", "")),
+            "include": cast("str", params.get("include", "")),
+            "discovery_method": cast("str", params.get("discovery_method", "regex")),
             "name_template": cast("str", params["name_template"]),
             "file_format": cast("str", params["file_format"]),
         }
@@ -1064,8 +1276,9 @@ class ComponentDiscovery:
 
     def compile_mask_match(self, mask: str):
         """Compile a regex that extracts language codes from a file mask."""
+        pattern = re.escape(mask).replace(r"\*", r"(?P<language>[^/]+)", 1)
         return compile_generated_regex(
-            f"^{re.escape(mask).replace(r'\*', r'(?P<language>[^/]+)')}$"
+            "^" + pattern.replace(r"\*", r"(?P=language)") + "$"
         )
 
     @staticmethod
@@ -1137,27 +1350,10 @@ class ComponentDiscovery:
             raise
 
     def _iter_repository_paths(self):
-        """Yield relative repository paths found under the discovery root."""
-        base = Path(self.path).resolve()
-        directories = [self.path]
-        while directories:
-            directory = directories.pop()
-            for entry in self._iter_directory_entries(directory):
-                try:
-                    is_directory = entry.is_dir(follow_symlinks=True)
-                except OSError:
-                    # Ignore entries which disappear or become inaccessible.
-                    continue
-                if is_managed_vcs_metadata_path(entry.name):
-                    continue
-                if not is_path_within_resolved_directory(entry.path, base):
-                    continue
-                yield path_separator(os.path.relpath(entry.path, self.path))
-                if is_directory:
-                    directories.append(entry.path)
+        return iter_repository_paths(self.path, self.iter_directory_entries)
 
     @staticmethod
-    def _iter_directory_entries(directory: str):
+    def iter_directory_entries(directory: str):
         """Yield directory entries without materializing the directory listing."""
         try:
             with os.scandir(directory) as entries:
@@ -1180,11 +1376,15 @@ class ComponentDiscovery:
             return []
         return paths
 
-    def _match_language(self, language_part: str | None) -> bool:
+    def _match_language(
+        self, language_part: str | None, language_regex: str | None = None
+    ) -> bool:
         if language_part is None:
             return False
         try:
-            return bool(regex_match(self.language_match, language_part))
+            return bool(
+                regex_match(language_regex or self.language_match, language_part)
+            )
         except TimeoutError:
             report_error(
                 "Component discovery language regex timed out",
@@ -1276,6 +1476,7 @@ class ComponentDiscovery:
         self,
         masks: set[str],
         exclude_paths: dict[str, set[str]],
+        language_filters: dict[str, str],
     ) -> dict[str, list[tuple[str, str]]]:
         """Return translation files for each mask in a single path scan."""
         if not masks:
@@ -1310,7 +1511,6 @@ class ComponentDiscovery:
             if (mask_bounds := self.mask_path_bounds(mask)) is not None
         }
         result: dict[str, list[tuple[str, str]]] = {mask: [] for mask in masks}
-        timed_out_masks: set[str] = set()
 
         for path in self.repository_paths:
             path_masks = (
@@ -1319,8 +1519,6 @@ class ComponentDiscovery:
                 else compiled
             )
             for mask in path_masks:
-                if mask in timed_out_masks:
-                    continue
                 if path in exclude_paths.get(mask, set()):
                     continue
                 # to improve performance, skip paths that do not match the bounds around the wildcard
@@ -1344,20 +1542,50 @@ class ComponentDiscovery:
                     LOGGER.warning(
                         "Regex matching timed out for discovery file mask: %s", path
                     )
-                    timed_out_masks.add(mask)
-                    continue
+                    self.limit_exceeded = True
+                    return {}
                 if not matches:
                     continue
                 language_part = matches.group("language")
                 try:
-                    if not self._match_language(language_part):
+                    if not self._match_language(
+                        language_part, language_filters.get(mask)
+                    ):
                         continue
                 except TimeoutError:
-                    return result
+                    self.limit_exceeded = True
+                    return {}
                 result[mask].append((path, language_part))
                 # A path normally matches a single component mask.
                 break
         return result
+
+    def accepts_path(self, path: str) -> bool:
+        self.filter_checks += len(self.exclusions) + int(self.inclusion is not None)
+        if self.filter_checks > MAX_DISCOVERY_COMPARISONS:
+            self.limit_exceeded = True
+            self.add_error(
+                gettext(
+                    "Component discovery stopped after too many path filter comparisons."
+                )
+            )
+            return False
+        try:
+            if self.inclusion and not self.inclusion.fullmatch(
+                path, timeout=REGEX_TIMEOUT
+            ):
+                return False
+            for pattern in self.exclusions:
+                if pattern.fullmatch(path, timeout=REGEX_TIMEOUT):
+                    self.excluded.append((path, pattern.pattern))
+                    return False
+        except TimeoutError:
+            self.limit_exceeded = True
+            self.add_error(
+                gettext("The discovery path filter took too long to evaluate.")
+            )
+            return False
+        return True
 
     @cached_property
     def matches(self) -> list[tuple[str, dict[str, str], str]]:
@@ -1372,9 +1600,12 @@ class ComponentDiscovery:
             except TemplateSyntaxError:
                 return []
             except TimeoutError:
-                break
-            if match:
+                self.limit_exceeded = True
+                return []
+            if match and self.accepts_path(path):
                 result.append(match)
+            if self.limit_exceeded:
+                return []
         return result
 
     @cached_property
@@ -1382,11 +1613,71 @@ class ComponentDiscovery:
         """Return list of matched files."""
         return [x[0] for x in self.matches]
 
-    @cached_property
-    def matched_components(self) -> dict[str, DiscoveryMatch]:
-        """Return list of matched components."""
+    def _format_components(self) -> dict[str, MutableDiscoveryMatch]:
+        component = self._require_component()
+        if self.format_results is None:
+            try:
+                discovered = discover(
+                    self.path, source_language=component.source_language.code
+                )
+            except Exception:
+                report_error(
+                    "Component file format discovery failed", project=component.project
+                )
+                self.scan_error = True
+                self.add_error(
+                    gettext("Could not detect translation files in the repository.")
+                )
+                return {}
+            if discovered.truncated or bool(
+                getattr(discovered, "sniff_limit_reasons", ())
+            ):
+                self.limit_exceeded = True
+                self.add_error(
+                    gettext("Translation discovery reached a resource limit.")
+                )
+                return {}
+            self.format_results = discovered
+        keys = sorted(
+            {
+                get_discovery_result_key(item)
+                for item in self.format_results
+                if item.get("file_format") == self.file_format and item.get("filemask")
+            }
+        )
+        selected: list[DiscoveryResultKey] = []
+        for key in keys:
+            if self.accepts_path(discovery_path(key)):
+                selected.append(key)
+            if self.limit_exceeded:
+                return {}
+        paths = [discovery_path(key) for key in selected]
         result: dict[str, MutableDiscoveryMatch] = {}
+        for key, groups in zip(selected, format_name_groups(paths), strict=True):
+            _, mask, base, new_base, intermediate, language_regex = key
+            if mask in result:
+                self.add_error(
+                    gettext("Multiple detected components use the same file mask."),
+                    mask=mask,
+                )
+                self.scan_error = True
+                return {}
+            try:
+                match = self.build_match_from_groups(groups, mask=mask)
+            except TemplateSyntaxError:
+                return {}
+            result[mask] = {
+                **match,
+                "candidate_path": discovery_path(key),
+                "base_file": base,
+                "new_base": new_base,
+                "intermediate": intermediate,
+                "language_regex": language_regex,
+            }
+        return result
 
+    def _regex_components(self) -> dict[str, MutableDiscoveryMatch]:
+        result: dict[str, MutableDiscoveryMatch] = {}
         for path, groups, mask in self.matches:
             if mask not in result:
                 try:
@@ -1398,6 +1689,7 @@ class ComponentDiscovery:
                 if self.create_from_template:
                     # Base-mode matches the source/base file; translations under the
                     # rendered mask are collected separately for preview accuracy.
+                    result[mask]["candidate_path"] = path
                     result[mask]["files"] = set()
                     result[mask]["languages"] = set()
                     result[mask]["files_langs"] = set()
@@ -1433,7 +1725,14 @@ class ComponentDiscovery:
                     mask=mask,
                 )
 
-        if self.create_from_template and result:
+        return result
+
+    @cached_property
+    def matched_components(self) -> dict[str, DiscoveryMatch]:
+        """Collect components and preview translations for each discovered mask."""
+        by_format = self.discovery_method == "format"
+        result = self._format_components() if by_format else self._regex_components()
+        if (by_format or self.create_from_template) and result:
             exclude_paths = {
                 mask: {
                     excluded_path
@@ -1443,7 +1742,13 @@ class ComponentDiscovery:
                 for mask, match in result.items()
             }
             translations_by_mask = self._collect_translations_by_mask(
-                set(result), exclude_paths=exclude_paths
+                set(result),
+                exclude_paths=exclude_paths,
+                language_filters={
+                    mask: match["language_regex"]
+                    for mask, match in result.items()
+                    if "language_regex" in match
+                },
             )
             if self.limit_exceeded or self.template_error:
                 return {}
@@ -1558,7 +1863,7 @@ class ComponentDiscovery:
                 "new_base": match["new_base"],
                 "intermediate": match["intermediate"],
                 "file_format": self.file_format,
-                "language_regex": self.language_re,
+                "language_regex": match.get("language_regex", self.language_re),
                 "copy_from": main.pk if main else None,
                 "copy_addons": self.copy_addons,
             }
@@ -1659,7 +1964,7 @@ class ComponentDiscovery:
             processed: set[int] = set()
 
             discovered = self.matched_components
-            if self.limit_exceeded or self.template_error:
+            if self.limit_exceeded or self.template_error or self.scan_error:
                 return created, matched, deleted, skipped
 
             category_components = main.project.component_set.filter(

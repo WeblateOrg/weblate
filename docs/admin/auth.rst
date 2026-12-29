@@ -156,6 +156,15 @@ in :doc:`psa:configuration/django`.
 
        :doc:`psa:pipeline`
 
+If you customize ``SOCIAL_AUTH_PIPELINE``, include
+``weblate.accounts.pipeline.bind_identity`` immediately after both
+``social_core.pipeline.social_auth.social_user`` and
+``social_core.pipeline.social_auth.associate_user``. These checks bind a
+paused sign-in to the account and identity that started it. Remove
+``weblate.accounts.pipeline.cycle_session`` from custom
+``SOCIAL_AUTH_DISCONNECT_PIPELINE`` configurations. Weblate now revokes
+other sessions when the identity removal succeeds.
+
 Provider names are normalized by Python Social Auth's ``social_names`` pipeline
 step before Weblate initializes an empty full name. Existing full names are
 preserved. Weblate cleans and limits the resulting name and falls back to the
@@ -167,6 +176,23 @@ are supported, for example ``SOCIAL_AUTH_SAML_FULL_FROM_FIRSTLAST = False``.
 See :ref:`psa:name-normalization` for the conversion rules. Custom
 ``SOCIAL_AUTH_PIPELINE`` configurations should include
 ``social_core.pipeline.social_auth.social_names`` after ``social_details``.
+
+When :setting:`SOCIAL_AUTH_SYNC_USERNAME` is enabled, Weblate updates the
+username on every sign-in through an already linked account. For example,
+SUSEID supplies ``preferred_username``. The provider account identifier stays
+the same. Linking a new account does not rename the user.
+
+A local username edit can be overwritten at the next sign-in. Weblate applies
+the same username cleanup as during registration. If the provider omits the
+username or the result is invalid or already taken, Weblate keeps the current
+username and sign-in continues. Successful changes appear in the account
+audit log.
+
+Adding or removing providers can change the automatic default. If you use
+multiple providers, choose one to manage usernames to avoid alternating
+between different names. In a custom ``SOCIAL_AUTH_PIPELINE``, place
+``weblate.accounts.pipeline.sync_username`` immediately after
+``weblate.accounts.pipeline.second_factor``.
 
 Enabling individual backends is quite easy, it's just a matter of adding an entry to
 the :setting:`django:AUTHENTICATION_BACKENDS` setting and possibly adding keys needed for a given
@@ -819,7 +845,8 @@ E-mail and password authentication can be turned off by removing
 Weblate functionality.
 
 Disabling e-mail authentication disables standard e-mail registration and
-password reset. :ref:`Invitations to new superusers <invite-user>` can explicitly
+password reset. Users still confirm :ref:`account removal <profile-account>`
+by e-mail. :ref:`Invitations to new superusers <invite-user>` can explicitly
 enable local password setup using the invitation link.
 
 .. tip::

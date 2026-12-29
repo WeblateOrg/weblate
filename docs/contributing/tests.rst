@@ -47,6 +47,19 @@ also executed manually, but they require several environment variables, mostly
 defining Django settings file to use and test database connection. The example
 definition of that is in :file:`scripts/test-database.sh`:
 
+The Selenium accessibility tests run :program:`axe-core` on rendered pages
+and check WCAG 2.2 levels A and AA. The :ref:`devcontainer` browser test
+command installs the client dependencies. For a local checkout, run:
+
+.. code-block:: sh
+
+   yarn --cwd client install --frozen-lockfile
+   CI_SELENIUM=1 uv run pytest weblate/trans/tests/test_selenium.py -k accessibility
+
+Failures include the affected element, the rule, and a link to its documentation.
+Use ``--log-cli-level=INFO`` to see checks that need manual review.
+Keep testing keyboard navigation and focus separately.
+
 The Selenium screenshot tests in :file:`weblate/trans/tests/test_selenium.py`
 serve two purposes. They generate images for visual change testing in CI, and
 the same images are converted into documentation screenshots by

@@ -134,10 +134,12 @@ def get_reports_context(request: AuthenticatedHttpRequest, scope) -> dict[str, A
         report_page = paginator.page(1)
     return {
         "object": scope,
-        "reports_form": ReportsForm(form_scope),
-        "reports_count_form": CountsReportsForm(form_scope),
-        "reports_cost_form": CostEstimateReportsForm(form_scope),
-        "reports_translator_work_form": TranslatorWorkReportsForm(form_scope),
+        "reports_form": ReportsForm(form_scope, auto_id="id_credits_%s"),
+        "reports_count_form": CountsReportsForm(form_scope, auto_id="id_counts_%s"),
+        "reports_cost_form": CostEstimateReportsForm(form_scope, auto_id="id_costs_%s"),
+        "reports_translator_work_form": TranslatorWorkReportsForm(
+            form_scope, auto_id="id_translator_work_%s"
+        ),
         "generated_reports": report_page,
     }
 

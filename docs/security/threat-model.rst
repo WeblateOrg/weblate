@@ -192,6 +192,11 @@ repository state, background tasks, outbound requests, and rendered UI.
    * - Client browser/API client to Weblate
      - Untrusted or authenticated requests become permission-checked
        application actions. *(documented)* (source: :doc:`/api`, :doc:`/admin/access`)
+   * - External identity providers to Weblate
+     - Providers trusted to synchronize usernames can change the local
+       username of an already linked user at sign-in. The provider account
+       identifier remains independent of the local username. *(documented)*
+       (source: :doc:`/admin/auth`)
    * - Weblate identity provider to relying applications
      - Administrators register trusted OIDC clients and callback URLs. Users
        authenticate through Weblate and share consented identity claims, or
@@ -909,8 +914,13 @@ Security properties Weblate provides
        alter site-wide tokens without recent credential verification.
      - Security-critical.
    * - Authentication and session controls protect browser sessions when HTTPS
-       and proxy settings are correct. Pending second-factor sessions are bound
-       to the current password authentication state, and repeated rejected
+       and proxy settings are correct. Browser authentication checks the
+       :ref:`active session <active-sessions>` record and account session
+       generation on each request. Disconnecting an identity invalidates other
+       browser sessions, including those created before tracking began.
+       Revocation takes effect on the next authentication check. Work already
+       authorized can finish. Pending second-factor sessions are bound
+       to the current password and session generation, and repeated rejected
        second-factor submissions lock password sign-in according to
        :setting:`AUTH_LOCK_ATTEMPTS`. Password and second-factor verification
        for the same account are serialized so concurrent requests cannot

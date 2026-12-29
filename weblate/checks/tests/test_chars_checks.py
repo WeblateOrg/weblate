@@ -501,6 +501,12 @@ class MaxLengthCheckTest(SimpleTestCase):
             )
         )
 
+    def test_replacement_expansion_limit(self) -> None:
+        unit = make_unit(flags=f"max-length:10000000, replacements:a:{'x' * 100000}")
+        with self.assertRaises(ValueError):
+            self.check.get_replacement_function(unit)("a" * 11)
+        self.assertTrue(self.check.check_target(["source"], ["a" * 11], unit))
+
     def test_replace_xml_check(self) -> None:
         self.assertTrue(
             self.check.check_target(
@@ -582,6 +588,19 @@ class MaxLinesCheckTest(SimpleTestCase):
                 make_unit(flags="max-lines:*"),
             )
         )
+
+    def test_replacement_expansion_limit(self) -> None:
+        unit = make_unit(flags=f"max-lines:3, replacements:a:{'x' * 100000}")
+        self.assertTrue(self.check.check_target(["source"], ["a" * 11], unit))
+
+    def test_long_text_without_replacements(self) -> None:
+        for flags in ("max-lines:3", "max-lines:3, replacements:a"):
+            with self.subTest(flags=flags):
+                self.assertFalse(
+                    self.check.check_target(
+                        ["source"], ["a" * 1_000_001], make_unit(flags=flags)
+                    )
+                )
 
 
 class EndSemicolonCheckTest(CheckTestCase):

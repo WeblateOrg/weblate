@@ -48,7 +48,6 @@ from weblate.trans.models import (
     Translation,
 )
 from weblate.utils.errors import report_error
-from weblate.utils.markdown import get_mention_users
 from weblate.utils.ratelimit import rate_limit_notify
 from weblate.utils.site import get_site_domain, get_site_url
 from weblate.utils.stats import iter_prefetch_stats, prefetch_stats
@@ -1282,11 +1281,7 @@ class MentionCommentNotificaton(Notification):
             project,
             component,
             translation,
-            list(
-                get_mention_users(cast("Comment", change.comment).comment).values_list(
-                    "id", flat=True
-                )
-            ),
+            list(cast("Comment", change.comment).mentions.values()),
         )
 
 
@@ -1496,6 +1491,16 @@ class NewAlertNotificaton(Notification):
     template_name = "new_alert"
     required_attr = "alert"
     wide_alert_deduplication_window = timedelta(minutes=5)
+
+    def missing_required_attrs(self, change: Change | None) -> bool:
+        # Every alert belongs to a component, but the digest loads the alert
+        # with the change. A concurrent deletion can remove the component
+        # before the separate prefetch query loads it.
+        return (
+            super().missing_required_attrs(change)
+            or change is None
+            or change.component is None
+        )
 
     def has_canonical_event(self, change: Change, component: Component) -> bool:
         return Change.objects.filter(

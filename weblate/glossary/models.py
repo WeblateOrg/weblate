@@ -12,10 +12,14 @@ from threading import Lock
 from typing import TYPE_CHECKING, cast
 
 import ahocorasick_rs
+from django.conf import settings
 from django.core.cache import cache
+from django.db import models
 from django.db.models import F, Prefetch, Q
+from django.utils import timezone
 
 from weblate.checks.flags import Flags
+from weblate.trans.models.backup import BackupAuthorshipMixin
 from weblate.trans.models.unit import Unit
 from weblate.trans.util import split_plural
 from weblate.utils.csv import PROHIBITED_INITIAL_CHARS
@@ -671,3 +675,30 @@ def get_glossary_tsv(
     cache.set(cache_key, result, 24 * 3600)
 
     return result
+
+
+class GlossaryTermProposal(BackupAuthorshipMixin):
+    component = models.ForeignKey("trans.Component", on_delete=models.CASCADE)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True
+    )
+    target_translation = models.ForeignKey(
+        "trans.Translation", on_delete=models.SET_NULL, null=True
+    )
+    source = models.TextField()
+    context = models.TextField(blank=True)
+    explanation = models.TextField(blank=True)
+    target = models.TextField(blank=True)
+    another_meaning = models.BooleanField(default=False)
+    id_hash = models.BigIntegerField()
+    timestamp = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=("component", "id_hash"), name="glossary_unique_proposed_term"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return self.source

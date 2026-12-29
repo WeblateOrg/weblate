@@ -199,136 +199,6 @@ hotkeys("ctrl+enter,command+enter", (e) => {
   return submitForm(e);
 });
 
-function getNumber(n) {
-  const parsed = Number.parseFloat(n.replace(",", "."));
-  if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
-    return parsed;
-  }
-  return null;
-}
-
-function extractText(cell) {
-  const value = cell.getAttribute("data-value");
-  if (value !== null) {
-    return value;
-  }
-  return cell.textContent;
-}
-
-function _compareValues(a, b) {
-  if (a === b) {
-    return 0;
-  }
-  if (a > b) {
-    return 1;
-  }
-  return -1;
-}
-
-function compareCells(a, b) {
-  if (typeof a === "number" && typeof b === "number") {
-    return _compareValues(a, b);
-  }
-  if (a.indexOf("%") !== -1 && b.indexOf("%") !== -1) {
-    return _compareValues(
-      Number.parseFloat(a.replace(",", ".")),
-      Number.parseFloat(b.replace(",", ".")),
-    );
-  }
-  const parsedA = getNumber(a);
-  const parsedB = getNumber(b);
-  if (parsedA !== null && parsedB !== null) {
-    return _compareValues(parsedA, parsedB);
-  }
-  if (typeof a === "string" && typeof b === "string") {
-    return _compareValues(a.toLowerCase(), b.toLowerCase());
-  }
-  return _compareValues(a, b);
-}
-
-function loadTableSorting() {
-  document.querySelectorAll("table.sort").forEach((table) => {
-    const tbody = table.querySelector("tbody");
-    const thead = table.querySelector("thead");
-    let thIndex = 0;
-
-    table.querySelectorAll("thead th").forEach((th) => {
-      let inverse = 1;
-
-      // handle colspan
-      if (th.getAttribute("colspan")) {
-        thIndex += Number.parseInt(th.getAttribute("colspan"), 10) - 1;
-      }
-      // skip empty cells and cells with icon (probably already processed)
-      if (
-        th.textContent !== "" &&
-        !th.classList.contains("sort-init") &&
-        !th.classList.contains("sort-skip")
-      ) {
-        // Store index copy
-        const myIndex = thIndex;
-        // Add icon, title and class
-        th.classList.add("sort-init");
-        if (!th.classList.contains("sort-cell")) {
-          // Skip statically initialized parts (when server side ordering is supported)
-          th.setAttribute("title", gettext("Sort this column"));
-          th.classList.add("sort-cell");
-          if (th.classList.contains("number")) {
-            const icon = document.createElement("span");
-            icon.classList.add("sort-icon");
-            icon.textContent = " ";
-            th.prepend(icon);
-          } else {
-            th.insertAdjacentHTML(
-              "beforeend",
-              '<span class="sort-icon"></span>',
-            );
-          }
-        }
-
-        // Click handler
-        th.addEventListener("click", function () {
-          const sorted = Array.from(tbody.querySelectorAll("tr")).sort(
-            (a, b) => {
-              let rowA = a;
-              let rowB = b;
-              const parentA = a.dataset.parent;
-              const parentB = b.dataset.parent;
-              if (parentA) {
-                rowA = tbody.querySelector(`#${CSS.escape(parentA)}`) || rowA;
-              }
-              if (parentB) {
-                rowB = tbody.querySelector(`#${CSS.escape(parentB)}`) || rowB;
-              }
-              return (
-                inverse *
-                compareCells(
-                  extractText(rowA.querySelectorAll("td,th")[myIndex]),
-                  extractText(rowB.querySelectorAll("td,th")[myIndex]),
-                )
-              );
-            },
-          );
-          for (const row of sorted) {
-            tbody.appendChild(row);
-          }
-          thead.querySelectorAll(".sort-icon").forEach((icon) => {
-            icon.classList.remove("sort-down", "sort-up");
-          });
-          const icon = this.querySelector(".sort-icon");
-          if (icon) {
-            icon.classList.add(inverse === 1 ? "sort-down" : "sort-up");
-          }
-
-          inverse *= -1;
-        });
-      }
-      // Increase index
-      thIndex += 1;
-    });
-  });
-}
-
 /* Thin wrappers for django to avoid problems when i18n js can not be loaded */
 function gettext(msgid) {
   if (typeof django !== "undefined") {
@@ -349,48 +219,6 @@ function interpolate(fmt, obj, named) {
   return fmt.replace(/%s/g, () => String(obj.shift()));
 }
 
-function loadMatrix() {
-  const loadingNext = document.getElementById("loading-next");
-  const loader = document.getElementById("matrix-load");
-  const offset = Number.parseInt(loader.dataset.offset, 10);
-
-  if (
-    document.getElementById("last-section") !== null ||
-    loadingNext === null ||
-    getComputedStyle(loadingNext).display !== "none"
-  ) {
-    return;
-  }
-  show(loadingNext);
-
-  loader.dataset.offset = 20 + offset;
-
-  fetch(`${loader.getAttribute("href")}&offset=${offset}`, {
-    headers: { "X-Requested-With": "XMLHttpRequest" },
-  })
-    .then((response) => response.text())
-    .then((data) => {
-      hide(loadingNext);
-      document
-        .querySelector(".matrix tbody")
-        ?.insertAdjacentHTML("beforeend", data);
-    });
-}
-
-function adjustColspan() {
-  document.querySelectorAll("table.autocolspan").forEach((table) => {
-    let numOfVisibleCols = Array.from(
-      table.querySelectorAll("thead th"),
-    ).filter((th) => th.getClientRects().length > 0).length;
-    if (numOfVisibleCols === 0) {
-      numOfVisibleCols = 3;
-    }
-    table.querySelectorAll("td.autocolspan").forEach((td) => {
-      td.setAttribute("colspan", numOfVisibleCols - 1);
-    });
-  });
-}
-
 function quoteSearch(value) {
   if (value.indexOf(" ") === -1) {
     return value;
@@ -403,362 +231,6 @@ function quoteSearch(value) {
   }
   /* We should do some escaping here */
   return value;
-}
-
-// Auto-resize a textarea to fit its content.
-// CSS `field-sizing: content` would be cleaner but Firefox doesn't implement it yet
-function autosizeTextarea(el) {
-  const resize = () => {
-    // Reset to 0 so the textarea collapses past any `rows` attribute default
-    el.style.height = "0px";
-    el.style.height = `${el.scrollHeight}px`;
-  };
-  el.addEventListener("input", resize);
-  resize();
-}
-
-Prism.util.encode = function encode(tokens) {
-  if (tokens instanceof Prism.Token) {
-    return new Prism.Token(tokens.type, encode(tokens.content), tokens.alias);
-  }
-  if (Array.isArray(tokens)) {
-    return tokens.map(encode);
-  }
-  return tokens.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-};
-
-// Prism has already located real tags in the current target, including HTML
-// embedded in Markdown. Preserve its nested tokens (entities, format arguments,
-// and whitespace) when marking the fixed portions of each tag.
-function highlightHtmlPlaceables(output, policy) {
-  for (const name of output.querySelectorAll(".token.tag > .token.tag")) {
-    const tag = name.parentElement;
-    const tagName = name.textContent.replace(/^<\/?/, "").toLowerCase();
-    if (!Array.isArray(policy.tags[tagName]) || tag.closest(".token.code")) {
-      continue;
-    }
-
-    const attributes = new Map();
-    for (const value of tag.querySelectorAll(":scope > .attr-value")) {
-      const key = value.previousElementSibling?.textContent.toLowerCase();
-      attributes.set(key, value);
-    }
-    let editable = policy.tags[tagName];
-    if (tagName === "meta") {
-      const metadata = (key) =>
-        attributes
-          .get(key)
-          ?.textContent.replace(/^=\s*["']?|["']$/g, "")
-          .toLowerCase();
-      if (policy.metadata.includes(metadata("name") || metadata("property"))) {
-        editable = ["content"];
-      }
-    }
-    const values = new Set(
-      editable
-        .map((key) => attributes.get(key))
-        .filter((value) => value && /^=\s*["']/.test(value.textContent)),
-    );
-    if (!values.size) {
-      tag.classList.add("placeable");
-      continue;
-    }
-
-    const parts = document.createDocumentFragment();
-    let fixed;
-    const appendFixed = (node) => {
-      if (!fixed) {
-        fixed = document.createElement("span");
-        fixed.className = "token placeable";
-        parts.append(fixed);
-      }
-      fixed.append(node);
-    };
-    for (const child of [...tag.childNodes]) {
-      if (!values.has(child)) {
-        appendFixed(child);
-        continue;
-      }
-      // Prism tokenizes the equals sign and surrounding quotes as punctuation.
-      let inValue = false;
-      for (const item of [...child.childNodes]) {
-        if (item.classList?.contains("punctuation")) {
-          appendFixed(item);
-          if (/^["']$/.test(item.textContent)) {
-            inValue = !inValue;
-          }
-        } else if (inValue) {
-          fixed = null;
-          parts.append(item);
-        } else {
-          appendFixed(item);
-        }
-      }
-    }
-    tag.replaceChildren(parts);
-  }
-}
-
-function initHighlight(root) {
-  if (typeof ResizeObserver === "undefined") {
-    return;
-  }
-  root.querySelectorAll("textarea[name='q']").forEach((input) => {
-    const parent = input.parentElement;
-    if (parent.classList.contains("editor-wrap")) {
-      return;
-    }
-
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        if (!event.repeat) {
-          const form = event.target.form;
-          const refresh = form.querySelector('button[name="refresh"]');
-          if (refresh !== null) {
-            form.requestSubmit(refresh);
-          } else {
-            form.requestSubmit();
-          }
-        }
-        event.preventDefault();
-      }
-    });
-
-    /* Create wrapper element */
-    const wrapper = document.createElement("div");
-    wrapper.setAttribute("class", "editor-wrap");
-
-    /* Inject wrapper */
-    parent.replaceChild(wrapper, input);
-
-    /* Create highlighter */
-    const highlight = document.createElement("div");
-    highlight.setAttribute("class", "highlighted-output");
-    highlight.setAttribute("role", "status");
-    wrapper.appendChild(highlight);
-
-    /* Add input to wrapper */
-    wrapper.appendChild(input);
-
-    const syncContent = () => {
-      highlight.innerHTML = Prism.highlight(
-        input.value,
-        Prism.languages.weblatesearch,
-        "weblatesearch",
-      );
-    };
-    syncContent();
-    input.addEventListener("input", syncContent);
-
-    /* Handle scrolling */
-    input.addEventListener("scroll", (_event) => {
-      highlight.scrollTop = input.scrollTop;
-      highlight.scrollLeft = input.scrollLeft;
-    });
-
-    /* Handle resizing */
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === input) {
-          const rect = input.getBoundingClientRect();
-          highlight.style.height = `${rect.height}px`;
-          highlight.style.width = `${rect.width}px`;
-        }
-      }
-    });
-
-    resizeObserver.observe(input);
-  });
-  const translationHighlightLimit = 16_384;
-  root.querySelectorAll(".highlight-editor").forEach((editor) => {
-    const parent = editor.parentElement;
-    const hasFocus = editor === document.activeElement;
-
-    if (parent.classList.contains("editor-wrap")) {
-      return;
-    }
-
-    const mode = editor.getAttribute("data-mode");
-    const isTranslationEditor = editor.classList.contains("translation-editor");
-    const htmlPolicy = JSON.parse(editor.dataset.htmlPlaceables || "null");
-
-    /* Create wrapper element */
-    const wrapper = document.createElement("div");
-    wrapper.setAttribute("class", "editor-wrap");
-
-    /* Inject wrapper */
-    parent.replaceChild(wrapper, editor);
-
-    /* Create highlighter */
-    const highlight = document.createElement("div");
-    highlight.setAttribute("class", "highlighted-output");
-    if (editor.readOnly) {
-      highlight.classList.add("readonly");
-    }
-    if (editor.disabled) {
-      highlight.classList.add("disabled");
-    }
-    if (editor.classList.contains("font-monospace")) {
-      highlight.classList.add("font-monospace");
-    }
-    highlight.setAttribute("role", "status");
-    if (editor.hasAttribute("dir")) {
-      highlight.setAttribute("dir", editor.getAttribute("dir"));
-    }
-    if (editor.hasAttribute("lang")) {
-      highlight.setAttribute("lang", editor.getAttribute("lang"));
-    }
-    wrapper.appendChild(highlight);
-
-    /* Add editor to wrapper */
-    wrapper.appendChild(editor);
-    if (hasFocus) {
-      editor.focus();
-    }
-
-    /* Content synchronisation and highlighting */
-    const getLanguageMode = () => {
-      const languageMode = Prism.languages[mode];
-      if (!isTranslationEditor) {
-        return languageMode;
-      }
-      const placeables = editor.getAttribute("data-placeables");
-      /* This should match WHITESPACE_REGEX in weblate/trans/formatting.py */
-      const whitespaceRegex = new RegExp(
-        [
-          "  +|(^) +| +(?=$)| +\n|\n +|\t|",
-          "\u00AD|\u1680|\u2000|\u2001|",
-          "\u2002|\u2003|\u2004|\u2005|",
-          "\u2006|\u2007|\u2008|\u2009|",
-          "\u200A|\u202F|\u205F|\u3000",
-        ].join(""),
-      );
-      const newlineRegex = /\n/;
-      const nonBreakingSpaceRegex = /\u00A0+/;
-      const nbspToken = {
-        pattern: nonBreakingSpaceRegex,
-        alias: "hlspace",
-        inside: {
-          "space-nbsp": /\u00A0/,
-        },
-      };
-      const extension = {
-        hlspace: {
-          pattern: whitespaceRegex,
-          lookbehind: true,
-          inside: {
-            "space-tab": /\t/,
-            "space-nbsp": /\u2007/,
-            "space-thin": /\u2009/,
-            "space-narrow-nbsp": /\u202F/,
-            "space-space":
-              /[ \u00AD\u1680\u2000-\u2006\u2008\u200A\u205F\u3000]/,
-          },
-        },
-        newline: {
-          pattern: newlineRegex,
-        },
-        nbsp: nbspToken,
-      };
-      if (placeables) {
-        extension.placeable = new RegExp(placeables);
-      }
-      const nestedTokens = {
-        newline: { pattern: newlineRegex },
-        nbsp: nbspToken,
-      };
-      if (placeables) {
-        nestedTokens.placeable = {
-          pattern: new RegExp(placeables),
-          greedy: true,
-        };
-      }
-      const injectNestedTokens = (grammar, visited) => {
-        if (visited.has(grammar)) {
-          return;
-        }
-        visited.add(grammar);
-        for (const key in grammar) {
-          // biome-ignore lint/suspicious/noPrototypeBuiltins: Firefox < 92 compatibility, Object.hasOwn(grammar, key) should be used instead
-          if (grammar.hasOwnProperty(key)) {
-            const value = grammar[key];
-            const patterns = Array.isArray(value) ? value : [value];
-            patterns.forEach((pattern) => {
-              if (pattern?.inside) {
-                injectNestedTokens(pattern.inside, visited);
-                Object.assign(pattern.inside, nestedTokens);
-              }
-            });
-          }
-        }
-      };
-      /*
-       * We can not use Prism.extend here as we want whitespace highlighting
-       * to apply first. The code is borrowed from Prism.util.clone.
-       */
-      for (const key in languageMode) {
-        // biome-ignore lint/suspicious/noPrototypeBuiltins: Firefox < 92 compatibility, Object.hasOwn(languageMode, key) should be used instead
-        if (languageMode.hasOwnProperty(key)) {
-          extension[key] = Prism.util.clone(languageMode[key]);
-        }
-      }
-      if (htmlPolicy && !extension.tag) {
-        extension.tag = Prism.util.clone(Prism.languages.markup.tag);
-      }
-      injectNestedTokens(extension, new Set());
-      return extension;
-    };
-    let languageMode;
-    const syncContent = () => {
-      const plain =
-        isTranslationEditor && editor.value.length >= translationHighlightLimit;
-      const wasPlain = highlight.hidden;
-      if (plain !== wasPlain) {
-        wrapper.classList.toggle("editor-wrap-plain", plain);
-        highlight.hidden = plain;
-        if (plain) {
-          highlight.replaceChildren();
-        }
-      }
-      if (plain) {
-        return;
-      }
-      languageMode ??= getLanguageMode();
-      highlight.innerHTML = Prism.highlight(editor.value, languageMode, mode);
-      if (htmlPolicy) {
-        highlightHtmlPlaceables(highlight, htmlPolicy);
-      }
-      if (wasPlain) {
-        highlight.scrollTop = editor.scrollTop;
-        highlight.scrollLeft = editor.scrollLeft;
-      }
-    };
-    syncContent();
-    editor.addEventListener("input", syncContent);
-
-    /* Handle scrolling */
-    editor.addEventListener("scroll", (_event) => {
-      if (highlight.hidden) {
-        return;
-      }
-      highlight.scrollTop = editor.scrollTop;
-      highlight.scrollLeft = editor.scrollLeft;
-    });
-
-    /* Handle resizing */
-    const resizeObserver = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === editor) {
-          const rect = editor.getBoundingClientRect();
-          highlight.style.height = `${rect.height}px`;
-          highlight.style.width = `${rect.width}px`;
-        }
-      }
-    });
-
-    resizeObserver.observe(editor);
-    autosizeTextarea(editor);
-  });
 }
 
 onReady(() => {
@@ -802,10 +274,6 @@ onReady(() => {
       bootstrap.Tooltip.getInstance(badge)?.hide();
     });
   });
-
-  adjustColspan();
-  window.addEventListener("resize", adjustColspan);
-  document.addEventListener("shown.bs.tab", adjustColspan);
 
   /* AJAX loading of tabs/pills */
   const loadTabContent = async (target, content) => {
@@ -1006,22 +474,6 @@ onReady(() => {
     });
   });
 
-  /* Table sorting */
-  loadTableSorting();
-
-  /* Matrix mode handling */
-  if (document.querySelector(".matrix") !== null) {
-    loadMatrix();
-    window.addEventListener("scroll", () => {
-      if (
-        window.scrollY >=
-        document.documentElement.scrollHeight - 2 * window.innerHeight
-      ) {
-        loadMatrix();
-      }
-    });
-  }
-
   /* Social auth disconnect */
   document.querySelectorAll("a.disconnect").forEach((link) => {
     link.addEventListener("click", function (e) {
@@ -1115,6 +567,7 @@ onReady(() => {
     e.preventDefault();
     const preview = document.getElementById("imagepreview");
     if (preview !== null) {
+      preview.alt = thumbnail.querySelector("img")?.alt ?? thumbnail.title;
       preview.setAttribute("src", thumbnail.getAttribute("href"));
     }
     const modalTitle = document.getElementById("screenshotModal");
@@ -1269,6 +722,19 @@ onReady(() => {
     return elements;
   };
 
+  const initializeTomSelect = (el, options) => {
+    // Tom Select retargets the label to its input. Keep the original select named too.
+    const label = el.labels[0];
+    new TomSelect(el, options);
+    if (
+      label?.id &&
+      !el.hasAttribute("aria-labelledby") &&
+      !el.hasAttribute("aria-label")
+    ) {
+      el.setAttribute("aria-labelledby", label.id);
+    }
+  };
+
   const initializeMultipleSelects = (root = document) => {
     findElements(root, "select[multiple]").forEach((el) => {
       if (el.tomselect) {
@@ -1285,7 +751,7 @@ onReady(() => {
       if (el.dataset.maxOptions === "none") {
         options.maxOptions = null;
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -1423,7 +889,7 @@ onReady(() => {
           },
         });
       }
-      new TomSelect(el, options);
+      initializeTomSelect(el, options);
     });
   };
 
@@ -1821,52 +1287,6 @@ onReady(() => {
     });
   });
 
-  // Show the correct toggle button
-  if (document.querySelector(".sort-field") !== null) {
-    const sortLabel = document.querySelector(
-      "#query-sort-dropdown span.search-label",
-    );
-    const sortName = sortLabel !== null ? sortLabel.textContent : "";
-    const sortLink = Array.from(
-      document.querySelectorAll(".sort-field li a"),
-    ).find((link) => link.textContent === sortName);
-    const sortDropdownValue = sortLink?.dataset.sort;
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    if (sortDropdownValue) {
-      if (
-        sortValue.replace("-", "") === sortDropdownValue.replace("-", "") &&
-        sortValue !== sortDropdownValue
-      ) {
-        document.querySelectorAll("span.search-icon").forEach((icon) => {
-          icon.classList.toggle("active");
-        });
-      }
-    }
-  }
-
-  function updateSearchSortBy() {
-    const sortByElement = document.getElementById("id_sort_by");
-    const sortValue = sortByElement !== null ? sortByElement.value : "";
-    const link = Array.from(document.querySelectorAll(".sort-field li a")).find(
-      (element) => element.dataset.sort === sortValue,
-    );
-    const label = link ? link.textContent : "";
-    if (label !== "") {
-      const sortLabel = document.querySelector(
-        "#query-sort-dropdown span.search-label",
-      );
-      if (sortLabel !== null) {
-        sortLabel.textContent = gettext(label);
-      }
-    }
-  }
-  const sortByLabelObserver = new MutationObserver(updateSearchSortBy);
-  const sortByElement = document.getElementById("id_sort_by");
-  if (sortByElement !== null) {
-    sortByLabelObserver.observe(sortByElement, { attributes: true });
-  }
-
   /* Branch loading */
   document.querySelectorAll(".branch-loader").forEach((form) => {
     const componentSelect = form.querySelector("select[name=component]");
@@ -2098,6 +1518,13 @@ onReady(() => {
     });
 
   /* Advanced search */
+  function setSort(group, value) {
+    group.querySelector("input[name=sort_by]").value = value;
+    group
+      .querySelector(".query-sort-toggle")
+      .setAttribute("aria-pressed", String(value.startsWith("-")));
+  }
+
   document
     .querySelectorAll(".search-group li a:not([data-save-search])")
     .forEach((link) => {
@@ -2118,10 +1545,8 @@ onReady(() => {
         }
 
         if (group.classList.contains("sort-field")) {
-          const sortByInput = group.querySelector("input[name=sort_by]");
-          if (sortByInput !== null) {
-            sortByInput.value = link.dataset.sort ?? "";
-          }
+          setSort(group, link.dataset.sort);
+          group.querySelector(".search-label").textContent = text;
           if (link.closest(".result-page-form") !== null) {
             link.closest("form").submit();
           }
@@ -2159,31 +1584,12 @@ onReady(() => {
     });
   document.querySelectorAll(".query-sort-toggle").forEach((toggle) => {
     toggle.addEventListener("click", () => {
-      const input = toggle
-        .closest(".search-group")
-        .querySelector("input[name=sort_by]");
-      const sortParams = input.value.split(",");
-      sortParams.forEach((param, index) => {
-        if (param.indexOf("-") !== -1) {
-          sortParams[index] = param.replace("-", "");
-        } else {
-          sortParams[index] = `-${param}`;
-        }
-      });
-      input.value = sortParams.join(",");
-      // Toggle active class on icons
-      toggle.querySelectorAll(".search-icon").forEach((icon) => {
-        icon.classList.toggle("active");
-      });
-      // Ensure only one icon is active at a time
-      const asc = toggle.querySelector(".search-icon.asc");
-      const desc = toggle.querySelector(".search-icon.desc");
-      if (asc !== null) {
-        asc.classList.toggle("active", !desc?.classList.contains("active"));
-      }
-      if (desc !== null) {
-        desc.classList.toggle("active", !asc?.classList.contains("active"));
-      }
+      const group = toggle.closest(".sort-field");
+      const input = group.querySelector("input[name=sort_by]");
+      const reversed = input.value
+        .split(",")
+        .map((key) => (key.startsWith("-") ? key.slice(1) : `-${key}`));
+      setSort(group, reversed.join(","));
       if (toggle.closest(".result-page-form") !== null) {
         toggle.closest("form").submit();
       }
@@ -2521,13 +1927,6 @@ onReady(() => {
   });
 
   /* Textarea highlighting */
-  Prism.languages.none = {};
-  const icuXml = Prism.util.clone(Prism.languages["icu-message-format"]);
-  icuXml.tag = Prism.util.clone(Prism.languages.markup.tag);
-  icuXml.tag.pattern = /<\/?[a-z][^\s{}#'<>/,]*\s*\/?>/i;
-  icuXml.entity = Prism.util.clone(Prism.languages.markup.entity);
-  icuXml.string.pattern = /'[{}:=,<](?:[^']|'')*'(?!')/;
-  Prism.languages["icu-message-format-xml"] = icuXml;
   initHighlight(document);
 
   document
@@ -2710,6 +2109,11 @@ onReady(() => {
       },
     },
   });
+
+  siteSearch.wrapper.setAttribute(
+    "aria-label",
+    siteSearch.input.getAttribute("aria-label"),
+  );
 
   /* Workflow customization form */
   document.querySelectorAll("#id_workflow-enable").forEach((enableInput) => {

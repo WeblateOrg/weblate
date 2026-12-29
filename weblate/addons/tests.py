@@ -8382,6 +8382,42 @@ class DiscoveryTest(ReusableViewTestCase):
             addon.post_update(self.component, "", False, [])
         self.assertEqual(Component.objects.filter(repo=link).count(), 4)
 
+    def test_format_preview_and_exclusion(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        data = {
+            "name": "weblate.discovery.discovery",
+            "form": "1",
+            "file_format": "po",
+            "discovery_method": "format",
+            "include": ".*/.*",
+            "exclude": r"po-mono/\*\.po",
+            "name_template": "{{ directory }}",
+        }
+        scan = DiscoveryResults(
+            [
+                DiscoveryResult({"file_format": "po", "filemask": mask})
+                for mask in ("second-po/*.po", "po-mono/*.po")
+            ]
+        )
+        url = reverse("addons", kwargs=self.kw_component)
+        with patch("weblate.trans.discovery.discover", return_value=scan):
+            response = self.client.post(url, data, follow=True)
+            self.assertContains(response, 'data-exclude-path="second-po/*.po"')
+            self.assertContains(response, "Excluded paths and matching expressions")
+            self.assertContains(
+                response, "Automatically discover new components of this file format."
+            )
+            self.assertContains(response, 'id="id_confirm"')
+            self.client.post(url, {**data, "confirm": "on"}, follow=True)
+        addon = self.component.addon_set.get(name=data["name"])
+        self.assertEqual(addon.configuration["exclude"], data["exclude"])
+        self.assertEqual(addon.configuration["discovery_method"], "format")
+        self.assertEqual(
+            set(self.component.linked_children.values_list("filemask", flat=True)),
+            {"second-po/*.po"},
+        )
+
     def test_form(self) -> None:
         self.user.is_superuser = True
         self.user.save()
