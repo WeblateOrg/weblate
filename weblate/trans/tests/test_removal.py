@@ -122,6 +122,26 @@ class RemovalAlertTest(RepoTestCase):
     def test_component_removal_defers_alerts(self) -> None:
         self.assert_removal_defers_alerts("component")
 
+    def test_component_removal_rebuilds_propagation_checks(self) -> None:
+        component = self.create_po(project=self.project, name="Removed component")
+        Component.objects.filter(pk__in=(component.pk, self.component.pk)).update(
+            allow_translation_propagation=True
+        )
+        component.allow_translation_propagation = True
+
+        with (
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as schedule,
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as rebuild,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component_removal(component.pk, self.user.pk)
+
+        schedule.assert_not_called()
+        rebuild.assert_called_once()
+        self.assertEqual(rebuild.call_args.args[0], self.component.pk)
+
     def test_removal_logs_commit_and_filesystem_deletion(self) -> None:
         component_id = self.component.pk
         with (

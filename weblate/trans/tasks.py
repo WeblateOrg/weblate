@@ -1534,13 +1534,11 @@ def _component_removal(
             )
             component.delete()
             if component.allow_translation_propagation:
-                components = component.project.component_set.filter(
-                    allow_translation_propagation=True
-                ).exclude(pk=component.pk)
-                if batch is not None:
-                    components = components.exclude(pk__in=batch.removed_component_ids)
-                for current in components.iterator():
-                    current.schedule_update_checks()
+                from weblate.trans.propagation import (  # ruff: ignore[import-outside-top-level]
+                    schedule_propagation_rebuild,
+                )
+
+                schedule_propagation_rebuild(component.project, component.name)
         if memory_cleanup is not None:
             # Catch memory writes which raced with the initial cleanup. Current
             # writers normalize origins to the component's current full slug.

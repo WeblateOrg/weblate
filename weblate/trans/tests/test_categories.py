@@ -10,7 +10,7 @@ import os
 import pathlib
 from contextlib import ExitStack
 from typing import TYPE_CHECKING
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
@@ -710,14 +710,14 @@ class CategoriesTest(ViewTestCase):
             patch.object(
                 Component, "schedule_update_checks", autospec=True
             ) as schedule,
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as rebuild,
             self.captureOnCommitCallbacks(execute=True),
         ):
             category_removal(category.pk, self.user.pk)
 
-        self.assertEqual(
-            [call(self.component), call(self.component)],
-            schedule.call_args_list,
-        )
+        schedule.assert_not_called()
+        rebuild.assert_called_once()
+        self.assertEqual(rebuild.call_args.args[0], self.component.pk)
 
     def test_category_removal_skips_propagation_for_cascaded_linked_components(
         self,
