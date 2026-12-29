@@ -1420,6 +1420,13 @@ class AdminTest(ReusableViewTestCase):
         self.assertContains(
             response, f'<link rel="icon" href="{static("favicon.ico")}">', html=True
         )
+        self.assertContains(
+            response,
+            f'<link rel="stylesheet" href="{static("styles/admin.css")}">',
+            html=True,
+        )
+        document = html.fromstring(response.content)
+        self.assertNotIn("style", document.get_element_by_id("content-extra").attrib)
 
     @override_settings(SITE_TITLE="Test Weblate")
     def test_manage_index(self) -> None:

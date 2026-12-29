@@ -160,6 +160,12 @@ class BasicViewTest(FixtureTestCase):
         self.assertContains(response, 'data-language="en"')
         self.assertContains(response, f'data-project="{self.project.name}"')
         self.assertNotContains(response, "setTrackerUrl")
+        self.assertContains(
+            response,
+            '<img src="https://matomo.example.com/matomo.php?idsite=123&amp;rec=1"'
+            ' class="border-0" alt="">',
+            html=True,
+        )
         script_src = next(
             directive
             for directive in response["Content-Security-Policy"].split(";")

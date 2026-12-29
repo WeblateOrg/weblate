@@ -1032,6 +1032,8 @@ class AlertTest(ReusableViewTestCase):
 
         response = self.client.get(f"{self.component.get_absolute_url()}?alerts=1")
         self.assertContains(response, "Optional dismissal reason")
+        self.assertContains(response, "alert-dismiss-reason")
+        self.assertNotContains(response, 'style="max-width: 24rem"')
         response = self.client.post(
             reverse("dismiss-alert", kwargs=self.kw_component),
             {"dismiss": "BrokenProjectURL", "reason": "Expected failure"},
