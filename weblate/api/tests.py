@@ -85,6 +85,7 @@ from weblate.api.docs import (
     VCS_ENUM_SCHEMA_NAME,
     document_all_static_vcs_choices,
 )
+from weblate.api.pagination import StandardPagination
 from weblate.api.parsers import TranslationFileMultiPartParser
 from weblate.api.renderers import AutoCSVRenderer
 from weblate.api.serializers import (
@@ -100,6 +101,7 @@ from weblate.api.serializers import (
     SelfUserSerializer,
 )
 from weblate.api.tasks import create_translation, remove_translation
+from weblate.api.test_utils import collect_paginated_results
 from weblate.api.views import (
     CategoryViewSet,
     MemoryFilter,
@@ -551,6 +553,53 @@ class FlagAuthorizationOrderTest(SimpleTestCase):
         self.assertEqual(list(raised.exception.detail), ["project"])
 
 
+class StandardPaginationTest(SimpleTestCase):
+    def setUp(self) -> None:
+        self.pagination = StandardPagination()
+        self.request = Request(APIRequestFactory().get("/api/"))
+
+    def test_get_ordering_defaults_without_view_hook(self) -> None:
+        self.assertEqual(
+            self.pagination.get_ordering(self.request, None, None),
+            ("id",),
+        )
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request, None, SimpleNamespace(filter_backends=())
+            ),
+            ("id",),
+        )
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request,
+                None,
+                SimpleNamespace(filter_backends=(), get_ordering=lambda: None),
+            ),
+            ("id",),
+        )
+
+    def test_get_ordering_accepts_view_string_and_sequence(self) -> None:
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request,
+                None,
+                SimpleNamespace(filter_backends=(), get_ordering=lambda: "-timestamp"),
+            ),
+            ("-timestamp",),
+        )
+        self.assertEqual(
+            self.pagination.get_ordering(
+                self.request,
+                None,
+                SimpleNamespace(
+                    filter_backends=(),
+                    get_ordering=lambda: ("-timestamp", "-id"),
+                ),
+            ),
+            ("-timestamp", "-id"),
+        )
+
+
 class APIBaseTest(APITestCase, ReusableComponentTestCase):
     CREATE_GLOSSARIES: bool = True
 
@@ -655,6 +704,11 @@ class APIBaseTest(APITestCase, ReusableComponentTestCase):
             self.maxDiff = None
             self.assertEqual(response.data, data)
         return response
+
+    def assert_paginated_count(self, response, expected: int) -> None:
+        self.assertEqual(
+            len(collect_paginated_results(self.client, response)), expected
+        )
 
     def grant_perm_to_user(
         self,
@@ -854,7 +908,7 @@ class UserAPITest(APIBaseTest):
                             [contributor.username],
                         )
                 response = self.client.get(url)
-                self.assertEqual(response.data["count"], 1)
+                self.assert_paginated_count(response, 1)
                 self.assertEqual(
                     response.data["results"][0]["username"], self.user.username
                 )
@@ -870,7 +924,9 @@ class UserAPITest(APIBaseTest):
             {"q": f"contributes:{self.project.slug}"},
             {"username": "visibility", "unit": unit.pk},
         ):
-            self.assertEqual(self.client.get(url, params).data["count"], 0)
+            response = self.client.get(url, params)
+            self.assertEqual(response.status_code, 200)
+            self.assert_paginated_count(response, 0)
         self.authenticate()
         response = self.client.get(url, {"username": "visibility", "unit": unit.pk})
         self.assertEqual(
@@ -889,15 +945,14 @@ class UserAPITest(APIBaseTest):
             {"q": "contributes:missing/component"},
         ):
             with self.subTest(params=params):
-                self.assertEqual(self.client.get(url, params).data["count"], 0)
+                response = self.client.get(url, params)
+                self.assertEqual(response.status_code, 200)
+                self.assert_paginated_count(response, 0)
         self.project.access_control = Project.ACCESS_PRIVATE
         self.project.save(update_fields=["access_control"])
-        self.assertEqual(
-            self.client.get(url, {"q": f"contributes:{self.project.slug}"}).data[
-                "count"
-            ],
-            0,
-        )
+        response = self.client.get(url, {"q": f"contributes:{self.project.slug}"})
+        self.assertEqual(response.status_code, 200)
+        self.assert_paginated_count(response, 0)
 
     def create_project_discovery_contributors(self):
         visible, _ = self.create_visibility_contributor()
@@ -1020,7 +1075,7 @@ class UserAPITest(APIBaseTest):
                         self.grant_perm_to_user(permission)
                         self.assertEqual(self.client.get(url).status_code, 200)
                         response = self.client.get(reverse("api:user-list"))
-                        self.assertGreater(response.data["count"], 1)
+                        self.assertGreater(len(response.data["results"]), 1)
                         self.user.groups.remove(
                             Group.objects.get(name="Permission group")
                         )
@@ -1060,22 +1115,22 @@ class UserAPITest(APIBaseTest):
     def test_list(self) -> None:
         user_count = User.objects.count()
         response = self.client.get(reverse("api:user-list"))
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
 
         self.authenticate(False)
         response = self.client.get(reverse("api:user-list"))
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertNotIn("email", response.data["results"][0])
 
         self.authenticate(True)
         response = self.client.get(reverse("api:user-list"))
-        self.assertEqual(response.data["count"], user_count)
+        self.assert_paginated_count(response, user_count)
         self.assertIsNotNone(response.data["results"][0]["email"])
 
         self.authenticate(False)
         self.grant_perm_to_user("user.view")
         response = self.client.get(reverse("api:user-list"))
-        self.assertEqual(response.data["count"], user_count)
+        self.assert_paginated_count(response, user_count)
         self.assertIsNotNone(response.data["results"][0]["email"])
 
     def test_list_contributors_first(self) -> None:
@@ -1117,6 +1172,59 @@ class UserAPITest(APIBaseTest):
         # second, other matching users last
         self.assertLess(usernames.index("contributor"), usernames.index("collaborator"))
         self.assertLess(usernames.index("collaborator"), usernames.index("curious"))
+
+    def test_list_contributors_first_paginates_in_rank_order(self) -> None:
+        translation = self.component.translation_set.get(language__code="cs")
+        units = list(translation.unit_set.order_by("id")[:2])
+        unit = units[0]
+        contributor = User.objects.create_user(
+            "contributor", "contributor@example.org", "x"
+        )
+        translation_contributor = User.objects.create_user(
+            "collaborator", "collaborator@example.org", "x"
+        )
+        User.objects.create_user("curious", "curious@example.org", "x")
+        Change.objects.create(
+            action=ActionEvents.CHANGE,
+            project=self.project,
+            component=self.component,
+            translation=translation,
+            language=translation.language,
+            unit=unit,
+            user=contributor,
+        )
+        Change.objects.create(
+            action=ActionEvents.CHANGE,
+            project=self.project,
+            component=self.component,
+            translation=translation,
+            language=translation.language,
+            unit=units[1],
+            user=translation_contributor,
+        )
+        self.authenticate(False)
+        self.grant_perm_to_user("user.view")
+        url = reverse("api:user-list")
+        params = {"username": "c", "unit": unit.pk, "page_size": 1}
+        first = self.client.get(url, params)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(len(first.data["results"]), 1)
+        self.assertIsNotNone(first.data["next"])
+        usernames = [
+            cast("dict[str, str]", user)["username"]
+            for user in collect_paginated_results(self.client, first)
+        ]
+        self.assertGreater(len(usernames), 1)
+        self.assertLess(usernames.index("contributor"), usernames.index("collaborator"))
+        self.assertLess(usernames.index("collaborator"), usernames.index("curious"))
+
+        second = self.client.get(first.data["next"])
+        previous = self.client.get(second.data["previous"])
+        self.assertEqual(previous.status_code, 200)
+        self.assertEqual(
+            previous.data["results"][0]["username"],
+            first.data["results"][0]["username"],
+        )
 
     def test_get(self) -> None:
         language = Language.objects.get(code="cs")
@@ -1266,15 +1374,15 @@ class UserAPITest(APIBaseTest):
         self.authenticate(True)
         # Blank search should return all results for superuser
         response = self.client.get(reverse("api:user-list"), {"username": ""})
-        self.assertEqual(response.data["count"], user_count)
+        self.assert_paginated_count(response, user_count)
         # Short search should return results for superuser
         response = self.client.get(reverse("api:user-list"), {"username": "a"})
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
         # Filtering should work
         response = self.client.get(
             reverse("api:user-list"), {"username": settings.ANONYMOUS_USER_NAME}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_filter_email(self) -> None:
         """Filtering by email address."""
@@ -1283,23 +1391,23 @@ class UserAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:user-list"), {"email": "apitest@example.org"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["username"], "apitest")
         # Case-insensitive match should work
         response = self.client.get(
             reverse("api:user-list"), {"email": "APItest@Example.ORG"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         # Non-matching email should return no results
         response = self.client.get(
             reverse("api:user-list"), {"email": "nonexistent@example.org"}
         )
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         # Admin can look up another user's email (cross-user lookup)
         response = self.client.get(
             reverse("api:user-list"), {"email": "noreply@weblate.org"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(
             response.data["results"][0]["username"], settings.ANONYMOUS_USER_NAME
         )
@@ -1312,7 +1420,7 @@ class UserAPITest(APIBaseTest):
             reverse("api:user-list"), {"email": "noreply@weblate.org"}
         )
         # Returns own user because email param is ignored, scoped to self
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["username"], "apitest")
         # Combining username + email should not allow email enumeration
         response = self.client.get(
@@ -1320,7 +1428,7 @@ class UserAPITest(APIBaseTest):
             {"username": settings.ANONYMOUS_USER_NAME, "email": "noreply@weblate.org"},
         )
         # Email param is ignored; results are based on username filter only
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         # Verify the result is the username-matched user, not email-filtered
         self.assertEqual(
             response.data["results"][0]["username"], settings.ANONYMOUS_USER_NAME
@@ -1331,7 +1439,7 @@ class UserAPITest(APIBaseTest):
             {"username": settings.ANONYMOUS_USER_NAME, "email": "wrong@example.org"},
         )
         # Still returns username match since email is ignored
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_filter_email_unauthenticated(self) -> None:
         """Unauthenticated users cannot use email filter."""
@@ -1339,11 +1447,11 @@ class UserAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:user-list"), {"email": "apitest@example.org"}
         )
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         response = self.client.get(
             reverse("api:user-list"), {"email": "noreply@weblate.org"}
         )
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
 
     def test_filter_email_with_user_view_permission(self) -> None:
         """Non-superuser with user.view permission can use email filter."""
@@ -1354,13 +1462,13 @@ class UserAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:user-list"), {"email": "apitest@example.org"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["username"], "apitest")
         # Can look up other users by email
         response = self.client.get(
             reverse("api:user-list"), {"email": "noreply@weblate.org"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(
             response.data["results"][0]["username"], settings.ANONYMOUS_USER_NAME
         )
@@ -1368,7 +1476,7 @@ class UserAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:user-list"), {"email": "APItest@Example.ORG"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_filter_email_with_user_edit_permission(self) -> None:
         """Non-superuser with user.edit permission can use email filter."""
@@ -1379,13 +1487,13 @@ class UserAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:user-list"), {"email": "apitest@example.org"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["username"], "apitest")
         # Can look up other users by email
         response = self.client.get(
             reverse("api:user-list"), {"email": "noreply@weblate.org"}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(
             response.data["results"][0]["username"], settings.ANONYMOUS_USER_NAME
         )
@@ -1397,20 +1505,20 @@ class UserAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:user-list"), {"username": settings.ANONYMOUS_USER_NAME}
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         # Blank search should return no results
         response = self.client.get(reverse("api:user-list"), {"username": ""})
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         # Short search should return no results
         response = self.client.get(reverse("api:user-list"), {"username": "a"})
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         # Surrounding whitespace cannot bypass the minimum prefix length.
         for prefix in ("  ", " a "):
             with self.subTest(prefix=prefix):
                 response = self.client.get(
                     reverse("api:user-list"), {"username": prefix}
                 )
-                self.assertEqual(response.data["count"], 0)
+                self.assert_paginated_count(response, 0)
 
     def test_filter_bot_user(self) -> None:
         """Unprivileged searches do not list bot users."""
@@ -1431,7 +1539,7 @@ class UserAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:user-list"), {"username": "bot-private-project"}
         )
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
 
         # Exact user lookup remains available with the limited serializer.
         response = self.client.get(
@@ -1451,7 +1559,7 @@ class UserAPITest(APIBaseTest):
                     reverse("api:user-list"),
                     {"username": "bot-private-project"},
                 )
-                self.assertEqual(response.data["count"], 2)
+                self.assert_paginated_count(response, 2)
 
     def test_filter_own_bot_user(self) -> None:
         """An unprivileged bot can find its own account."""
@@ -1463,7 +1571,7 @@ class UserAPITest(APIBaseTest):
             reverse("api:user-list"), {"username": self.user.username}
         )
 
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["username"], self.user.username)
 
     def test_create(self) -> None:
@@ -1855,7 +1963,7 @@ class UserAPITest(APIBaseTest):
             superuser=True,
             code=200,
         )
-        self.assertEqual(response.data["count"], 10)
+        self.assert_paginated_count(response, 10)
 
     def test_post_notifications(self) -> None:
         self.do_request(
@@ -2039,7 +2147,7 @@ class UserAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 10)
+        self.assert_paginated_count(response, 10)
 
         # User can create own notification
         response = self.do_request(
@@ -3632,12 +3740,12 @@ class GroupAPITest(APIBaseTest):
 
     def test_list(self) -> None:
         response = self.client.get(reverse("api:group-list"))
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
 
         self.grant_perm_to_user("group.view", "Viewers")
         self.authenticate(False)
         response = self.client.get(reverse("api:group-list"))
-        self.assertEqual(response.data["count"], 7)
+        self.assert_paginated_count(response, 7)
 
     def test_get(self) -> None:
         # user can see details of group they are member of
@@ -5345,7 +5453,7 @@ class RoleAPITest(APIBaseTest):
         with CaptureQueriesContext(connection) as queries:
             response = self.client.get(reverse("api:role-list"))
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["count"], len(ROLES))
+        self.assert_paginated_count(response, len(ROLES))
         permission_queries = [
             query
             for query in queries.captured_queries
@@ -5366,12 +5474,12 @@ class RoleAPITest(APIBaseTest):
 
         self.authenticate(True)
         response = self.client.get(reverse("api:role-list"))
-        self.assertEqual(response.data["count"], len(ROLES))
+        self.assert_paginated_count(response, len(ROLES))
 
         self.authenticate(False)
         self.grant_perm_to_user("role.view")  # also creates a new role
         response = self.client.get(reverse("api:role-list"))
-        self.assertEqual(response.data["count"], len(ROLES) + 1)
+        self.assert_paginated_count(response, len(ROLES) + 1)
 
     def test_get_role(self) -> None:
         # user can view details of a role they have
@@ -5962,16 +6070,16 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
 
     def test_list_projects(self) -> None:
         response = self.client.get(reverse("api:project-list"))
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["slug"], "test")
 
     def test_list_projects_acl(self) -> None:
         self.create_acl()
         response = self.client.get(reverse("api:project-list"))
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.authenticate(True)
         response = self.client.get(reverse("api:project-list"))
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
 
     def test_get_project(self) -> None:
         response = self.client.get(
@@ -6463,7 +6571,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
 
     def test_components(self) -> None:
         request = self.do_request("api:project-components", self.project_kwargs)
-        self.assertEqual(request.data["count"], 2)
+        self.assert_paginated_count(request, 2)
 
     def test_changes(self) -> None:
         project = Project.objects.create(name="Other", slug="other")
@@ -6472,7 +6580,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         )
 
         response = self.do_request("api:project-changes", {"slug": project.slug})
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["id"], change.pk)
 
     def test_changes_with_multi_alert(self) -> None:
@@ -11464,7 +11572,7 @@ class ComponentAPITest(APIBaseTest):
 
     def test_list_components(self) -> None:
         response = self.client.get(reverse("api:component-list"))
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
         self.assertEqual(response.data["results"][0]["slug"], "test")
         self.assertEqual(response.data["results"][0]["project"]["slug"], "test")
         self.assertEqual(response.data["results"][1]["slug"], "glossary")
@@ -11473,10 +11581,10 @@ class ComponentAPITest(APIBaseTest):
     def test_list_components_acl(self) -> None:
         self.create_acl()
         response = self.client.get(reverse("api:component-list"))
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
         self.authenticate(True)
         response = self.client.get(reverse("api:component-list"))
-        self.assertEqual(response.data["count"], 4)
+        self.assert_paginated_count(response, 4)
 
     def test_get_component(self) -> None:
         response = self.client.get(
@@ -12090,12 +12198,12 @@ class ComponentAPITest(APIBaseTest):
         self.assertIn(".../.git/index.lock", response.data["detail"])
 
     def test_statistics(self) -> None:
-        self.do_request(
+        response = self.do_request(
             "api:component-statistics",
             self.component_kwargs,
-            data={"count": 4},
             skip={"results", "previous", "next"},
         )
+        self.assert_paginated_count(response, 4)
         response = self.do_request(
             "api:component-statistics",
             self.component_kwargs,
@@ -12405,7 +12513,7 @@ class ComponentAPITest(APIBaseTest):
 
     def test_translations(self) -> None:
         request = self.do_request("api:component-translations", self.component_kwargs)
-        self.assertEqual(request.data["count"], 4)
+        self.assert_paginated_count(request, 4)
 
     def test_changes(self) -> None:
         Screenshot.objects.filter(
@@ -12414,14 +12522,14 @@ class ComponentAPITest(APIBaseTest):
         update_alerts(self.component, {"UnusedScreenshot"})
 
         request = self.do_request("api:component-changes", self.component_kwargs)
-        self.assertEqual(request.data["count"], 25)
+        self.assert_paginated_count(request, 25)
         latest_change = request.data["results"][0]
         self.assertEqual(latest_change["action"], ActionEvents.ALERT)
         self.assertEqual(latest_change["details"]["alert"], "UnusedScreenshot")
 
     def test_screenshots(self) -> None:
         request = self.do_request("api:component-screenshots", self.component_kwargs)
-        self.assertEqual(request.data["count"], 1)
+        self.assert_paginated_count(request, 1)
         self.assertEqual(request.data["results"][0]["name"], "Obrazek")
 
     def test_patch(self) -> None:
@@ -15354,7 +15462,7 @@ class ComponentAPITest(APIBaseTest):
             self.component_kwargs,
             code=200,
         )
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
 
         self.grant_perm_to_user(
             "component.edit",
@@ -15367,7 +15475,7 @@ class ComponentAPITest(APIBaseTest):
             self.component_kwargs,
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_links_with_category(self) -> None:
         self.create_acl()
@@ -15575,7 +15683,7 @@ class RepositoryRecoveryAPITest(APIBaseTest):
 class LanguageAPITest(APIBaseTest):
     def test_list_languages(self) -> None:
         response = self.client.get(reverse("api:language-list"))
-        self.assertEqual(response.data["count"], 4)
+        self.assert_paginated_count(response, 4)
 
     def test_get_language(self) -> None:
         response = self.client.get(
@@ -15623,11 +15731,11 @@ class LanguageAPITest(APIBaseTest):
         # Check that languages without translation are shown
         # only to super users
         response = self.do_request("api:language-list", method="get", code=200)
-        self.assertEqual(response.data["count"], 4)
+        self.assert_paginated_count(response, 4)
         response = self.do_request(
             "api:language-list", method="get", superuser=True, code=200
         )
-        self.assertEqual(response.data["count"], len(LANGUAGES) + 1)
+        self.assert_paginated_count(response, len(LANGUAGES) + 1)
         self.do_request(
             "api:language-detail", kwargs={"code": "new_lang"}, method="get", code=404
         )
@@ -18701,15 +18809,15 @@ class TranslationAPITest(APIBaseTest):
 
     def test_list_translations(self) -> None:
         response = self.client.get(reverse("api:translation-list"))
-        self.assertEqual(response.data["count"], 8)
+        self.assert_paginated_count(response, 8)
 
     def test_list_translations_acl(self) -> None:
         self.create_acl()
         response = self.client.get(reverse("api:translation-list"))
-        self.assertEqual(response.data["count"], 8)
+        self.assert_paginated_count(response, 8)
         self.authenticate(True)
         response = self.client.get(reverse("api:translation-list"))
-        self.assertEqual(response.data["count"], 16)
+        self.assert_paginated_count(response, 16)
 
     def test_get_translation(self) -> None:
         response = self.client.get(
@@ -18907,9 +19015,8 @@ class TranslationAPITest(APIBaseTest):
             },
             code=200,
         )
-        response_json = response.json()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response_json["count"], 4)
+        self.assert_paginated_count(response, 4)
 
     def test_get_units_q_filter(self) -> None:
         self.authenticate()
@@ -18925,7 +19032,7 @@ class TranslationAPITest(APIBaseTest):
         )
         response_json = response.json()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response_json["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response_json["results"][0]["source"], ["Hello, world!\n"])
 
     def check_upload_changes(self, previous: int, expected: int) -> None:
@@ -19716,7 +19823,7 @@ class TranslationAPITest(APIBaseTest):
 
     def test_changes(self) -> None:
         request = self.do_request("api:translation-changes", self.translation_kwargs)
-        self.assertEqual(request.data["count"], 5)
+        self.assert_paginated_count(request, 5)
 
     def test_anonymous_changes_reuse_prefetched_project(self) -> None:
         with CaptureQueriesContext(connection) as queries:
@@ -19727,7 +19834,7 @@ class TranslationAPITest(APIBaseTest):
                 request={"page_size": 5},
             )
 
-        self.assertEqual(response.data["count"], 5)
+        self.assert_paginated_count(response, 5)
         results = response.data["results"]
         self.assertEqual(len(results), 5)
         component_url = response.wsgi_request.build_absolute_uri(
@@ -19748,7 +19855,7 @@ class TranslationAPITest(APIBaseTest):
 
     def test_units(self) -> None:
         request = self.do_request("api:translation-units", self.translation_kwargs)
-        self.assertEqual(request.data["count"], 4)
+        self.assert_paginated_count(request, 4)
 
     # pylint: disable-next=redefined-builtin
     def test_autotranslate(self, format: str = "multipart") -> None:  # ruff: ignore[builtin-parameter-shadowing]
@@ -20805,11 +20912,11 @@ class UnitAPITest(APIBaseTest):
 
     def test_list_units(self) -> None:
         response = self.client.get(reverse("api:unit-list"))
-        self.assertEqual(response.data["count"], 16)
+        self.assert_paginated_count(response, 16)
 
     def test_list_units_filter(self) -> None:
         response = self.client.get(reverse("api:unit-list"), {"q": "is:translated"})
-        self.assertEqual(response.data["count"], 6)
+        self.assert_paginated_count(response, 6)
 
     def test_list_units_rejects_excessive_regex(self) -> None:
         response = self.client.get(
@@ -20830,12 +20937,7 @@ class UnitAPITest(APIBaseTest):
             context: dict[str, object],
         ) -> object:
             nonlocal timed_out
-            if (
-                budget.remaining_ms is not None
-                and "~" in sql
-                and "COUNT(" in sql.upper()
-                and not timed_out
-            ):
+            if budget.remaining_ms is not None and "~" in sql and not timed_out:
                 timed_out = True
                 raise SearchBudgetExceededError
             return execute(sql, params, many, context)
@@ -20864,7 +20966,7 @@ class UnitAPITest(APIBaseTest):
         def assert_matches(count: int) -> None:
             response = self.client.get(url, query)
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.data["count"], count)
+            self.assert_paginated_count(response, count)
             self.assertEqual(
                 [result["id"] for result in response.data["results"]],
                 [unit.pk] if count else [],
@@ -20908,7 +21010,7 @@ class UnitAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:unit-screenshots", kwargs={"pk": unit.pk})
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertIn(str(shot.pk), response.data["results"][0]["url"])
 
     def test_head_unit_screenshots(self) -> None:
@@ -22235,8 +22337,7 @@ class UnitAPITest(APIBaseTest):
         )
         url = reverse("api:unit-comments", kwargs={"pk": unit.pk})
         response = self.do_request(url, method="get", code=200)
-        self.assertIn("count", response.data)
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         self.assertEqual(len(response.data["results"]), 0)
 
         self.do_request(
@@ -22253,7 +22354,7 @@ class UnitAPITest(APIBaseTest):
         )
 
         response = self.do_request(url, method="get", code=200)
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
 
         results = response.data["results"]
         self.assertEqual(len(results), 2)
@@ -22466,7 +22567,7 @@ class SuggestionAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
         targets = [s["target"][0] for s in response.data["results"]]
         self.assertIn("Navrh 1\n", targets)
         self.assertIn("Navrh 2\n", targets)
@@ -22476,9 +22577,54 @@ class SuggestionAPITest(APIBaseTest):
         response = self._add_suggestion(unit, "Navrh")
         suggestion_id = response.data["id"]
         response = self.do_request("api:suggestion-list", method="get", code=200)
-        self.assertGreaterEqual(response.data["count"], 1)
+        self.assertGreaterEqual(len(response.data["results"]), 1)
         ids = [s["id"] for s in response.data["results"]]
         self.assertIn(suggestion_id, ids)
+
+    def test_list_suggestions_paginates_by_id_not_timestamp(self) -> None:
+        unit = self._get_unit()
+        created_ids: list[int] = []
+        for index in range(3):
+            suggestion = Suggestion.objects.create(
+                unit=unit, target=f"Id order {index}", user=self.user
+            )
+            created_ids.append(suggestion.pk)
+        future = datetime.now(UTC) + timedelta(days=1)
+        Suggestion.objects.filter(pk=created_ids[0]).update(timestamp=future)
+
+        first = self.client.get(reverse("api:suggestion-list"), {"page_size": 1})
+        self.assertEqual(first.status_code, 200)
+        ids = [
+            cast("dict[str, int]", item)["id"]
+            for item in collect_paginated_results(self.client, first)
+            if cast("dict[str, int]", item)["id"] in created_ids
+        ]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(ids, sorted(created_ids, reverse=True))
+
+    def test_list_unit_suggestions_paginates_by_id_not_timestamp(self) -> None:
+        unit = self._get_unit()
+        created_ids: list[int] = []
+        for index in range(3):
+            suggestion = Suggestion.objects.create(
+                unit=unit, target=f"Unit id order {index}", user=self.user
+            )
+            created_ids.append(suggestion.pk)
+        future = datetime.now(UTC) + timedelta(days=1)
+        Suggestion.objects.filter(pk=created_ids[0]).update(timestamp=future)
+
+        first = self.client.get(
+            reverse("api:unit-suggestions", kwargs={"pk": unit.pk}),
+            {"page_size": 1},
+        )
+        self.assertEqual(first.status_code, 200)
+        ids = [
+            cast("dict[str, int]", item)["id"]
+            for item in collect_paginated_results(self.client, first)
+            if cast("dict[str, int]", item)["id"] in created_ids
+        ]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(ids, sorted(created_ids, reverse=True))
 
     def test_get_suggestion(self) -> None:
         unit = self._get_unit()
@@ -22888,7 +23034,7 @@ class ScreenshotAPITest(APIBaseTest):
 
     def test_list_screenshots(self) -> None:
         response = self.client.get(reverse("api:screenshot-list"))
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_get_screenshot(self) -> None:
         response = self.client.get(
@@ -23753,7 +23899,7 @@ class ChangeAPITest(APIBaseTest):
                         if admin
                         else self.component.change_set.count() - 3
                     )
-                    self.assertEqual(response.data["count"], expected)
+                    self.assert_paginated_count(response, expected)
 
     def test_conflict_history_serialization_batches_access_queries(self) -> None:
         visible = self.create_po(project=self.project, name="Visible peer")
@@ -24084,14 +24230,77 @@ class ChangeAPITest(APIBaseTest):
 
     def test_list_changes(self) -> None:
         url = reverse("api:change-list")
-        initial_count = self.client.get(url).data["count"]
+        initial_count = len(
+            collect_paginated_results(self.client, self.client.get(url))
+        )
         change = self.component.change_set.create(
             action=ActionEvents.HOOK, user=self.user
         )
 
         response = self.client.get(url)
-        self.assertEqual(response.data["count"], initial_count + 1)
+        self.assert_paginated_count(response, initial_count + 1)
         self.assertIn(change.pk, [entry["id"] for entry in response.data["results"]])
+
+    def test_list_changes_rejects_arbitrary_page_index(self) -> None:
+        url = reverse("api:change-list")
+        first = self.client.get(url, {"page_size": 1})
+        self.assertEqual(first.status_code, 200)
+        self.assertNotIn("count", first.data)
+        self.assertIsNotNone(first.data["next"])
+
+        first_ids = [item["id"] for item in first.data["results"]]
+        self.assertEqual(len(first_ids), 1)
+
+        for page in ("2", "999", "last"):
+            with self.subTest(page=page):
+                indexed = self.client.get(url, {"page_size": 1, "page": page})
+                self.assertEqual(indexed.status_code, 200)
+                self.assertEqual(
+                    [item["id"] for item in indexed.data["results"]],
+                    first_ids,
+                )
+
+        second = self.client.get(first.data["next"])
+        self.assertEqual(second.status_code, 200)
+        second_ids = [item["id"] for item in second.data["results"]]
+        self.assertEqual(len(second_ids), 1)
+        self.assertNotEqual(second_ids, first_ids)
+
+        invalid = self.client.get(url, {"cursor": "not-a-cursor"})
+        self.assertEqual(invalid.status_code, 404)
+
+    def test_list_changes_paginates_by_id_not_timestamp(self) -> None:
+        created_ids: list[int] = []
+        for _ in range(3):
+            change = self.component.change_set.create(
+                action=ActionEvents.HOOK, user=self.user
+            )
+            created_ids.append(change.pk)
+        future = datetime.now(UTC) + timedelta(days=1)
+        Change.objects.filter(pk=created_ids[0]).update(timestamp=future)
+
+        first = self.client.get(reverse("api:change-list"), {"page_size": 1})
+        self.assertEqual(first.status_code, 200)
+        ids = [
+            cast("dict[str, int]", item)["id"]
+            for item in collect_paginated_results(self.client, first)
+            if cast("dict[str, int]", item)["id"] in created_ids
+        ]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(ids, sorted(created_ids, reverse=True))
+
+        component_first = self.client.get(
+            reverse("api:component-changes", kwargs=self.component_kwargs),
+            {"page_size": 1},
+        )
+        self.assertEqual(component_first.status_code, 200)
+        component_ids = [
+            cast("dict[str, int]", item)["id"]
+            for item in collect_paginated_results(self.client, component_first)
+            if cast("dict[str, int]", item)["id"] in created_ids
+        ]
+        self.assertEqual(len(component_ids), len(set(component_ids)))
+        self.assertEqual(component_ids, sorted(created_ids, reverse=True))
 
     def test_filter_changes_after(self) -> None:
         """Filter changes since timestamp."""
@@ -24102,7 +24311,7 @@ class ChangeAPITest(APIBaseTest):
             reverse("api:change-list"),
             {"timestamp_after": change.timestamp.isoformat()},
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["id"], change.pk)
 
     def test_filter_changes_before(self) -> None:
@@ -24113,12 +24322,12 @@ class ChangeAPITest(APIBaseTest):
         response = self.client.get(
             reverse("api:change-list"), {"timestamp_before": start.isoformat()}
         )
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
 
     def test_filter_changes_user(self) -> None:
         """Filter by non existing user."""
         response = self.client.get(reverse("api:change-list"), {"user": "nonexisting"})
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
 
     def test_get_change(self) -> None:
         response = self.client.get(
@@ -24789,7 +24998,7 @@ class ComponentListAPITest(APIBaseTest):
 
     def test_list(self) -> None:
         response = self.client.get(reverse("api:componentlist-list"))
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_get(self) -> None:
         response = self.client.get(
@@ -24813,7 +25022,7 @@ class ComponentListAPITest(APIBaseTest):
         )
 
         response = self.client.get(reverse("api:componentlist-list"))
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["slug"], "name")
 
         self.do_request(
@@ -24837,7 +25046,7 @@ class ComponentListAPITest(APIBaseTest):
 
         self.authenticate(False)
         response = self.client.get(reverse("api:componentlist-list"))
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["slug"], "name")
 
         self.do_request(
@@ -24893,7 +25102,7 @@ class ComponentListAPITest(APIBaseTest):
         self.authenticate(False)
 
         response = self.client.get(reverse("api:componentlist-list"))
-        self.assertEqual(response.data["count"], 4)
+        self.assert_paginated_count(response, 4)
         self.assertCountEqual(
             [item["slug"] for item in response.data["results"]],
             ["name", "empty", "private", "restricted"],
@@ -25025,7 +25234,7 @@ class ComponentListAPITest(APIBaseTest):
             superuser=True,
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_remove_component(self) -> None:
         self.do_request(
@@ -25383,12 +25592,14 @@ class AddonAPITest(APIBaseTest):
         addon_site = create_test_addon(
             acting_user=get_test_actor(self), name="weblate.gettext.linguas"
         )
-        self.do_request(
+        response = self.do_request(
             "api:addon-list",
             superuser=superuser,
             authenticated=authenticated,
-            data={"count": (3 if superuser else 2) if expect_access else 0},
             skip={"results", "previous", "next"},
+        )
+        self.assert_paginated_count(
+            response, (3 if superuser else 2) if expect_access else 0
         )
         self.do_request(
             "api:addon-detail",
@@ -25460,7 +25671,7 @@ class AddonAPITest(APIBaseTest):
         self.user.clear_permissions_cache()
 
         response = self.do_request("api:addon-list", code=200)
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["id"], sitewide_addon.pk)
         self.do_request(
             "api:addon-detail",
@@ -25493,7 +25704,7 @@ class AddonAPITest(APIBaseTest):
         self.user.clear_permissions_cache()
 
         response = self.do_request("api:addon-list", code=200)
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["id"], component_addon.pk)
         self.do_request(
             "api:addon-detail",
@@ -25525,7 +25736,7 @@ class AddonAPITest(APIBaseTest):
         self.user.clear_permissions_cache()
 
         response = self.do_request("api:addon-list", code=200)
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["id"], component_addon.pk)
         self.do_request(
             "api:addon-detail",
@@ -25550,7 +25761,7 @@ class AddonAPITest(APIBaseTest):
 
         self.assertFalse(self.user.has_perm("component.edit", self.component))
         response = self.do_request("api:addon-list", code=200)
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         self.do_request(
             "api:addon-detail",
             kwargs={"pk": component_addon.pk},
@@ -25574,7 +25785,7 @@ class AddonAPITest(APIBaseTest):
         self.user.clear_permissions_cache()
 
         response = self.do_request("api:addon-list", code=200)
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
         self.assertEqual(
             {item["id"] for item in response.data["results"]},
             {component_addon.pk, project_addon.pk},
@@ -25597,7 +25808,7 @@ class AddonAPITest(APIBaseTest):
         self.user.clear_permissions_cache()
 
         response = self.do_request("api:addon-list", code=200)
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         self.do_request(
             "api:addon-detail",
             kwargs={"pk": project_addon.pk},
@@ -26087,12 +26298,12 @@ class CategoryAPITest(APIBaseTest):
 
     def test_create(self) -> None:
         response = self.list_categories()
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
         self.api_create_category()
         response = self.list_categories()
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         request = self.do_request("api:project-categories", self.project_kwargs)
-        self.assertEqual(request.data["count"], 1)
+        self.assert_paginated_count(request, 1)
 
     def test_create_inherited_setting_disables_inheritance(self) -> None:
         response = self.api_create_category(commit_message="Category commit")
@@ -26219,9 +26430,9 @@ class CategoryAPITest(APIBaseTest):
             )
         )
         response = self.list_categories()
-        self.assertEqual(response.data["count"], 2)
+        self.assert_paginated_count(response, 2)
         request = self.do_request("api:project-categories", self.project_kwargs)
-        self.assertEqual(request.data["count"], 2)
+        self.assert_paginated_count(request, 2)
 
     def test_create_nested_mismatch(self) -> None:
         component = self.create_acl()
@@ -26236,9 +26447,9 @@ class CategoryAPITest(APIBaseTest):
             code=400,
         )
         response = self.list_categories()
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         request = self.do_request("api:project-categories", self.project_kwargs)
-        self.assertEqual(request.data["count"], 1)
+        self.assert_paginated_count(request, 1)
 
     def test_delete(self) -> None:
         response = self.api_create_category()
@@ -26255,7 +26466,7 @@ class CategoryAPITest(APIBaseTest):
             code=204,
         )
         response = self.list_categories()
-        self.assertEqual(response.data["count"], 0)
+        self.assert_paginated_count(response, 0)
 
     def test_category_delete_background(self) -> None:
         category = self.api_create_category().data
@@ -26454,7 +26665,7 @@ class CategoryAPITest(APIBaseTest):
 
         # Verify that browsing translations works
         response = self.do_request(f"{response.data['url']}translations/")
-        self.assertEqual(response.data["count"], 4)
+        self.assert_paginated_count(response, 4)
 
         for translation in response.data["results"]:
             self.do_request(translation["url"])
@@ -26615,7 +26826,7 @@ class SavedSearchAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
         self.assertEqual(response.data["results"][0]["name"], "Important")
         self.assertEqual(response.data["results"][0]["query"], "priority:>100")
 
@@ -26776,7 +26987,7 @@ class AnnouncementAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_project_announcement_options(self) -> None:
         response = self.do_request(
@@ -26979,7 +27190,7 @@ class AnnouncementAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_get_project_language_announcement_wrong_language(self) -> None:
         self.do_request(
@@ -27327,7 +27538,7 @@ class AnnouncementAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_create_category_announcement(self) -> None:
         category = self.category
@@ -27518,7 +27729,7 @@ class AnnouncementAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_create_component_announcement(self) -> None:
         component = self.component
@@ -27710,7 +27921,7 @@ class AnnouncementAPITest(APIBaseTest):
             method="get",
             code=200,
         )
-        self.assertEqual(response.data["count"], 1)
+        self.assert_paginated_count(response, 1)
 
     def test_create_translation_announcement(self) -> None:
         component = self.component
