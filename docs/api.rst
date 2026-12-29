@@ -1369,8 +1369,9 @@ Projects
 
 .. http:get:: /api/projects/(string:project)/changes/
 
-    Returns a list of project changes. This is essentially a project scoped
-    :http:get:`/api/changes/` accepting same params.
+    Returns a paginated list of project changes, ordered by id (newest first).
+    This is essentially a project scoped :http:get:`/api/changes/` accepting same
+    params.
 
     :param project: Project URL slug
     :type project: string
@@ -2296,8 +2297,9 @@ Components
 
 .. http:get:: /api/components/(string:project)/(string:component)/changes/
 
-    Returns a list of component changes. This is essentially a component scoped
-    :http:get:`/api/changes/` accepting same params.
+    Returns a paginated list of component changes, ordered by id (newest first).
+    This is essentially a component scoped :http:get:`/api/changes/` accepting same
+    params.
 
     :param project: Project URL slug
     :type project: string
@@ -2846,8 +2848,9 @@ Translations
 
 .. http:get:: /api/translations/(string:project)/(string:component)/(string:language)/changes/
 
-    Returns a list of translation changes. This is essentially a translations-scoped
-    :http:get:`/api/changes/` accepting the same parameters.
+    Returns a paginated list of translation changes, ordered by id (newest first).
+    This is essentially a translations-scoped :http:get:`/api/changes/` accepting
+    the same parameters.
 
     :param project: Project URL slug
     :type project: string
@@ -3426,7 +3429,8 @@ and XLIFF.
 
     .. versionadded:: 2026.8
 
-    Returns a paginated list of suggestions on a given translation unit.
+    Returns a paginated list of suggestions on a given translation unit, ordered by
+    id (newest first).
 
     :param id: Unit ID
     :type id: int
@@ -3439,8 +3443,8 @@ Suggestions
 
     .. versionadded:: 2026.8
 
-    Returns a paginated list of suggestions the user has access to, ordered by
-    creation time (most recent first).
+    Returns a paginated list of suggestions the user has access to, ordered by id
+    (newest first).
 
     .. seealso::
 
@@ -3518,7 +3522,7 @@ Changes
 
        Filtering of changes was introduced in the 4.1 release.
 
-    Returns a list of translation changes.
+    Returns a paginated list of translation changes, ordered by id (newest first).
 
     .. seealso::
 

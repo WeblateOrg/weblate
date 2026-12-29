@@ -22581,36 +22581,37 @@ class SuggestionAPITest(APIBaseTest):
         ids = [s["id"] for s in response.data["results"]]
         self.assertIn(suggestion_id, ids)
 
-    def test_list_suggestions_paginates_same_timestamp_rows(self) -> None:
+    def test_list_suggestions_paginates_by_id_not_timestamp(self) -> None:
         unit = self._get_unit()
-        shared = datetime.now(UTC) + timedelta(days=1)
         created_ids: list[int] = []
         for index in range(3):
             suggestion = Suggestion.objects.create(
-                unit=unit, target=f"Same time {index}", user=self.user
+                unit=unit, target=f"Id order {index}", user=self.user
             )
             created_ids.append(suggestion.pk)
-        Suggestion.objects.filter(pk__in=created_ids).update(timestamp=shared)
+        future = datetime.now(UTC) + timedelta(days=1)
+        Suggestion.objects.filter(pk=created_ids[0]).update(timestamp=future)
 
         first = self.client.get(reverse("api:suggestion-list"), {"page_size": 1})
         self.assertEqual(first.status_code, 200)
         ids = [
             cast("dict[str, int]", item)["id"]
             for item in collect_paginated_results(self.client, first)
+            if cast("dict[str, int]", item)["id"] in created_ids
         ]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(ids[:3], sorted(created_ids, reverse=True))
+        self.assertEqual(ids, sorted(created_ids, reverse=True))
 
-    def test_list_unit_suggestions_paginates_same_timestamp_rows(self) -> None:
+    def test_list_unit_suggestions_paginates_by_id_not_timestamp(self) -> None:
         unit = self._get_unit()
-        shared = datetime.now(UTC) + timedelta(days=1)
         created_ids: list[int] = []
         for index in range(3):
             suggestion = Suggestion.objects.create(
-                unit=unit, target=f"Unit same time {index}", user=self.user
+                unit=unit, target=f"Unit id order {index}", user=self.user
             )
             created_ids.append(suggestion.pk)
-        Suggestion.objects.filter(pk__in=created_ids).update(timestamp=shared)
+        future = datetime.now(UTC) + timedelta(days=1)
+        Suggestion.objects.filter(pk=created_ids[0]).update(timestamp=future)
 
         first = self.client.get(
             reverse("api:unit-suggestions", kwargs={"pk": unit.pk}),
@@ -22620,9 +22621,10 @@ class SuggestionAPITest(APIBaseTest):
         ids = [
             cast("dict[str, int]", item)["id"]
             for item in collect_paginated_results(self.client, first)
+            if cast("dict[str, int]", item)["id"] in created_ids
         ]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(ids[:3], sorted(created_ids, reverse=True))
+        self.assertEqual(ids, sorted(created_ids, reverse=True))
 
     def test_get_suggestion(self) -> None:
         unit = self._get_unit()
@@ -24267,24 +24269,25 @@ class ChangeAPITest(APIBaseTest):
         invalid = self.client.get(url, {"cursor": "not-a-cursor"})
         self.assertEqual(invalid.status_code, 404)
 
-    def test_list_changes_paginates_same_timestamp_rows(self) -> None:
-        shared = datetime.now(UTC) + timedelta(days=1)
+    def test_list_changes_paginates_by_id_not_timestamp(self) -> None:
         created_ids: list[int] = []
         for _ in range(3):
             change = self.component.change_set.create(
                 action=ActionEvents.HOOK, user=self.user
             )
             created_ids.append(change.pk)
-        Change.objects.filter(pk__in=created_ids).update(timestamp=shared)
+        future = datetime.now(UTC) + timedelta(days=1)
+        Change.objects.filter(pk=created_ids[0]).update(timestamp=future)
 
         first = self.client.get(reverse("api:change-list"), {"page_size": 1})
         self.assertEqual(first.status_code, 200)
         ids = [
             cast("dict[str, int]", item)["id"]
             for item in collect_paginated_results(self.client, first)
+            if cast("dict[str, int]", item)["id"] in created_ids
         ]
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(ids[:3], sorted(created_ids, reverse=True))
+        self.assertEqual(ids, sorted(created_ids, reverse=True))
 
         component_first = self.client.get(
             reverse("api:component-changes", kwargs=self.component_kwargs),
@@ -24294,12 +24297,10 @@ class ChangeAPITest(APIBaseTest):
         component_ids = [
             cast("dict[str, int]", item)["id"]
             for item in collect_paginated_results(self.client, component_first)
+            if cast("dict[str, int]", item)["id"] in created_ids
         ]
         self.assertEqual(len(component_ids), len(set(component_ids)))
-        self.assertEqual(
-            [change_id for change_id in component_ids if change_id in created_ids],
-            sorted(created_ids, reverse=True),
-        )
+        self.assertEqual(component_ids, sorted(created_ids, reverse=True))
 
     def test_filter_changes_after(self) -> None:
         """Filter changes since timestamp."""
