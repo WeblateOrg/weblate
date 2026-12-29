@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -195,9 +195,9 @@ class WorkflowSetting(models.Model):
                     )
 
     def delete(
-        self, using: str | None = None, keep_parents: bool = False
+        self, using: object | None = None, keep_parents: bool = False
     ) -> tuple[int, dict[str, int]]:
-        database = using or self._state.db or "default"
+        database = cast("str | None", using) or self._state.db or "default"
         project_ids = [self.project_id] if self.project_id is not None else []
         with source_project_gate(project_ids, using=database, exclusive=True):
             return super().delete(using=using, keep_parents=keep_parents)
