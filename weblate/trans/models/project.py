@@ -945,9 +945,6 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
                 should_track_field(self, "workspace", update_fields)
                 and old_workspace_id != self.workspace_id
             ):
-                from weblate.vcs.gitlab import GitLabProjectBinding  # ruff: ignore[import-outside-top-level]
-
-                GitLabProjectBinding.move_to_workspace(self)
                 update_workspace_stats.delay_on_commit(
                     [
                         str(workspace_id)

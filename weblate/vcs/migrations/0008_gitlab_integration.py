@@ -95,7 +95,7 @@ class Migration(migrations.Migration):
                 ),
                 ("access_token", models.TextField()),
                 ("refresh_token", models.TextField(blank=True)),
-                ("expires_at", models.DateTimeField()),
+                ("expires_at", models.DateTimeField(null=True)),
                 ("refresh_at", models.DateTimeField(null=True)),
                 ("token_id", models.PositiveBigIntegerField(null=True)),
                 ("bot_user_id", models.PositiveBigIntegerField(null=True)),

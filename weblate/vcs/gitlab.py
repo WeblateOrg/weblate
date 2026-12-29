@@ -17,7 +17,6 @@ import httpx2
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
-from django.db.models.functions import Coalesce
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
@@ -35,11 +34,11 @@ from weblate.vcs.integrations import (
 from weblate.vcs.models import Installation, InstallationProvider
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Iterator, Mapping
     from typing import Any
 
     from weblate.auth.models import User
-    from weblate.trans.models import Component, Project
+    from weblate.trans.models import Component
     from weblate.vcs.git import GitCredentials
 
 GITLAB_ERRORS = (
@@ -61,10 +60,6 @@ def network_policy() -> dict:
             *settings.VCS_PRIVATE_ALLOWLIST,
         ],
     }
-
-
-def group_expiry() -> str:
-    return (timezone.now().date() + timedelta(days=365)).isoformat()
 
 
 class GitLabAppCredentials(models.Model):
@@ -160,25 +155,31 @@ class GitLabInstallation(Installation):
     def app(self) -> GitLabAppCredentials:
         return GitLabAppCredentials.objects.get(hostname=self.hostname)
 
-    def components(
-        self, *, extra_urls: Iterable[str] = ()
-    ) -> models.QuerySet[Component]:
+    def _workspace_components(self) -> models.QuerySet[Component]:
         from weblate.trans.models import Component  # ruff: ignore[import-outside-top-level]
 
         return Component.objects.filter(
-            models.Q(
-                repo__in=[
-                    *(repo["http_url_to_repo"] for repo in self.repositories),
-                    *extra_urls,
-                ]
-            )
-            | models.Q(gitlab_binding__installation=self),
-            project__workspace_id=self.workspace_id,
-            vcs=BACKEND,
+            project__workspace_id=self.workspace_id, vcs=BACKEND
+        )
+
+    def bindings(self) -> models.QuerySet[GitLabProjectBinding]:
+        # A binding follows its component, even while the destination workspace
+        # has no connection to this namespace.
+        return GitLabProjectBinding.objects.filter(
+            component__project__workspace_id=self.workspace_id,
+            hostname=self.hostname,
+            target_type=self.target_type,
+            namespace_id=self.installation_id,
         )
 
     def alert(self) -> None:
-        for component in self.components():
+        for component in self._workspace_components().filter(
+            models.Q(gitlab_binding__in=self.bindings())
+            | models.Q(
+                gitlab_binding__isnull=True,
+                repo__in=[repo["http_url_to_repo"] for repo in self.repositories],
+            )
+        ):
             component.add_alert("GitLabAuthorization")
 
     def get_access_token(self, *, rotate: bool = False) -> str:
@@ -189,15 +190,14 @@ class GitLabInstallation(Installation):
             )
             if not self.enabled or credential.status != "active":
                 raise ValueError
-            if credential.kind == "oauth":
-                if credential.refresh_at and timezone.now() < credential.refresh_at:
-                    return credential.access_token
-            else:
-                remaining = credential.expires_at - timezone.now()
-                if remaining > timedelta() and (
-                    not rotate or remaining >= timedelta(days=30)
-                ):
-                    return credential.access_token
+            now = timezone.now()
+            if credential.refresh_at and now < credential.refresh_at:
+                return credential.access_token
+            if credential.kind == "group_token" and (
+                credential.expires_at is None
+                or (not rotate and now < credential.expires_at)
+            ):
+                return credential.access_token
             try:
                 credential.renew(self)
             except httpx2.HTTPStatusError as error:
@@ -274,11 +274,9 @@ class GitLabInstallation(Installation):
                 update_fields=["target_login", "repositories", "repositories_updated"]
             )
         # Repository locks must be taken outside the installation transaction.
-        for binding in GitLabProjectBinding.objects.filter(
-            installation=self,
-            component__project__workspace_id=self.workspace_id,
-            component__vcs=BACKEND,
-        ).select_related("component"):
+        for binding in (
+            self.bindings().filter(component__vcs=BACKEND).select_related("component")
+        ):
             component = binding.component
             url = current.get(binding.project_id)
             if url and (
@@ -290,27 +288,21 @@ class GitLabInstallation(Installation):
 
     def bind_components(self, current: dict[int, str]) -> None:
         """Pin the old ID before a refresh can replace or drop a clone URL."""
-        # A project may have moved before this namespace was connected here.
-        # Keep the original project ID even if its old URL now belongs to a
-        # different project, or the project has already been renamed.
-        GitLabProjectBinding.objects.filter(
-            component__project__workspace_id=self.workspace_id,
-            component__vcs=BACKEND,
-            installation__hostname=self.hostname,
-            installation__target_type=self.target_type,
-            installation__installation_id=self.installation_id,
-        ).exclude(installation=self).update(installation=self)
         identities = {url: pk for pk, url in current.items()}
         identities.update(
             {item["http_url_to_repo"]: item["id"] for item in self.repositories}
         )
-        unbound = self.components(extra_urls=current.values()).filter(
-            gitlab_binding__isnull=True
+        unbound = self._workspace_components().filter(
+            gitlab_binding__isnull=True, repo__in=identities
         )
         GitLabProjectBinding.objects.bulk_create(
             [
                 GitLabProjectBinding(
-                    component_id=pk, installation=self, project_id=identities[repo]
+                    component_id=pk,
+                    hostname=self.hostname,
+                    target_type=self.target_type,
+                    namespace_id=self.installation_id,
+                    project_id=identities[repo],
                 )
                 for pk, repo in unbound.values_list("pk", "repo")
             ],
@@ -391,6 +383,7 @@ class GitLabInstallation(Installation):
         elif credential.access_token:
             app.oauth("revoke", token=credential.access_token)
         self.alert()
+        self.bindings().delete()
         self.delete()
 
 
@@ -400,33 +393,21 @@ class GitLabProjectBinding(models.Model):
     component = models.OneToOneField(
         "trans.Component", related_name="gitlab_binding", on_delete=models.CASCADE
     )
-    installation = models.ForeignKey(Installation, on_delete=models.CASCADE)
+    hostname = models.CharField(max_length=255)
+    target_type = models.CharField(max_length=20)
+    namespace_id = models.CharField(max_length=50)
     project_id = models.PositiveBigIntegerField()
+
+    class Meta:
+        indexes = (
+            models.Index(
+                fields=["hostname", "target_type", "namespace_id"],
+                name="vcs_gitlab_binding_namespace",
+            ),
+        )
 
     def __str__(self) -> str:
         return str(self.project_id)
-
-    @classmethod
-    def move_to_workspace(cls, project: Project) -> None:
-        """Transfer pins before disconnecting the old workspace can delete them."""
-        if project.workspace_id is None:
-            return
-        destination = GitLabInstallation.objects.filter(
-            workspace_id=project.workspace_id,
-            hostname=models.OuterRef("hostname"),
-            target_type=models.OuterRef("target_type"),
-            installation_id=models.OuterRef("installation_id"),
-        )
-        # Match the source namespace, retaining the pin on the original
-        # installation until the destination connects that namespace.
-        source = GitLabInstallation.objects.filter(
-            pk=models.OuterRef("installation_id")
-        ).annotate(destination_id=models.Subquery(destination.values("pk")))
-        cls.objects.filter(component__project=project, component__vcs=BACKEND).update(
-            installation_id=Coalesce(
-                models.Subquery(source.values("destination_id")), "installation_id"
-            )
-        )
 
 
 class GitLabInstallationCredential(models.Model):
@@ -442,7 +423,7 @@ class GitLabInstallationCredential(models.Model):
     )
     access_token = models.TextField()
     refresh_token = models.TextField(blank=True)
-    expires_at = models.DateTimeField()
+    expires_at = models.DateTimeField(null=True)
     refresh_at = models.DateTimeField(null=True)
     token_id = models.PositiveBigIntegerField(null=True)
     bot_user_id = models.PositiveBigIntegerField(null=True)
@@ -480,7 +461,6 @@ class GitLabInstallationCredential(models.Model):
                     "name": f"Weblate {installation.workspace_id}",
                     "access_level": 30,
                     "scopes": ["api", "write_repository"],
-                    "expires_at": group_expiry(),
                 },
             )
         except httpx2.HTTPStatusError as error:
@@ -520,7 +500,6 @@ class GitLabInstallationCredential(models.Model):
                 "POST",
                 f"/api/v4/groups/{installation.installation_id}/access_tokens/self/rotate",
                 self.access_token,
-                json={"expires_at": group_expiry()},
             ).json()
             self.set_group(data)
 
@@ -530,8 +509,14 @@ class GitLabInstallationCredential(models.Model):
         self.access_token = data["token"]
         self.bot_user_id = data["user_id"]
         self.refresh_token = ""
-        self.refresh_at = None
+        if data["expires_at"] is None:
+            self.expires_at = self.refresh_at = None
+            return
         self.expires_at = datetime.fromisoformat(data["expires_at"]).replace(tzinfo=UTC)
+        # GitLab can issue short-lived tokens on rotation. Avoid rotating a
+        # fresh token on every maintenance run.
+        lifetime = self.expires_at - timezone.now()
+        self.refresh_at = self.expires_at - min(lifetime / 2, timedelta(days=30))
 
     def set_oauth(self, data: dict) -> None:
         self.kind = "oauth"
@@ -620,7 +605,7 @@ class GitLabIntegrationRepository(GitLabRepository):
                 # and the repository cache must come from the current workspace.
                 binding = GitLabProjectBinding.objects.filter(
                     component_id=component.pk,
-                    installation__hostname=parsed.hostname,
+                    hostname=parsed.hostname,
                 )
                 installation = (
                     GitLabInstallation.objects.filter(

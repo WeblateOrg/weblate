@@ -558,8 +558,9 @@ Choose a group you own or your personal namespace.
 
 Weblate requests a Developer group access token for **the entire group and
 its subgroups**. Connect a dedicated subgroup to limit access. Each workspace
-has separate credentials. Weblate checks daily for group tokens expiring
-within 30 days and rotates them automatically.
+has separate credentials. GitLab determines when each new or rotated token
+expires. Weblate checks daily and rotates tokens 30 days before expiry or
+halfway through their lifetime, whichever comes later.
 
 On GitLab.com, group tokens require Premium or Ultimate. If GitLab refuses
 group token creation because it is unavailable, or you choose your personal
@@ -574,6 +575,8 @@ from :guilabel:`Repositories` beside the connected account in your workspace.
 Weblate refreshes the project list daily.
 Use :guilabel:`Refresh` to discover new or renamed projects sooner.
 Weblate follows namespace and repository renames by GitLab project ID.
+When you move a project, category, or component to another workspace, Weblate
+keeps the project ID. Connect the namespace in the new workspace to restore access.
 If another project takes over the same URL, Weblate blocks access for the
 existing component. Verify the replacement project before disconnecting and
 reconnecting the namespace to accept it.

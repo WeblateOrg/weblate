@@ -9,7 +9,7 @@ import hashlib
 import hmac
 import json
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from tempfile import TemporaryDirectory
 from threading import Barrier
 from unittest.mock import Mock, patch
@@ -295,6 +295,8 @@ class GitLabTest(ReusableViewTestCase):
             repo=PROJECT["http_url_to_repo"],
             category=self.component.category,
         )
+        # A pinned component remains affected even if its URL is no longer cached.
+        item.update_projects(iter([]))
         other = GitLabInstallation.objects.create(
             workspace=self.workspace,
             hostname=self.app.hostname,
@@ -534,6 +536,12 @@ class GitLabTest(ReusableViewTestCase):
     def test_group_token(self) -> None:
         self.connect_group(201)
         item = GitLabInstallation.objects.get(workspace=self.workspace)
+        request = next(
+            call.request
+            for call in http_mock.calls
+            if call.request.url.path == "/api/v4/groups/7/access_tokens"
+        )
+        self.assertNotIn("expires_at", json.loads(request.content))
         self.assertEqual(item.repositories, [PROJECT])
         self.assertEqual(item.gitlab_credential.kind, "group_token")
         self.assertEqual(item.gitlab_credential.refresh_token, "")
@@ -667,6 +675,7 @@ class GitLabTest(ReusableViewTestCase):
         )
         self.component.refresh_from_db()
 
+    @http_mock.activate
     def test_reused_path_requires_reconnection(self) -> None:
         item = self.installation()
         self.set_component_repository()
@@ -679,36 +688,63 @@ class GitLabTest(ReusableViewTestCase):
             )
             with self.assertRaises(ValidationError):
                 GitLabIntegrationRepository.validate_component(self.component)
-        item.delete()
+        http_mock.register("POST", f"{HOST}/oauth/revoke", json={})
+        item.disconnect("access")
         new = self.installation()
         new.repositories = [replacement]
         new.save()
         GitLabIntegrationRepository.validate_component(self.component)
 
     def test_workspace_move_preserves_project_id(self) -> None:
+        self.check_workspace_move(self.project)
+
+    def test_component_move_preserves_project_id(self) -> None:
+        self.check_workspace_move(self.component)
+
+    def test_category_move_preserves_project_id(self) -> None:
+        category = self.create_category(self.project)
+        self.component.category = category
+        self.component.save(update_fields=["category"])
+        self.check_workspace_move(category)
+
+    @http_mock.activate
+    def check_workspace_move(self, moved: Project | Component | Category) -> None:
         source = self.installation()
         self.set_component_repository()
         source.update_projects(iter([PROJECT]))
         destination = self.installation(Workspace.objects.create(name="Destination"))
         replacement = {**PROJECT, "id": 43}
         destination.update_projects(iter([replacement]))
-
-        self.project.workspace = destination.workspace
-        self.project.save(update_fields=["workspace"])
+        if isinstance(moved, Project):
+            moved.workspace = destination.workspace
+            moved.save(update_fields=["workspace"])
+        else:
+            moved.project = self.create_project(
+                name="Destination", slug="destination", workspace=destination.workspace
+            )
+            moved.save(update_fields=["project"])
         self.component.refresh_from_db()
+        self.assertEqual(self.component.project.workspace, destination.workspace)
         with self.assertRaises(ValidationError):
             GitLabIntegrationRepository.validate_component(self.component)
 
-        # Disconnecting the previous workspace before the next refresh must
-        # not release the destination's pin.
-        source.delete()
+        # The old workspace can disconnect before the destination refreshes.
+        http_mock.register("POST", f"{HOST}/oauth/revoke", json={})
+        source.disconnect("access")
+        with self.assertRaises(ValidationError):
+            GitLabIntegrationRepository.validate_component(self.component)
         destination.update_projects(iter([replacement]))
         self.assertTrue(
             self.component.alert_set.filter(name="GitLabAuthorization").exists()
         )
         with self.assertRaises(ValidationError):
             GitLabIntegrationRepository.validate_component(self.component)
+        destination.update_projects(iter([PROJECT]))
+        self.assertEqual(
+            GitLabIntegrationRepository.resolve(self.component), destination
+        )
 
+    @http_mock.activate
     def test_workspace_move_follows_project_rename(self) -> None:
         source = self.installation()
         self.set_component_repository()
@@ -719,6 +755,8 @@ class GitLabTest(ReusableViewTestCase):
         with self.assertRaises(ValidationError):
             GitLabIntegrationRepository.validate_component(self.component)
 
+        http_mock.register("POST", f"{HOST}/oauth/revoke", json={})
+        source.disconnect("access")
         destination = self.installation(self.project.workspace)
         # A cached replacement must not match even before the first refresh.
         destination.repositories = [{**PROJECT, "id": 43}]
@@ -867,26 +905,46 @@ class GitLabTest(ReusableViewTestCase):
         self.assertEqual(item.gitlab_credential.status, "needs_reauthorization")
 
     @http_mock.activate
-    def test_rotate(self) -> None:
+    @patch("weblate.vcs.gitlab.timezone")
+    def test_rotate(self, clock: Mock) -> None:
+        clock.now.return_value = datetime(2026, 1, 1, tzinfo=UTC)
         item = self.installation()
         credential = item.gitlab_credential
-        credential.kind = "group_token"
-        credential.expires_at = timezone.now() + timedelta(days=5)
+        credential.set_group(
+            {"id": 8, "token": "bot", "user_id": 12, "expires_at": "2026-04-01"}
+        )
         credential.save()
-        http_mock.register(
+        self.assertEqual(item.get_access_token(rotate=True), "bot")
+        clock.now.return_value = datetime(2026, 3, 5, tzinfo=UTC)
+        self.assertEqual(item.get_access_token(), "bot")
+        rotation = http_mock.register(
             "POST",
             f"{HOST}/api/v4/groups/7/access_tokens/self/rotate",
             json={
                 "id": 9,
                 "token": "rotated",
                 "user_id": 12,
-                "expires_at": "2035-01-01",
+                "expires_at": "2026-03-12",
             },
         )
         self.assertEqual(item.get_access_token(rotate=True), "rotated")
+        self.assertFalse(rotation.calls[0].request.content)
+        clock.now.return_value += timedelta(days=1)
         self.assertEqual(item.get_access_token(rotate=True), "rotated")
+        self.assertEqual(len(rotation.calls), 1)
         credential.refresh_from_db()
         self.assertEqual(credential.token_id, 9)
+        self.assertEqual(credential.expires_at, datetime(2026, 3, 12, tzinfo=UTC))
+
+    @http_mock.activate
+    def test_group_token_without_expiry(self) -> None:
+        item = self.installation()
+        credential = item.gitlab_credential
+        credential.set_group(
+            {"id": 9, "token": "bot", "user_id": 12, "expires_at": None}
+        )
+        credential.save()
+        self.assertEqual(item.get_access_token(rotate=True), "bot")
 
     @http_mock.activate
     def test_removal(self) -> None:

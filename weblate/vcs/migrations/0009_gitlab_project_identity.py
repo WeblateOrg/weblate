@@ -28,8 +28,19 @@ class Migration(migrations.Migration):
                         verbose_name="ID",
                     ),
                 ),
+                ("hostname", models.CharField(max_length=255)),
+                ("target_type", models.CharField(max_length=20)),
+                ("namespace_id", models.CharField(max_length=50)),
                 ("project_id", models.PositiveBigIntegerField()),
             ],
+            options={
+                "indexes": [
+                    models.Index(
+                        fields=["hostname", "target_type", "namespace_id"],
+                        name="vcs_gitlab_binding_namespace",
+                    )
+                ]
+            },
         ),
         migrations.AlterUniqueTogether(
             name="installation",
@@ -58,13 +69,6 @@ class Migration(migrations.Migration):
                 on_delete=django.db.models.deletion.CASCADE,
                 related_name="gitlab_binding",
                 to="trans.component",
-            ),
-        ),
-        migrations.AddField(
-            model_name="gitlabprojectbinding",
-            name="installation",
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.CASCADE, to="vcs.installation"
             ),
         ),
     ]

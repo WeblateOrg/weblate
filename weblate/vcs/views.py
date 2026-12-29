@@ -752,14 +752,18 @@ def _prepare_gitlab_removal(
     installations: Iterable[GitLabInstallation], workspace: Workspace, user: User
 ) -> None:
     """Load affected components for all visible confirmation dialogs together."""
-    by_id = {}
+    by_namespace = {}
     by_url = defaultdict(list)
     for installation in installations:
         installation.affected_components = []
-        by_id[installation.pk] = installation
+        by_namespace[
+            installation.hostname,
+            installation.target_type,
+            installation.installation_id,
+        ] = installation
         for repo in installation.repositories:
             by_url[repo["http_url_to_repo"]].append(installation)
-    if not by_id:
+    if not by_namespace:
         return
     for component in (
         Component.objects.filter_access(user)
@@ -774,8 +778,11 @@ def _prepare_gitlab_removal(
     ):
         binding = getattr(component, "gitlab_binding", None)
         if binding:
-            if binding.installation_id in by_id:
-                by_id[binding.installation_id].affected_components.append(component)
+            account = by_namespace.get(
+                (binding.hostname, binding.target_type, binding.namespace_id)
+            )
+            if account is not None:
+                account.affected_components.append(component)
         else:
             for installation in by_url.get(component.repo, ()):
                 installation.affected_components.append(component)
