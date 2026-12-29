@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, Required, TypedDict, cast
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.template import TemplateSyntaxError
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -31,7 +31,7 @@ from weblate.trans.inherited_settings import apply_create_inheritance_defaults
 from weblate.trans.models import Category, Component, Project
 from weblate.trans.tasks import create_component
 from weblate.trans.util import path_separator
-from weblate.utils.change_origin import acting_user_context
+from weblate.utils.change_origin import acting_user_context, capture_change_origin
 from weblate.utils.errors import report_error
 from weblate.utils.files import (
     is_managed_vcs_metadata_path,
@@ -78,6 +78,8 @@ PRESET_FILE_SUFFIX = re.compile(r"[a-zA-Z0-9._*-]*")
 PRESET_PATH_SEGMENT = r"[^/*?\[\]]+"
 
 type DiscoveryResultKey = tuple[str, str, str, str, str, str]
+# Existing category pk, project root, or a preview-only virtual category path.
+type CategoryLevelKey = int | tuple[int | None, tuple[str, ...]] | None
 
 
 def normalize_category_path(raw: str | None) -> tuple[str, ...]:
@@ -1194,6 +1196,7 @@ class ComponentDiscovery:
         self._category_validation_cache: dict[
             tuple[int | None, tuple[str, ...]], str | None
         ] = {}
+        self._category_writes_deferred = False
 
     @classmethod
     def for_repository_import(
@@ -1931,10 +1934,12 @@ class ComponentDiscovery:
     @staticmethod
     def _level_identifiers(
         project: Project,
-        category_id: int | None,
+        category_id: CategoryLevelKey,
     ) -> tuple[set[str], set[str]]:
         slugs: set[str] = set()
         names: set[str] = set()
+        if isinstance(category_id, tuple):
+            return slugs, names
         if category_id is None:
             component_qs = project.component_set.filter(category=None)
             category_qs = Category.objects.filter(project=project, category=None)
@@ -2009,35 +2014,52 @@ class ComponentDiscovery:
             )
         return None
 
-    def _get_or_create_category_chain(
+    def _walk_category_chain(
         self,
         main: Component,
         segments: tuple[str, ...],
-        identifier_cache: dict[int | None, tuple[set[str], set[str]]],
+        identifier_cache: dict[CategoryLevelKey, tuple[set[str], set[str]]],
         created_paths: list[str],
-    ) -> Category | None:
+        *,
+        preview: bool,
+    ) -> tuple[Category | None, CategoryLevelKey]:
         cache_key = (main.category_id, segments)
-        cached = self._category_chain_cache.get(cache_key)
-        if cached is not None:
-            return cached
+        if not preview:
+            cached = self._category_chain_cache.get(cache_key)
+            if cached is not None:
+                return cached, cached.pk
 
         parent = main.category
+        parent_key: CategoryLevelKey = main.category_id
+        anchor_id = main.category_id
+        virtual_segments: tuple[str, ...] = ()
         project = main.project
         for segment in segments:
             slug = slugify(segment)
-            parent_id = parent.pk if parent else None
-            existing = Category.objects.filter(
-                project=project, category=parent, slug=slug
-            ).first()
+            existing = None
+            if not virtual_segments:
+                existing = Category.objects.filter(
+                    project=project, category=parent, slug=slug
+                ).first()
             if existing is not None:
                 parent = existing
+                parent_key = existing.pk
+                anchor_id = existing.pk
                 continue
 
-            if parent_id not in identifier_cache:
-                identifier_cache[parent_id] = self._level_identifiers(
-                    project, parent_id
+            child_segments = (*virtual_segments, slug)
+            child_key: CategoryLevelKey = (anchor_id, child_segments)
+            if preview and child_key in identifier_cache:
+                parent = None
+                parent_key = child_key
+                virtual_segments = child_segments
+                continue
+
+            if parent_key not in identifier_cache:
+                identifier_cache[parent_key] = self._level_identifiers(
+                    project, parent_key
                 )
-            level_slugs, level_names = identifier_cache[parent_id]
+            level_slugs, level_names = identifier_cache[parent_key]
             if slug.lower() in level_slugs or segment.lower() in level_names:
                 raise ValidationError(
                     gettext(
@@ -2045,41 +2067,39 @@ class ComponentDiscovery:
                     )
                     % {"segment": segment}
                 )
+            level_slugs.add(slug.lower())
+            level_names.add(segment.lower())
+
+            if preview:
+                parent = None
+                parent_key = child_key
+                virtual_segments = child_segments
+                identifier_cache[parent_key] = (set(), set())
+                continue
 
             category = Category(
-                name=segment,
-                slug=slug,
-                project=project,
-                category=parent,
+                name=segment, slug=slug, project=project, category=parent
             )
-            category.full_clean()
-            category.save(created_paths=created_paths)
-
+            try:
+                with transaction.atomic():
+                    category.full_clean()
+                    category.save(created_paths=created_paths)
+            except (IntegrityError, ValidationError):
+                existing = Category.objects.filter(
+                    project=project, category=parent, slug=slug
+                ).first()
+                if existing is None:
+                    raise
+                category = existing
             level_slugs.add(category.slug.lower())
             level_names.add(category.name.lower())
-            identifier_cache[category.pk] = (set(), set())
             parent = category
+            parent_key = category.pk
+            identifier_cache[parent_key] = (set(), set())
 
-        if parent is None:
-            return None
-        self._category_chain_cache[cache_key] = parent
-        return parent
-
-    def _get_existing_category_chain(
-        self,
-        main: Component,
-        segments: tuple[str, ...],
-    ) -> Category | None:
-        parent = main.category
-        project = main.project
-        for segment in segments:
-            existing = Category.objects.filter(
-                project=project, category=parent, slug=slugify(segment)
-            ).first()
-            if existing is None:
-                break
-            parent = existing
-        return parent
+        if not preview and parent is not None:
+            self._category_chain_cache[cache_key] = parent
+        return parent, parent_key
 
     def get_category_skip_reason(
         self, main: Component, match: DiscoveryMatch
@@ -2156,11 +2176,34 @@ class ComponentDiscovery:
             if self.limit_exceeded or self.template_error or self.scan_error:
                 return created, matched, deleted, skipped
 
+            if (
+                not preview
+                and "category" in self.path_match.groupindex
+                and main.repository.lock.is_locked
+                and not self._category_writes_deferred
+            ):
+
+                def run_after_unlock() -> None:
+                    with (
+                        Category.category_tree_lock(main.project_id),
+                        main.repository.lock,
+                    ):
+                        self._category_writes_deferred = True
+                        try:
+                            self.perform(remove=remove, background=background)
+                        finally:
+                            self._category_writes_deferred = False
+
+                main.repository.lock.call_on_release(
+                    capture_change_origin(run_after_unlock)
+                )
+                return created, matched, deleted, skipped
+
             existing_children: dict[str, Component] = {
                 component.filemask: component
                 for component in main.linked_children.all()
             }
-            identifier_cache: dict[int | None, tuple[set[str], set[str]]] = {}
+            identifier_cache: dict[CategoryLevelKey, tuple[set[str], set[str]]] = {}
             # category_id to tuple of (slugs, names)
             self._category_chain_cache = {}
             self._category_validation_cache = {}
@@ -2240,26 +2283,24 @@ class ComponentDiscovery:
         match: DiscoveryMatch,
         *,
         preview: bool,
-        identifier_cache: dict[int | None, tuple[set[str], set[str]]],
+        identifier_cache: dict[CategoryLevelKey, tuple[set[str], set[str]]],
         created_paths: list[str],
     ) -> tuple[dict[str, object], tuple[set[str], set[str]]]:
-        target_category_id = main.category_id
+        target_category_key: CategoryLevelKey = main.category_id
         create_kwargs: dict[str, object] = {}
         if match["category_path"]:
-            if preview:
-                category = self._get_existing_category_chain(
-                    main, match["category_path"]
-                )
-            else:
-                category = self._get_or_create_category_chain(
-                    main, match["category_path"], identifier_cache, created_paths
-                )
+            category, target_category_key = self._walk_category_chain(
+                main,
+                match["category_path"],
+                identifier_cache,
+                created_paths,
+                preview=preview,
+            )
             if category is not None:
-                target_category_id = category.pk
                 create_kwargs["category_id"] = category.pk
 
-        if target_category_id not in identifier_cache:
-            identifier_cache[target_category_id] = self._level_identifiers(
-                main.project, target_category_id
+        if target_category_key not in identifier_cache:
+            identifier_cache[target_category_key] = self._level_identifiers(
+                main.project, target_category_key
             )
-        return create_kwargs, identifier_cache[target_category_id]
+        return create_kwargs, identifier_cache[target_category_key]

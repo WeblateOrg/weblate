@@ -43,6 +43,7 @@ from weblate.utils.change_origin import acting_user_context, change_origin_conte
 from weblate.utils.files import remove_tree
 
 if TYPE_CHECKING:
+    from django.db.models import QuerySet
     from translation_finder.discovery.result import ResultDict
 
 
@@ -1573,8 +1574,15 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
         ]
 
         with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            preview_created, _matched, _deleted, preview_skipped = discovery.perform(
+                preview=True
+            )
             created, _matched, _deleted, skipped = discovery.perform(background=True)
 
+        self.assertEqual(
+            [match["slug"] for match, _component in preview_created], ["install"]
+        )
+        self.assertEqual(preview_skipped[0][0]["slug"], "intro")
         self.assertEqual(len(created), 1)
         self.assertIsNone(created[0][1])
         self.assertEqual(delay_on_commit.call_count, 1)
@@ -1694,6 +1702,65 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
         self.assertEqual(len(skipped), 1)
         self.assertIn("instruction URL", skipped[0][1])
         self.assertEqual(Category.objects.count(), category_count)
+
+    def test_reuses_category_created_by_concurrent_discovery(self) -> None:
+        Category.objects.create(
+            name="players",
+            slug="players",
+            project=self.component.project,
+        )
+        discovery = self._discovery()
+        original_filter = Category.objects.filter
+        missed_lookup = False
+
+        def filter_missing_once(*args: object, **kwargs: object) -> QuerySet[Category]:
+            nonlocal missed_lookup
+            queryset = original_filter(*args, **kwargs)
+            if (
+                not missed_lookup
+                and kwargs.get("slug") == "players"
+                and kwargs.get("project") == self.component.project
+            ):
+                missed_lookup = True
+                return queryset.none()
+            return queryset
+
+        with (
+            patch.object(Category.objects, "filter", side_effect=filter_missing_once),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+        ):
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(created), 1)
+        self.assertEqual(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).count(),
+            1,
+        )
+        component = created[0][1]
+        self.assertIsNotNone(component)
+        assert component is not None
+        self.assertEqual(component.category.slug, "to")  # type: ignore[union-attr]
+
+    def test_category_creation_waits_for_repository_unlock(self) -> None:
+        discovery = self._discovery()
+        with (
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.component.repository.lock,
+        ):
+            discovery.perform()
+            self.assertFalse(
+                Category.objects.filter(
+                    project=self.component.project, slug="players"
+                ).exists()
+            )
+        self.assertTrue(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).exists()
+        )
 
 
 class DetectedDiscoveryPresetTest(SimpleTestCase):
