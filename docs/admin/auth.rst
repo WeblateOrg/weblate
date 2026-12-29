@@ -210,6 +210,55 @@ to properly credit contributions users make.
 
     :doc:`Python Social Auth backend <psa:backends/index>`
 
+.. _idp-launch:
+
+Sign in from an identity provider
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 2027.1
+
+Users can start signing in to Weblate from an application tile in their
+identity provider (IdP) portal. First configure an OpenID Connect backend
+that supplies an HTTPS issuer, such as :doc:`psa:backends/oidc`.
+IdP-initiated sign-in is disabled by default.
+
+For a native installation, enable :setting:`SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES`
+in :file:`settings.py`::
+
+    SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES = ["idp_launch"]
+
+For Docker, set :envvar:`WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES` in the
+Weblate service configuration:
+
+.. code-block:: yaml
+
+    environment:
+      WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES: idp_launch
+
+Set the login initiation URL in your provider to
+``https://weblate.example.com/accounts/idp-launch/oidc/``.
+Keep the existing callback URL, for example
+``https://weblate.example.com/accounts/complete/oidc/``.
+In both URLs, replace ``oidc`` with your backend name and include any Weblate
+URL prefix before ``/accounts/``.
+
+The provider must send its exact issuer URL in the ``iss`` query parameter.
+It can also send a destination in ``target_link_uri``. For example, a portal
+link can open the projects page after sign-in:
+
+.. code-block:: text
+
+    https://weblate.example.com/accounts/idp-launch/oidc/?iss=https%3A%2F%2Fid.example.com&target_link_uri=%2Fprojects%2F
+
+Weblate discards unsafe destinations. Users who are already signed in go
+directly to the destination or the default page. Other users continue
+through the usual sign-in flow. If the browser cannot submit the form
+automatically, select :guilabel:`Continue`.
+
+.. seealso::
+
+   `Python Social Auth IdP launch <https://python-social-auth.readthedocs.io/en/latest/configuration/django.html#idp-launch-idp-launch>`_
+
 .. _authentication-storage-cleanup:
 
 Authentication storage cleanup

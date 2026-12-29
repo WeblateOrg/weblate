@@ -19,6 +19,7 @@ from social_core.backends.utils import get_backend
 from social_core.exceptions import AuthConfigurationError
 from social_django.utils import load_strategy
 
+from weblate.accounts.idp_launch import IDP_LAUNCH_SESSION, idp_launch_digest
 from weblate.accounts.utils import (
     get_key_name,
     get_totp_device_label,
@@ -35,6 +36,17 @@ if TYPE_CHECKING:
     from weblate.auth.models import AuthenticatedHttpRequest
 
 register = template.Library()
+
+
+@register.simple_tag
+def remember_idp_launch(
+    request: AuthenticatedHttpRequest,
+    action: str,
+    csrf_token: str,
+    params: dict[str, str],
+) -> str:
+    request.session[IDP_LAUNCH_SESSION] = idp_launch_digest(action, csrf_token, params)
+    return ""
 
 
 @register.simple_tag

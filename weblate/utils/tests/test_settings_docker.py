@@ -319,3 +319,27 @@ class DockerMediaStorageTest(SimpleTestCase):
                 "OPTIONS": {"bucket_name": "weblate-fonts"},
             },
         )
+
+
+class DockerLaunchBridgeTest(SimpleTestCase):
+    def test_default_and_override(self) -> None:
+        environment = {
+            "WEBLATE_SITE_DOMAIN": "example.com",
+            "WEBLATE_DATABASES": "0",
+            "WEBLATE_SECRET_KEY": "environment-secret",
+        }
+        for overrides, expected in (
+            ({}, []),
+            (
+                {"WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES": "idp_launch"},
+                ["idp_launch"],
+            ),
+        ):
+            with (
+                self.subTest(overrides=overrides),
+                patch.dict(os.environ, environment | overrides, clear=True),
+            ):
+                configuration = run_module("weblate.settings_docker")
+                self.assertEqual(
+                    configuration["SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES"], expected
+                )
