@@ -12,13 +12,17 @@ from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, call, patch
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 from lxml import html
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 
+from weblate.addons.discovery import DiscoveryAddon
+from weblate.addons.events import AddonEvent
 from weblate.addons.forms import DiscoveryForm
+from weblate.addons.models import AddonActivityLog, execute_addon_event
 from weblate.auth.models import User
 from weblate.trans.actions import ActionEvents
 from weblate.trans.discovery import (
@@ -1676,32 +1680,43 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
         Component.objects.filter(pk=self.component.pk).update(inherit_new_lang=True)
         self.component.refresh_from_db()
 
-        parent = None
-        for name in ("players", "path", "to"):
+        parent = Category.objects.create(
+            name="players",
+            slug="players",
+            project=project,
+            new_lang="url",
+            inherit_new_lang=False,
+        )
+
+        def assert_preview_and_create_skip() -> None:
+            discovery = self._discovery()
+            category_count = Category.objects.count()
+            with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+                preview_created, _matched, _deleted, preview_skipped = (
+                    discovery.perform(preview=True)
+                )
+                created, _matched, _deleted, skipped = discovery.perform()
+            self.assertEqual(preview_created, [])
+            self.assertEqual(len(preview_skipped), 1)
+            self.assertIn("instruction URL", preview_skipped[0][1])
+            self.assertEqual(created, [])
+            self.assertEqual(len(skipped), 1)
+            self.assertIn("instruction URL", skipped[0][1])
+            self.assertEqual(Category.objects.count(), category_count)
+
+        # Partial path: only the ancestor exists.
+        assert_preview_and_create_skip()
+
+        for name in ("path", "to"):
             parent = Category.objects.create(
                 name=name,
                 slug=name,
                 project=project,
                 category=parent,
-                new_lang="url" if name == "players" else "add",
-                inherit_new_lang=name != "players",
+                inherit_new_lang=True,
             )
-
-        discovery = self._discovery()
-        category_count = Category.objects.count()
-        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
-            preview_created, _matched, _deleted, preview_skipped = discovery.perform(
-                preview=True
-            )
-            created, _matched, _deleted, skipped = discovery.perform()
-
-        self.assertEqual(preview_created, [])
-        self.assertEqual(len(preview_skipped), 1)
-        self.assertIn("instruction URL", preview_skipped[0][1])
-        self.assertEqual(created, [])
-        self.assertEqual(len(skipped), 1)
-        self.assertIn("instruction URL", skipped[0][1])
-        self.assertEqual(Category.objects.count(), category_count)
+        # Full path: the target category already exists.
+        assert_preview_and_create_skip()
 
     def test_reuses_category_created_by_concurrent_discovery(self) -> None:
         Category.objects.create(
@@ -1711,26 +1726,42 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
         )
         discovery = self._discovery()
         original_filter = Category.objects.filter
-        missed_lookup = False
+        original_identifiers = ComponentDiscovery._level_identifiers  # ruff: ignore[private-member-access]
+        players_lookups = 0
+        stale_identifiers = True
 
-        def filter_missing_once(*args: object, **kwargs: object) -> QuerySet[Category]:
-            nonlocal missed_lookup
+        def hide_walker_lookup(*args: object, **kwargs: object) -> QuerySet[Category]:
+            nonlocal players_lookups
             queryset = original_filter(*args, **kwargs)
-            if (
-                not missed_lookup
-                and kwargs.get("slug") == "players"
-                and kwargs.get("project") == self.component.project
+            if kwargs.get("slug") == "players" and kwargs.get("project") == (
+                self.component.project
             ):
-                missed_lookup = True
-                return queryset.none()
+                players_lookups += 1
+                if players_lookups == 2:
+                    return queryset.none()
             return queryset
 
+        def stale_identifiers_once(
+            project: object, category_id: object
+        ) -> tuple[set[str], set[str]]:
+            nonlocal stale_identifiers
+            if stale_identifiers:
+                stale_identifiers = False
+                return set(), set()
+            return original_identifiers(project, category_id)
+
         with (
-            patch.object(Category.objects, "filter", side_effect=filter_missing_once),
+            patch.object(Category.objects, "filter", side_effect=hide_walker_lookup),
+            patch.object(
+                ComponentDiscovery,
+                "_level_identifiers",
+                side_effect=stale_identifiers_once,
+            ),
             override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
         ):
             created, _matched, _deleted, skipped = discovery.perform()
 
+        self.assertGreaterEqual(players_lookups, 2)
         self.assertEqual(skipped, [])
         self.assertEqual(len(created), 1)
         self.assertEqual(
@@ -1748,6 +1779,7 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
         discovery = self._discovery()
         with (
             override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
             self.component.repository.lock,
         ):
             discovery.perform()
@@ -1761,6 +1793,99 @@ class ComponentDiscoveryCategoryTest(RepoTestCase):
                 project=self.component.project, slug="players"
             ).exists()
         )
+
+    def test_deferred_discovery_error_does_not_escape_repository_lock(self) -> None:
+        discovery = self._discovery()
+        real_perform = ComponentDiscovery.perform
+
+        def perform_raises_when_deferred(
+            discovery_self: ComponentDiscovery, *args: object, **kwargs: object
+        ) -> tuple[list, list, list, list]:
+            if discovery_self._category_writes_deferred:  # ruff: ignore[private-member-access]
+                msg = "deferred failed"
+                raise RuntimeError(msg)
+            return real_perform(discovery_self, *args, **kwargs)
+
+        with (
+            patch.object(ComponentDiscovery, "perform", autospec=True) as perform_mock,
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            self.component.repository.lock,
+        ):
+            perform_mock.side_effect = perform_raises_when_deferred
+            discovery.perform()
+
+    @patch("weblate.trans.discovery.create_component.delay_on_commit")
+    def test_deferred_discovery_rescans_new_match_after_unlock(
+        self, delay_on_commit: MagicMock
+    ) -> None:
+        discovery = self._discovery()
+        root = pathlib.Path(self.component.full_path)
+        with (
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            self.component.repository.lock,
+        ):
+            discovery.perform(background=True)
+            second_source = root / "players/path/to/second.md"
+            second_source.parent.mkdir(parents=True, exist_ok=True)
+            second_source.write_text("# second source\n", encoding="utf-8")
+            second_translation = root / "translated/de/players/path/to/second.md"
+            second_translation.parent.mkdir(parents=True, exist_ok=True)
+            second_translation.write_text("# de second\n", encoding="utf-8")
+
+        self.assertEqual(delay_on_commit.call_count, 2)
+        queued_slugs = {call.kwargs["slug"] for call in delay_on_commit.call_args_list}
+        self.assertEqual(queued_slugs, {"file", "second"})
+
+    def test_deferred_category_writes_wait_for_transaction_commit(self) -> None:
+        discovery = self._discovery()
+        original_tree_lock = Category.category_tree_lock
+        tree_lock_calls = 0
+
+        def track_tree_lock(project_id: int, *, using: str = "default") -> object:
+            nonlocal tree_lock_calls
+            tree_lock_calls += 1
+            return original_tree_lock(project_id, using=using)
+
+        with (
+            patch.object(Category, "category_tree_lock", side_effect=track_tree_lock),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            transaction.atomic(),
+        ):
+            with self.component.repository.lock:
+                discovery.perform()
+            self.assertEqual(tree_lock_calls, 0)
+        self.assertGreaterEqual(tree_lock_calls, 1)
+
+    def test_deferred_discovery_leaves_addon_activity_pending(self) -> None:
+        addon = DiscoveryAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={**self._discovery().configuration, "remove": False},
+            run=False,
+        )
+        with (
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            self.component.repository.lock,
+        ):
+            execute_addon_event(
+                addon.instance,
+                self.component,
+                self.component,
+                AddonEvent.EVENT_POST_UPDATE,
+                "post_update",
+                (self.component, "", False, [], True),
+            )
+            activity = AddonActivityLog.objects.filter(addon=addon.instance).latest(
+                "pk"
+            )
+            self.assertEqual(activity.status, AddonActivityLog.Status.PENDING)
+
+        activity.refresh_from_db()
+        self.assertEqual(activity.status, AddonActivityLog.Status.SUCCESS)
 
 
 class DetectedDiscoveryPresetTest(SimpleTestCase):

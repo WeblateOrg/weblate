@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, Required, TypedDict, cast
 
 from django.core.exceptions import ValidationError
+from django.db import Error as DjangoDatabaseError
 from django.db import IntegrityError, transaction
 from django.template import TemplateSyntaxError
 from django.utils.functional import cached_property
@@ -1197,6 +1198,7 @@ class ComponentDiscovery:
             tuple[int | None, tuple[str, ...]], str | None
         ] = {}
         self._category_writes_deferred = False
+        self.category_writes_scheduled = False
 
     @classmethod
     def for_repository_import(
@@ -2050,7 +2052,6 @@ class ComponentDiscovery:
             child_segments = (*virtual_segments, slug)
             child_key: CategoryLevelKey = (anchor_id, child_segments)
             if preview and child_key in identifier_cache:
-                parent = None
                 parent_key = child_key
                 virtual_segments = child_segments
                 continue
@@ -2071,7 +2072,6 @@ class ComponentDiscovery:
             level_names.add(segment.lower())
 
             if preview:
-                parent = None
                 parent_key = child_key
                 virtual_segments = child_segments
                 identifier_cache[parent_key] = (set(), set())
@@ -2160,7 +2160,68 @@ class ComponentDiscovery:
 
         return None
 
-    def perform(self, preview=False, remove=False, background=False):
+    def _perform_deferred_category_writes(
+        self, component: Component, *, remove: bool, background: bool
+    ) -> ComponentDiscovery:
+        with (
+            Category.category_tree_lock(component.project_id),
+            component.repository.lock,
+        ):
+            discovery = type(self)(component, user=self.user, **self.configuration)
+            # ruff: ignore[private-member-access]
+            discovery._category_writes_deferred = True
+            try:
+                discovery.perform(remove=remove, background=background)
+            finally:
+                # ruff: ignore[private-member-access]
+                discovery._category_writes_deferred = False
+            return discovery
+
+    def _run_deferred_category_writes(
+        self,
+        component_id: int,
+        *,
+        remove: bool,
+        background: bool,
+        activity_log_id: int | None,
+    ) -> None:
+        # ruff: ignore[import-outside-top-level]
+        from weblate.addons.discovery import finalize_deferred_discovery_log
+
+        def execute() -> None:
+            discovery: ComponentDiscovery | None = None
+            error: Exception | None = None
+            try:
+                component = Component.objects.filter(pk=component_id).first()
+                if component is not None:
+                    discovery = self._perform_deferred_category_writes(
+                        component, remove=remove, background=background
+                    )
+            except Exception as caught:
+                if isinstance(caught, DjangoDatabaseError):
+                    raise
+                error = caught
+                component = Component.objects.filter(pk=component_id).first()
+                if component is not None:
+                    report_error(
+                        "Deferred component discovery failed",
+                        project=component.project,
+                        exception=error,
+                    )
+            finalize_deferred_discovery_log(activity_log_id, discovery, error)
+
+        if transaction.get_connection().in_atomic_block:
+            transaction.on_commit(execute)
+        else:
+            execute()
+
+    def perform(
+        self,
+        preview=False,
+        remove=False,
+        background=False,
+        activity_log_id: int | None = None,
+    ):
         with acting_user_context(self.user):
             main = self._require_component()
             if not preview and self.user is None:
@@ -2182,18 +2243,17 @@ class ComponentDiscovery:
                 and main.repository.lock.is_locked
                 and not self._category_writes_deferred
             ):
+                component_id = main.pk
 
                 def run_after_unlock() -> None:
-                    with (
-                        Category.category_tree_lock(main.project_id),
-                        main.repository.lock,
-                    ):
-                        self._category_writes_deferred = True
-                        try:
-                            self.perform(remove=remove, background=background)
-                        finally:
-                            self._category_writes_deferred = False
+                    self._run_deferred_category_writes(
+                        component_id,
+                        remove=remove,
+                        background=background,
+                        activity_log_id=activity_log_id,
+                    )
 
+                self.category_writes_scheduled = True
                 main.repository.lock.call_on_release(
                     capture_change_origin(run_after_unlock)
                 )
