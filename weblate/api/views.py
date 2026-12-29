@@ -2747,9 +2747,9 @@ class ProjectViewSet(
 ):
     """Translation projects API."""
 
-    def get_ordering(self) -> str | None:
+    def get_ordering(self) -> tuple[str, str] | None:
         if self.action == "changes":
-            return "-timestamp"
+            return ("-timestamp", "-id")
         return None
 
     sensitive_fields = frozenset({"access_control", "public_sharing", "enforced_2fa"})
@@ -3807,9 +3807,9 @@ class ComponentViewSet(
 ):
     """Translation components API."""
 
-    def get_ordering(self) -> str | None:
+    def get_ordering(self) -> tuple[str, str] | None:
         if self.action == "changes":
-            return "-timestamp"
+            return ("-timestamp", "-id")
         return None
 
     raw_urls: tuple[str, ...] = ("component-file",)
@@ -4565,9 +4565,9 @@ class MemoryViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
 class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsMixin):
     """Translation components API."""
 
-    def get_ordering(self) -> str | None:
+    def get_ordering(self) -> tuple[str, str] | None:
         if self.action == "changes":
-            return "-timestamp"
+            return ("-timestamp", "-id")
         return None
 
     request: AuthenticatedRequest  # type: ignore[assignment]
@@ -5282,9 +5282,9 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
     request: AuthenticatedRequest  # type: ignore[assignment]
     pagination_class = LargePagination
 
-    def get_ordering(self) -> str | None:
+    def get_ordering(self) -> tuple[str, str] | None:
         if self.action == "suggestions":
-            return "-timestamp"
+            return ("-timestamp", "-id")
         return None
 
     queryset = Unit.objects.none()
@@ -5733,8 +5733,8 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
 class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
     """Suggestions API."""
 
-    def get_ordering(self) -> str:
-        return "-timestamp"
+    def get_ordering(self) -> tuple[str, str]:
+        return ("-timestamp", "-id")
 
     queryset = Suggestion.objects.none()
     serializer_class = SuggestionSerializer
@@ -5744,7 +5744,7 @@ class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
         return (
             Suggestion.objects.filter_access(self.request.user)
             .select_related("unit", "user", "unit__translation__component__project")
-            .order_by("-timestamp")
+            .order_by("-timestamp", "-id")
             .load_votes()
         )
 
@@ -6089,8 +6089,8 @@ class ChangesFilterBackend(filters.DjangoFilterBackend):
 class ChangeViewSet(viewsets.ReadOnlyModelViewSet):
     """Changes API."""
 
-    def get_ordering(self) -> str:
-        return "-timestamp"
+    def get_ordering(self) -> tuple[str, str]:
+        return ("-timestamp", "-id")
 
     request: AuthenticatedRequest  # type: ignore[assignment]
     queryset = Change.objects.none()
