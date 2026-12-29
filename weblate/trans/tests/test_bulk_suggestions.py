@@ -12,12 +12,13 @@ from django.core.cache import cache
 from django.test import override_settings
 from django.urls import reverse
 
-from weblate.auth.models import User
+from weblate.auth.models import Group, Role, User
 from weblate.trans.models import Suggestion
 from weblate.trans.tasks import (
     bulk_accept_user_suggestions as bulk_accept_user_suggestions_task,
 )
 from weblate.trans.tests.test_views import ViewTestCase
+from weblate.trans.tests.utils import clear_users_cache
 from weblate.utils.celery import delete_task_metadata, store_task_metadata
 from weblate.utils.state import STATE_APPROVED
 
@@ -76,7 +77,7 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
         self.assertIn("permission", data["error"].lower())
 
     def test_bulk_accept_invalid_username(self) -> None:
-        """Test that invalid username returns 400."""
+        """A missing username with no suggestions looks like an empty result."""
         response = self.client.post(
             reverse(
                 "bulk-accept-user-suggestions",
@@ -84,10 +85,12 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
             ),
             {"username": "nonexistent_user_12345"},
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertIn("error", data)
-        self.assertIn("not found", data["error"].lower())
+        self.assertTrue(data["success"])
+        self.assertEqual(data["total"], 0)
+        self.assertEqual(data["username"], "nonexistent_user_12345")
+        self.assertNotIn("error", data)
 
     def test_bulk_accept_preview_count(self) -> None:
         """Test that preview returns matching suggestion count."""
@@ -685,3 +688,102 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
             call.kwargs["meta"]["progress"] for call in task.update_state.call_args_list
         ]
         self.assertEqual(progress_values, [0, 50, 100])
+
+    def hide_directory_and_profiles(self) -> None:
+        for name in ("Guests", "Users"):
+            group = Group.objects.get(name=name)
+            group.roles.remove(Role.objects.get(name="View user profiles"))
+            group.roles.remove(Role.objects.get(name="Discover users"))
+        clear_users_cache()
+
+    def login_suggestion_acceptor(self) -> User:
+        self.hide_directory_and_profiles()
+        viewer = User.objects.create_user(
+            "accept-viewer", "accept-viewer@example.org", "testpassword"
+        )
+        viewer.groups.add(Group.objects.get(name="Users"))
+        clear_users_cache()
+        viewer = User.objects.get(pk=viewer.pk)
+        self.client.login(username="accept-viewer", password="testpassword")
+        self.assertFalse(viewer.has_perm("user.browse"))
+        self.assertFalse(viewer.has_perm("user.search"))
+        self.assertFalse(viewer.has_perm("user.profile"))
+        self.assertFalse(viewer.has_perm("user.view"))
+        self.assertFalse(viewer.has_perm("user.edit"))
+        self.assertTrue(viewer.has_perm("suggestion.accept", self.translation))
+        self.assertTrue(viewer.has_perm("contribution.view_author", self.translation))
+        return viewer
+
+    def bulk_accept_url(self) -> str:
+        return reverse(
+            "bulk-accept-user-suggestions",
+            kwargs={"path": self.translation.get_url_path()},
+        )
+
+    def assert_same_zero_count_response(
+        self, existing: str, missing: str, extra: dict[str, str] | None = None
+    ) -> None:
+        payload = extra or {}
+        existing_response = self.client.post(
+            self.bulk_accept_url(), {"username": existing, **payload}
+        )
+        missing_response = self.client.post(
+            self.bulk_accept_url(), {"username": missing, **payload}
+        )
+        self.assertEqual(existing_response.status_code, missing_response.status_code)
+        existing_data = existing_response.json()
+        missing_data = missing_response.json()
+        self.assertEqual(existing_data["username"], existing)
+        self.assertEqual(missing_data["username"], missing)
+        existing_data.pop("username")
+        missing_data.pop("username")
+        self.assertEqual(existing_data, missing_data)
+        self.assertEqual(existing_response.status_code, 200)
+        self.assertEqual(existing_data["total"], 0)
+        self.assertNotIn("error", existing_data)
+
+    def test_bulk_accept_hides_unrelated_usernames(self) -> None:
+        self.login_suggestion_acceptor()
+        unrelated = User.objects.create_user("probe_unrelated", password="test")
+        url = self.bulk_accept_url()
+
+        self.assert_same_zero_count_response(
+            unrelated.username, "probe_absent", {"preview": "1"}
+        )
+        self.assert_same_zero_count_response(unrelated.username, "probe_absent")
+
+        with patch(
+            "weblate.trans.views.bulk_suggestions.bulk_accept_user_suggestions_task.delay"
+        ) as mocked_delay:
+            self.assert_same_zero_count_response(
+                unrelated.username, "probe_absent", {"confirmed": "1"}
+            )
+            mocked_delay.assert_not_called()
+
+        suggester = User.objects.create_user("visible-suggester", password="test")
+        Suggestion.objects.create(
+            unit=self.unit, target="Visible suggestion!\n", user=suggester
+        )
+        preview = self.client.post(
+            url, {"username": suggester.username, "preview": "1"}
+        )
+        self.assertEqual(preview.status_code, 200)
+        preview_data = preview.json()
+        self.assertEqual(preview_data["total"], 1)
+        self.assertEqual(preview_data["username"], suggester.username)
+
+        accept = self.client.post(
+            url, {"username": suggester.username, "confirmed": "1"}
+        )
+        self.assertEqual(accept.status_code, 200)
+        self.assertEqual(accept.json()["accepted"], 1)
+
+        other_language = User.objects.create_user("other-language", password="test")
+        de_translation = self.component.translation_set.get(language_code="de")
+        de_unit = de_translation.unit_set.get(source="Hello, world!\n")
+        Suggestion.objects.create(
+            unit=de_unit, target="Other language suggestion!\n", user=other_language
+        )
+        self.assert_same_zero_count_response(
+            other_language.username, "probe_absent", {"preview": "1"}
+        )

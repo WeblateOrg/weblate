@@ -9,7 +9,6 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -31,14 +30,6 @@ class BulkAcceptForm(forms.Form):
     """Form for validating bulk accept request."""
 
     username = forms.CharField(max_length=150)
-
-    def clean_username(self) -> User:
-        """Validate and return the user object."""
-        username = self.cleaned_data["username"]
-        try:
-            return User.objects.get(username=username)
-        except User.DoesNotExist:
-            raise ValidationError(gettext("User not found.")) from None
 
 
 def add_bulk_accept_result_message(
@@ -101,13 +92,25 @@ def bulk_accept_user_suggestions(
             status=400,
         )
 
-    target_user = form.cleaned_data["username"]
-
+    username = form.cleaned_data["username"]
     suggestions = Suggestion.objects.filter(
-        unit__translation=translation, user=target_user
+        unit__translation=translation, user__username=username
     )
     total = suggestions.count()
     can_approve = bool(request.user.has_perm("unit.review", translation))
+
+    if total == 0:
+        payload: dict[str, bool | int | str] = {
+            "success": True,
+            "total": 0,
+            "username": username,
+            "can_approve": can_approve,
+        }
+        if "preview" in request.POST:
+            payload["preview"] = True
+        return JsonResponse(payload)
+
+    target_user = User.objects.get(username=username)
 
     if "preview" in request.POST:
         return JsonResponse(

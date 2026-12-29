@@ -25,7 +25,7 @@ from django.utils.http import urlencode
 from lxml import html
 
 from weblate.accounts.visibility import public_profile_render
-from weblate.auth.models import User, get_anonymous
+from weblate.auth.models import Group, Role, User, get_anonymous
 from weblate.lang.models import Language
 from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ActionEvents
@@ -1027,6 +1027,126 @@ class ChangesTest(ReusableViewTestCase):
         self.client.force_login(self.user)
         response = self.client.get(url, {"user": author.email})
         self.assertNotContains(response, "Could not find any such user.")
+
+    def hide_user_profiles(self) -> None:
+        for name in ("Guests", "Users"):
+            Group.objects.get(name=name).roles.remove(
+                Role.objects.get(name="View user profiles")
+            )
+        clear_users_cache()
+
+    def assert_hidden_author_filter(self, url: str, params: dict[str, str]) -> None:
+        missing = "Could not find any such user."
+        response = self.client.get(url, params)
+        self.assertContains(response, missing)
+        self.assertNotContains(response, 'id="changes-list"')
+
+        rss = self.client.get(reverse("changes-rss"), params)
+        self.assert_rss_response(rss)
+        self.assertNotContains(rss, "<item>")
+        channel_link = parse_xml(rss.content).find("./channel/link")
+        self.assertIsNotNone(channel_link)
+        assert channel_link is not None
+        self.assertIsNotNone(channel_link.text)
+        assert channel_link.text is not None
+        self.assertEqual(channel_link.text, f"http://example.com{reverse('changes')}")
+        self.assertNotIn("user=", channel_link.text)
+
+    def test_author_filter_requires_profile_or_visible_change(self) -> None:
+        author = User.objects.create_user("hidden-author", "hidden@example.org", "x")
+        self.hide_user_profiles()
+        url = reverse("changes")
+        missing_name = "probe_absent"
+
+        for viewer in ("anonymous", "signed-in"):
+            with self.subTest(viewer=viewer):
+                if viewer == "anonymous":
+                    self.client.logout()
+                else:
+                    self.client.force_login(self.user)
+                for key in ("user", "exclude_user"):
+                    self.assert_hidden_author_filter(url, {key: author.username})
+                    self.assert_hidden_author_filter(url, {key: missing_name})
+
+                own = self.client.get(url, {"user": self.user.username})
+                if viewer == "signed-in":
+                    self.assertNotContains(own, "Could not find any such user.")
+                    self.assertContains(own, 'id="changes-list"')
+
+        self.change_unit("Hidden author target\n", user=author)
+        self.client.force_login(self.user)
+        visible = self.client.get(url, {"user": author.username})
+        self.assertNotContains(visible, "Could not find any such user.")
+        self.assertContains(visible, 'id="changes-list"')
+        self.assertContains(visible, "Hidden author target")
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        unused = User.objects.create_user("unused-author", "unused@example.org", "x")
+        response = self.client.get(url, {"user": unused.username})
+        self.assertNotContains(response, "Could not find any such user.")
+        self.assertContains(response, 'id="changes-list"')
+
+        self.user.is_superuser = False
+        self.user.save(update_fields=["is_superuser"])
+        self.user.groups.get(name="Users").roles.add(
+            Role.objects.get(name="View user profiles")
+        )
+        clear_users_cache()
+        self.client.force_login(self.user)
+        response = self.client.get(url, {"user": unused.username})
+        self.assertNotContains(response, "Could not find any such user.")
+        self.assertContains(response, 'id="changes-list"')
+
+    def test_author_filter_ignores_inaccessible_changes(self) -> None:
+        author = User.objects.create_user("private-author", "private@example.org", "x")
+        private_project = self.create_project(
+            name="Private author changes",
+            slug="private-author-changes",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        private_component = self.create_po(
+            project=private_project, name="private-author-changes"
+        )
+        Change.objects.create(
+            action=ActionEvents.LOCK,
+            project=private_project,
+            component=private_component,
+            user=author,
+        )
+        self.hide_user_profiles()
+        self.client.force_login(self.user)
+        self.assert_hidden_author_filter(reverse("changes"), {"user": author.username})
+        self.assert_hidden_author_filter(reverse("changes"), {"user": "probe_absent"})
+
+    def test_csv_author_filter_requires_visible_download_row(self) -> None:
+        author = User.objects.create_user("csv-author", "csv@example.org", "x")
+        unused = User.objects.create_user("csv-unused", "csv-unused@example.org", "x")
+        Change.objects.create(
+            action=ActionEvents.LOCK,
+            project=self.project,
+            component=self.component,
+            user=author,
+            target="CSV author row",
+        )
+        self.project.add_user(self.user, "Administration")
+        self.hide_user_profiles()
+        self.client.force_login(self.user)
+        self.assertFalse(self.user.has_perm("user.profile"))
+        self.assertFalse(self.user.has_perm("user.view"))
+        self.assertFalse(self.user.has_perm("user.edit"))
+
+        url = reverse("changes-csv", kwargs={"path": self.project.get_url_path()})
+        filtered = self.client.get(url, {"user": author.username})
+        self.assertEqual(filtered.status_code, 200)
+        rows = list(csv.DictReader(StringIO(filtered.content.decode())))
+        self.assertTrue(rows)
+        self.assertEqual({row["user"] for row in rows}, {author.username})
+
+        hidden = self.client.get(url, {"user": unused.username})
+        missing = self.client.get(url, {"user": "probe_absent"})
+        self.assertEqual(hidden.status_code, missing.status_code)
+        self.assertEqual(hidden.content, missing.content)
 
     def test_anonymous_history_skips_large_diffs(self) -> None:
         Change.objects.all().delete()
