@@ -423,22 +423,28 @@ class ContributorVisibilityTest(FixtureTestCase):
         paginator_page = response.context["page_user_translations"]
         self.assertEqual(paginator_page.paginator.count, 2)
         self.assertEqual(list(paginator_page), expected)
-        for page, translation in enumerate(expected, start=1):
-            with self.subTest(page=page):
-                response = self.client.get(
-                    reverse(
-                        "api:user-contributions",
-                        kwargs={"username": self.author.username},
-                    ),
-                    {"page_size": 1, "page": page},
-                )
-                self.assertEqual(response.status_code, 200)
-                data = response.json()
-                self.assertEqual(data["count"], 2)
-                self.assertEqual(
-                    [row["language_code"] for row in data["results"]],
-                    [translation.language_code],
-                )
+        response = self.client.get(
+            reverse(
+                "api:user-contributions",
+                kwargs={"username": self.author.username},
+            ),
+            {"page_size": 1},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(
+            [row["language_code"] for row in data["results"]],
+            [expected[0].language_code],
+        )
+        self.assertIsNotNone(data["next"])
+        response = self.client.get(data["next"])
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(
+            [row["language_code"] for row in data["results"]],
+            [expected[1].language_code],
+        )
+        self.assertIsNone(data["next"])
 
     def test_suggestion_list_filters_contributors(self) -> None:
 
@@ -570,12 +576,16 @@ class ContributorVisibilityTest(FixtureTestCase):
         for url in urls:
             response = self.client.get(url, {"q": f"changed_by:{self.author.username}"})
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json()["count"], 1)
+            data = response.json()
+            self.assertEqual(len(data["results"]), 1)
+            self.assertIsNone(data["next"])
         self.hide_authors()
         for url in urls:
             response = self.client.get(url, {"q": f"changed_by:{self.author.username}"})
             self.assertEqual(response.status_code, 200)
-            self.assertEqual(response.json()["count"], 0)
+            data = response.json()
+            self.assertEqual(data["results"], [])
+            self.assertIsNone(data["next"])
 
     def test_editor_contributor_history(self) -> None:
         unit = self.get_unit()

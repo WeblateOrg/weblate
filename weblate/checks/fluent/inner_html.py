@@ -57,8 +57,20 @@ _MAX_HTML_DEPTH = 32
 class _HTMLNode:
     """Represents a found HTML node."""
 
-    def __init__(self, tag: str, parent: _HTMLNode | None) -> None:
+    def __init__(
+        self,
+        tag: str,
+        parent: _HTMLNode | None,
+        known_keys: dict[tuple, tuple] | None = None,
+    ) -> None:
         self.parent = parent
+        self.known_keys: dict[tuple, tuple]
+        if parent is not None:
+            self.known_keys = parent.known_keys
+        elif known_keys is not None:
+            self.known_keys = known_keys
+        else:
+            self.known_keys = {}
         self.children: list[_HTMLNode] = []
         self.tag = tag
         # Keep attributes as a list to keep duplicates.
@@ -77,11 +89,14 @@ class _HTMLNode:
     def key(self) -> tuple:
         """Identity including ancestors, only valid once the node is parsed."""
         if self._key is None:
-            self._key = (
+            key = (
                 self.tag,
                 frozenset(self.attributes.items()),
                 self.parent.key if self.parent else None,
             )
+            # Share equal ancestor keys across variants and source/target trees.
+            # Equality can then stop at the parent object's identity.
+            self._key = self.known_keys.setdefault(key, key)
         return self._key
 
     def matches(self, other: _HTMLNode) -> bool:
@@ -844,7 +859,9 @@ class _FluentInnerHTMLCheck:
                 raise _HTMLInvalidCharacterReferenceError(sequence)
 
     @classmethod
-    def _parse_basic_inner_html(cls, serialized: str) -> _HTMLNode:
+    def _parse_basic_inner_html(
+        cls, serialized: str, known_keys: dict[tuple, tuple] | None = None
+    ) -> _HTMLNode:
         """
         Parse the given source as basic inner HTML.
 
@@ -855,7 +872,7 @@ class _FluentInnerHTMLCheck:
         cls._check_character_refs(source)
         source.reset()
 
-        open_nodes = [_HTMLNode("root", None)]
+        open_nodes = [_HTMLNode("root", None, known_keys)]
         while True:
             # We start in the HTML "data state", this can end with:
             # + "&" which enters the "character reference state", we check this
@@ -883,6 +900,7 @@ class _FluentInnerHTMLCheck:
         cls,
         unit: TransUnitModel,
         unit_source: str,
+        known_keys: dict[tuple, tuple] | None = None,
     ) -> list[_VariantNodes] | None:
         """
         Get the list of HTML nodes found in each variant.
@@ -892,6 +910,8 @@ class _FluentInnerHTMLCheck:
         unit_parts = FluentUnitConverter(unit, unit_source).to_fluent_parts()
         if unit_parts is None:
             return None
+        if known_keys is None:
+            known_keys = {}
         for part in unit_parts:
             if not part.name:
                 # We only want to process the Fluent value part as HTML since
@@ -900,7 +920,9 @@ class _FluentInnerHTMLCheck:
                 return [
                     _VariantNodes(
                         path,
-                        cls._parse_basic_inner_html(top_branch.to_flat_string(path)),
+                        cls._parse_basic_inner_html(
+                            top_branch.to_flat_string(path), known_keys
+                        ),
                     )
                     for path in bounded_branch_paths(top_branch, len(unit_source))
                 ]
@@ -1240,10 +1262,11 @@ class FluentTargetInnerHTMLCheck(_FluentInnerHTMLCheck, TargetCheck):
         cls, unit: TransUnitModel, source: str, target: str
     ) -> _VariantNodesDifference | None:
         # May raise a _HTMLParseError.
-        target_variant_nodes = cls.get_fluent_inner_html(unit, target)
+        known_keys: dict[tuple, tuple] = {}
+        target_variant_nodes = cls.get_fluent_inner_html(unit, target, known_keys)
 
         try:
-            source_variant_nodes = cls.get_fluent_inner_html(unit, source)
+            source_variant_nodes = cls.get_fluent_inner_html(unit, source, known_keys)
         except _HTMLParseError:
             # If the source is invalid, we do not expect the target to match.
             return None

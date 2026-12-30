@@ -51,7 +51,6 @@ from weblate.wladmin.security import (
     store_input,
 )
 from weblate.wladmin.tasks import security_scan_task
-from weblate.wladmin.views import MENU
 
 if TYPE_CHECKING:
     from typing import IO
@@ -93,6 +92,7 @@ def parse_scan_id(value: str) -> UUID:
 def context(
     *,
     section: str | None = None,
+    management_page: str = "manage-security",
     source_report: SecurityScan | None = None,
     **kwargs: object,
 ) -> dict[str, Any]:
@@ -123,8 +123,7 @@ def context(
         breadcrumbs.append((section, None))
     breadcrumbs[-1] = (breadcrumbs[-1][0], None)
     return {
-        "menu_items": MENU,
-        "menu_page": "users",
+        "management_page": management_page,
         "security_breadcrumbs": breadcrumbs,
         "report_title": title,
         "source_report": source_report,
@@ -136,7 +135,12 @@ def upload_context(
     form: SecurityUploadForm,
     scan: SecurityScan | None = None,
 ) -> dict[str, Any]:
-    return context(section=gettext("Validate leaked passwords"), form=form, scan=scan)
+    return context(
+        section=gettext("Validate leaked passwords"),
+        form=form,
+        scan=scan,
+        management_page="manage-security-upload",
+    )
 
 
 @csrf_exempt
@@ -319,7 +323,11 @@ def security_reports(request: AuthenticatedHttpRequest) -> HttpResponse:
     return render(
         request,
         "manage/security-reports.html",
-        context(section=gettext("Validation reports"), page=page),
+        context(
+            section=gettext("Validation reports"),
+            page=page,
+            management_page="manage-security-reports",
+        ),
     )
 
 

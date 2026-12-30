@@ -74,8 +74,8 @@ feature inventory. *(maintainer)*
      - In scope as a public, deployment-hardened interface. *(documented)* (source: :ref:`hooks`, :ref:`project-enable_hooks`, :ref:`code-hosting-github-app-webhook`)
    * - VCS integration
      - Repository URLs, branches, pushes, pulls, merge requests, local clones,
-       and GitHub App registration, connections, component migration, and
-       removal
+       GitHub App registration, connections, component migration, removal,
+       and GitLab OAuth registration, namespace connections, and token rotation
      - Filesystem, child VCS commands, SSH/HTTPS network connections, and
        provider repository or installation state
      - In scope when reachable through Weblate configuration or project
@@ -102,7 +102,7 @@ feature inventory. *(maintainer)*
        :doc:`/admin/management`)
    * - Machine translation and outbound integrations
      - Machine translation, avatars, status reporting, telemetry, error
-       reporting, VCS hosts, GitHub App connections, CDN add-on, Fedora
+       reporting, VCS hosts, GitHub App and GitLab connections, CDN add-on, Fedora
        Messaging add-on, e-mail delivery (SMTP or AWS SES)
      - Outbound HTTP(S), AMQP(S), provider APIs, logs
      - In scope for Weblate's enforcement of configured access and network
@@ -238,8 +238,11 @@ repository state, background tasks, outbound requests, and rendered UI.
        match counts and, for updated components, project/component slugs and API
        URLs, including for private projects and restricted components.
        Components managed through an authenticated integration are excluded
-       from generic matching and diagnostics; currently this applies to the
-       GitHub App VCS backend. Registered GitHub App webhooks authenticate with
+       from generic matching and diagnostics. GitLab integration webhooks
+       require a registered URL token and a per-project HMAC over the delivery
+       identifier, timestamp, and raw body. Weblate checks timestamp freshness
+       and limits updates to the signing installation's workspace and cached
+       project. Registered GitHub App webhooks authenticate with
        a per-app URL token and GitHub signature verification. Opt-in legacy
        GitHub App deliveries to the generic GitHub webhook URL authenticate
        with a separately configured secret. *(documented)* (source: :ref:`hooks`,
@@ -338,7 +341,8 @@ retain the same trusted application authority. *(maintainer)*
 
 VCS command execution, SSH, and HTTPS clients are assumed to execute as the
 Weblate service user with the credentials configured for the relevant project
-or integration, including database-stored GitHub App credentials used for
+or integration, including database-stored GitLab access and refresh tokens,
+webhook signing keys, and GitHub App credentials used for
 installation tokens and webhook signature verification. *(documented)* (source: :doc:`/admin/code-hosting`,
 :setting:`SSH_EXTRA_ARGS`)
 
@@ -586,6 +590,19 @@ Input assumptions
      - Yes, where endpoint is reachable. *(documented)* (source: :ref:`hooks`)
      - Hook enablement only where needed, request limits, and monitoring.
        *(maintainer)*
+   * - GitLab connection lifecycle
+     - Site administrators register GitLab hosts subject to outbound VCS
+       network restrictions. Workspace administrators authorize access.
+     - Yes, including OAuth redirects and remote project metadata.
+     - Signed, single-use state binds PKCE authorization to a session, user,
+       host, and workspace. Only owned groups or the user's own namespace
+       can be connected. Group credentials cover the entire group and its
+       subgroups. OAuth fallback acts with the user's permissions. Weblate
+       restricts credential use to cached projects in the connected workspace.
+       Cache refreshes preserve the GitLab project ID for existing components
+       when a repository path changes ownership. Account removal clears
+       personal credentials. *(documented)*
+       (source: :ref:`gitlab-integration`)
    * - GitHub App lifecycle
      - Registration and installation callbacks, GitHub OAuth code, signed
        Weblate state, installation ID, account metadata, component migration
@@ -897,8 +914,13 @@ Security properties Weblate provides
        alter site-wide tokens without recent credential verification.
      - Security-critical.
    * - Authentication and session controls protect browser sessions when HTTPS
-       and proxy settings are correct. Pending second-factor sessions are bound
-       to the current password authentication state, and repeated rejected
+       and proxy settings are correct. Browser authentication checks the
+       :ref:`active session <active-sessions>` record and account session
+       generation on each request. Disconnecting an identity invalidates other
+       browser sessions, including those created before tracking began.
+       Revocation takes effect on the next authentication check. Work already
+       authorized can finish. Pending second-factor sessions are bound
+       to the current password and session generation, and repeated rejected
        second-factor submissions lock password sign-in according to
        :setting:`AUTH_LOCK_ATTEMPTS`. Password and second-factor verification
        for the same account are serialized so concurrent requests cannot

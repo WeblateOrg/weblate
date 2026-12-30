@@ -57,6 +57,7 @@ from selenium.webdriver.support.expected_conditions import (
 )
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from weblate.accounts.models import UserSession
 from weblate.addons.forms import DiscoveryForm
 from weblate.auth.audit import record_team_event
 from weblate.auth.data import SELECTION_ALL
@@ -2525,6 +2526,10 @@ class SeleniumTests(
         self.driver.find_element(By.ID, "id_bulk_q").send_keys(
             'source:"Hello, world!" AND language:cs'
         )
+        preview_summary = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.ID, "results-num"))
+        )
+        self.assertIn("matching string", preview_summary.text)
         self.click(self.driver.find_element(By.ID, "id_bulk_search_type_1"))
         self.driver.find_element(By.ID, "id_bulk_search").send_keys("(Hello), (world)")
         self.driver.find_element(By.ID, "id_bulk_replacement").send_keys(
@@ -5935,6 +5940,22 @@ class SeleniumTests(
         user.social_auth.create(
             provider="bitbucket-oauth2", uid="weblate", id_key="username"
         )
+        current = UserSession.objects.get(user=user)
+        UserSession.objects.filter(pk=current.pk).update(
+            address="192.0.2.1",
+            user_agent="PC / Linux / Firefox 145.0",
+            created_at=SCREENSHOT_DATE - timedelta(hours=1),
+            last_activity=SCREENSHOT_DATE,
+        )
+        other = UserSession.objects.create(
+            user=user,
+            generation=user.session_generation,
+            address="192.0.2.2",
+            user_agent="Generic Smartphone / Android 15 / Chrome Mobile 143.0",
+            created_at=SCREENSHOT_DATE - timedelta(days=1),
+            last_activity=SCREENSHOT_DATE - timedelta(hours=2),
+            expires_at=current.expires_at,
+        )
         self.click(htmlid="user-dropdown")
         with self.wait_for_page_load():
             self.click(htmlid="settings-button")
@@ -5943,6 +5964,15 @@ class SeleniumTests(
         self.click(htmlid="profile-tab-security")
         self.screenshot("authentication.png")
         self.assert_text_contains("#security", "Security keys")
+        self.assert_text_contains("#security", "Current session")
+        button = self.driver.find_element(
+            By.CSS_SELECTOR, "#security button[formaction]"
+        )
+        with self.wait_for_page_load():
+            button.send_keys(Keys.ENTER)
+        self.submit_sensitive_password()
+        self.assertFalse(UserSession.objects.filter(pk=other.pk).exists())
+        self.assertTrue(UserSession.objects.filter(pk=current.pk).exists())
 
     @reuse_demo_fixture
     def test_screenshot_filemask_repository_filename(self) -> None:
@@ -8239,39 +8269,72 @@ class SeleniumTests(
 
         self.create_temp()
         self.addCleanup(self.remove_temp)
-        with patch("django.utils.timezone.now", return_value=fixed_timestamp):
-            self.open_manage()
-            with self.wait_for_page_load():
-                self.click("Backups")
-            element = self.driver.find_element(By.ID, "id_repository")
-            element.send_keys(self.tempdir)
-            with self.wait_for_page_load():
-                element.submit()
-            self.submit_sensitive_password()
-            with self.wait_for_page_load():
-                self.click(self.driver.find_element(By.NAME, "trigger"))
+        self.open_manage()
+        with self.wait_for_page_load():
+            self.click("Backups")
+        element = self.driver.find_element(By.ID, "id_repository")
+        element.send_keys(self.tempdir)
+        with self.wait_for_page_load():
+            element.submit()
+        self.submit_sensitive_password()
+        with self.wait_for_page_load():
+            self.click(self.driver.find_element(By.NAME, "trigger"))
 
-            service = BackupService.objects.get()
-            service.repository = display_repository
-            service.passphrase = display_passphrase
-            service.timestamp = fixed_timestamp
-            service.save(update_fields=("repository", "passphrase", "timestamp"))
-            service.backuplog_set.update(timestamp=fixed_timestamp)
+        # Fix only the displayed timestamps so session expiry uses the real clock.
+        service = BackupService.objects.get()
+        service.repository = display_repository
+        service.passphrase = display_passphrase
+        service.timestamp = fixed_timestamp
+        service.save(update_fields=("repository", "passphrase", "timestamp"))
+        service.backuplog_set.update(timestamp=fixed_timestamp)
 
+        with self.wait_for_page_load():
+            self.driver.refresh()
+        self.screenshot("backups.png")
+        with self.wait_for_page_load():
+            self.click("Backup service credentials")
+        self.assert_text_contains("table", display_passphrase)
+
+        SupportStatus.objects.create(secret="123", name="community")
+        with self.stable_git_revision():
             with self.wait_for_page_load():
-                self.driver.refresh()
-            self.screenshot("backups.png")
-            with self.wait_for_page_load():
-                self.click("Backup service credentials")
-            self.assert_text_contains("table", display_passphrase)
-            # The login session was created with the patched clock and expires
-            # once the real clock is restored.
-            SupportStatus.objects.create(secret="123", name="community")
-            with self.stable_git_revision():
-                with self.wait_for_page_load():
-                    self.click("Weblate status")
-                self.assert_text_contains("h2.card-title", "Weblate support status")
-                self.screenshot("support-discovery.png")
+                self.click("Weblate status")
+            self.assert_text_contains("h2.card-title", "Weblate support status")
+            self.screenshot("support-discovery.png")
+
+    def test_management_navigation(self) -> None:
+        self.open_manage()
+        menu = self.driver.find_element(By.ID, "management-menu")
+        users = menu.find_element(
+            By.CSS_SELECTOR, '[aria-controls="manage-users-links"]'
+        )
+        users.send_keys(Keys.ENTER)
+        wait = WebDriverWait(self.driver, 10)
+        reports = wait.until(
+            lambda _: menu.find_element(By.LINK_TEXT, "Validation reports")
+        )
+        with self.wait_for_page_load():
+            reports.send_keys(Keys.ENTER)
+        self.submit_sensitive_password()
+        current = self.driver.find_element(
+            By.CSS_SELECTOR, '#management-menu [aria-current="page"]'
+        )
+        self.assertEqual(current.text, "Validation reports")
+        self.driver.set_window_size(390, 844)
+        toggle = self.driver.find_element(
+            By.CSS_SELECTOR, '[aria-controls="management-menu"]'
+        )
+        toggle.send_keys(Keys.ENTER)
+        wait.until(
+            lambda driver: (
+                driver.switch_to.active_element.get_attribute("id") == "management-menu"
+            )
+        )
+        self.assertTrue(current.is_displayed())
+        self.screenshot_viewport("management-menu.png", 390, 844)
+        self.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+        wait.until(lambda driver: driver.switch_to.active_element == toggle)
+        self.assertFalse(current.is_displayed())
 
     def test_manage(self) -> None:
         with (
