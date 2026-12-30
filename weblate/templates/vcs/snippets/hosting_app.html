@@ -1,0 +1,121 @@
+{% load i18n %}
+
+<div class="card mb-3">
+  <div class="card-header">
+    <h4 class="card-title">
+      {% if app.gitlab %}
+        {% translate "GitLab" %}
+      {% elif app.html_url %}
+        <a href="{{ app.html_url }}" rel="noopener" target="_blank">{{ app.app_slug }}</a>
+      {% else %}
+        {{ app.app_slug }}
+      {% endif %}
+      <small class="text-body-secondary">({{ app.hostname }})</small>
+      {% if app.can_remove %}
+        <button type="button"
+                class="btn btn-outline-danger btn-sm float-end"
+                data-bs-toggle="modal"
+                data-bs-target="#{{ app.remove_modal_id }}">{% translate "Remove app" %}</button>
+      {% else %}
+        <button type="button"
+                class="btn btn-outline-danger btn-sm float-end"
+                disabled
+                title="{% translate "Remove connected accounts first."|force_escape %}">{% translate "Remove app" %}</button>
+      {% endif %}
+    </h4>
+  </div>
+  <div class="card-body">
+    <dl class="row mb-3">
+      <dt class="col-sm-3">{% translate "App ID" %}</dt>
+      <dd class="col-sm-9">
+        <code>{{ app.app_id }}</code>
+      </dd>
+      {% if app.gitlab %}
+        <dt class="col-sm-3">{% translate "GitLab host" %}</dt>
+        <dd class="col-sm-9"><code>{{ app.hostname }}</code>{% if app.version %} ({{ app.version }}){% endif %}</dd>
+      {% else %}
+        <dt class="col-sm-3">{% translate "Slug" %}</dt>
+        <dd class="col-sm-9">
+          <code>{{ app.app_slug }}</code>
+        </dd>
+        <dt class="col-sm-3">{% translate "GitHub host" %}</dt>
+        <dd class="col-sm-9">
+          <code>{{ app.hostname }}</code>
+        </dd>
+      {% endif %}
+    </dl>
+
+    {% if app.can_remove %}
+      <form method="post"
+            action="{% if app.gitlab %}{% url 'manage-gitlab-app-remove' app.credentials_pk %}{% else %}{% url 'manage-github-app-remove' app.credentials_pk %}{% endif %}">
+        {% csrf_token %}
+        <div class="modal fade"
+             tabindex="-1"
+             role="dialog"
+             id="{{ app.remove_modal_id }}"
+             aria-labelledby="{{ app.remove_modal_id }}-label">
+          <div class="modal-dialog" role="document">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h4 class="modal-title" id="{{ app.remove_modal_id }}-label">
+                  {% if app.gitlab %}
+                    {% translate "Remove GitLab application?" %}
+                  {% else %}
+                    {% translate "Remove Weblate GitHub App?" %}
+                  {% endif %}
+                </h4>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="{% translate "Close"|force_escape %}"></button>
+              </div>
+              <div class="modal-body">
+                {% if app.gitlab %}
+                  <p>
+                    {% blocktranslate trimmed with host=app.hostname %}
+                      This deletes the stored credentials for {{ host }}. The OAuth application remains on GitLab.
+                    {% endblocktranslate %}
+                  </p>
+                {% else %}
+                  <p>
+                    <strong>
+                      {% blocktranslate trimmed with slug=app.app_slug host=app.hostname %}
+                        This deletes the stored credentials for the
+                        <code>{{ slug }}</code> App on <code>{{ host }}</code>.
+                      {% endblocktranslate %}
+                    </strong>
+                  </p>
+                  <p class="text-body-secondary">
+                    {% blocktranslate trimmed %}
+                      The App itself stays installed on GitHub. Delete it
+                      from GitHub separately if you no longer need it.
+                    {% endblocktranslate %}
+                  </p>
+                {% endif %}
+              </div>
+              <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-bs-dismiss="modal">{% translate "Cancel" %}</button>
+                <button type="submit" class="btn btn-danger">{% translate "Remove app" %}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    {% endif %}
+
+    <p>
+      {% blocktranslate count count=app.count %}One connected account{% plural %}{{ count }} connected accounts{% endblocktranslate %}
+    </p>
+    <a href="{{ app.connections_url }}" class="btn btn-outline-primary">{% translate "View connections" %}</a>
+    {% if app.gitlab %}
+      {% if github_app_register_url %}
+        <a href="{% url 'gitlab-register' %}?host={{ app.hostname|urlencode }}"
+           class="btn btn-outline-primary">{% translate "Update credentials" %}</a>
+      {% endif %}
+    {% else %}
+      <a href="{{ app.migration_url }}" class="btn btn-outline-primary">{% translate "Migrate to GitHub App" %}</a>
+    {% endif %}
+  </div>
+</div>

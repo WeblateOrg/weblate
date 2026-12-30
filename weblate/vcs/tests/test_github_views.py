@@ -107,7 +107,9 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertEqual(
             [
                 heading.name
-                for heading in document.select(".main-content :is(h2, h3, h4, h5)")
+                for heading in document.select(
+                    ".main-content :is(h2, h3, h4, h5):not(#management-menu *)"
+                )
             ],
             headings,
         )
@@ -1697,10 +1699,12 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         )
 
         self.assert_workspace_breadcrumbs(response)
+        self.assertContains(response, 'id="management-menu"')
         connections = self.client.get(
             reverse("workspace-integrations", args=[self.workspace.pk])
         )
         self.assert_workspace_breadcrumbs(connections, connections_page=True)
+        self.assertNotContains(connections, 'id="management-menu"')
         import_path = _import_url(installation, repo)
         self.assertContains(response, import_path)
         response = self.client.get(import_path)

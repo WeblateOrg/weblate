@@ -61,7 +61,7 @@ jobs:
       run: |
         uv venv --python "$(brew --prefix python@3.14)/bin/python3.14" .venv
         source .venv/bin/activate
-        uv sync --frozen --all-extras --dev --no-binary-package lxml --no-binary-package xmlsec
+        uv sync --frozen --all-extras --dev
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 26
@@ -85,14 +85,14 @@ jobs:
           test-cpu.txt
           test-resources.txt
         if-no-files-found: warn
-    - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+    - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
       with:
         token: ${{secrets.CODECOV_TOKEN}} # zizmor: ignore[secrets-outside-env]
         flags: unittests
         name: Tests macos
     - name: Upload test results to Codecov
       if: ${{ !cancelled() }}
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
       with:
         token: ${{ secrets.CODECOV_TOKEN }} # zizmor: ignore[secrets-outside-env]
         report_type: test_results

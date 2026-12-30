@@ -61,6 +61,7 @@ class InstallationProvider(models.TextChoices):
     """Code-hosting providers that can own an :class:`Installation`."""
 
     GITHUB = "github", gettext_lazy("GitHub")
+    GITLAB = "gitlab", gettext_lazy("GitLab")
 
 
 class Installation(models.Model):
@@ -119,7 +120,18 @@ class Installation(models.Model):
         required_db_vendor = "postgresql"
         verbose_name = gettext_lazy("code-hosting installation")
         verbose_name_plural = gettext_lazy("code-hosting installations")
-        unique_together = (("provider", "hostname", "installation_id", "workspace"),)
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=("provider", "hostname", "installation_id", "workspace"),
+                condition=~models.Q(provider=InstallationProvider.GITLAB),
+                name="vcs_unique_installation",
+            ),
+            models.UniqueConstraint(
+                fields=("hostname", "target_type", "installation_id", "workspace"),
+                condition=models.Q(provider=InstallationProvider.GITLAB),
+                name="vcs_unique_gitlab_namespace",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.target_login} ({self.hostname}/{self.installation_id})"
@@ -170,6 +182,7 @@ class PendingInstallation(models.Model):
 # during app loading, regardless of backend-registry import order.  Placed after
 # Installation so github.py can import it back without a circular-import failure.
 import_module("weblate.vcs.github")
+import_module("weblate.vcs.gitlab")
 
 
 class VCSConf(AppConf):

@@ -731,6 +731,25 @@ class BillingTest(BaseTestCase):
         response = self.client.get(self.billing.get_absolute_url())
         self.assertContains(response, "Audit log")
 
+    def test_used_progress_fixed_widths(self) -> None:
+        for context, expected_class in (
+            ({"total": 0, "used": 0, "max": 0}, "progress-bar-success"),
+            ({"total": 100, "used": 101, "max": 50}, "progress-bar-danger"),
+            ({"total": 100, "used": 101, "max": 200}, "progress-bar-warning"),
+        ):
+            with self.subTest(expected_class=expected_class):
+                content = render_to_string("billing/used.html", context)
+                document = html.fromstring(f"<table><tr>{content}</tr></table>")
+                bars = document.xpath(
+                    '//div[contains(concat(" ", normalize-space(@class), " "), '
+                    '" progress-bar ")]'
+                )
+                self.assertEqual(len(bars), 1)
+                classes = bars[0].get("class").split()
+                self.assertIn(expected_class, classes)
+                self.assertIn("w-100", classes)
+                self.assertIsNone(bars[0].get("style"))
+
     def test_payment_log_details_display(self) -> None:
         log = self.billing.billinglog_set.create(
             event=BillingEvent.PAYMENT_REJECTED,
@@ -4070,11 +4089,13 @@ class HostingTest(RepoTestCase):
 
         # Valid for libre
         self.assertTrue(billing.valid_libre)
-        response = self.client.post(
-            billing.get_absolute_url(),
-            {"request": "1", "message": "msg"},
-            follow=True,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                billing.get_absolute_url(),
+                {"request": "1", "message": "msg"},
+                follow=True,
+            )
+            self.assertEqual(len(mail.outbox), 0)
         self.assertContains(response, "Pending approval")
 
         # Verify message

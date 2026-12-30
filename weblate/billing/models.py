@@ -35,6 +35,7 @@ from django.utils.translation import gettext, gettext_lazy, ngettext
 
 from weblate.auth.bots import InternalBot
 from weblate.auth.models import User
+from weblate.billing import policy
 from weblate.billing.defines import (
     LIBRE_CLEANUP_ALERTS,
     LIBRE_PROBLEM_PERIOD,
@@ -57,6 +58,7 @@ from weblate.utils.decorators import disable_for_loaddata
 from weblate.utils.html import format_html_join_comma, list_to_tuples
 from weblate.utils.stats import prefetch_stats
 
+BILLING_POLICY_VERSION = 1
 WORKSPACE_OWNER_ACTIVITY_PERIOD = timedelta(days=90)
 
 if TYPE_CHECKING:
@@ -522,6 +524,11 @@ class Billing(models.Model):
                 if update_fields is not None:
                     update_fields = {*update_fields, "libre_request_pending"}
 
+            if terminating and not self._state.adding and policy.configured():
+                current = (
+                    Billing.objects.using(using).select_for_update().get(pk=self.pk)
+                )
+                terminating = policy.allows_local(current)
             disable_recurring = terminating and "recurring" in self.payment
             if terminating:
                 if disable_recurring:
