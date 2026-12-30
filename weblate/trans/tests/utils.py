@@ -14,9 +14,10 @@ from tarfile import TarFile
 from tempfile import mkdtemp
 from typing import TYPE_CHECKING
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import social_core.backends.utils
+from celery.backends.cache import CacheBackend
 from celery.contrib.testing.tasks import ping  # type: ignore[import-untyped]
 from celery.result import allow_join_result
 from django.conf import settings
@@ -35,6 +36,7 @@ from weblate.lang.models import Language, Plural
 from weblate.machinery.models import MachineryInstallation
 from weblate.trans.inherited_settings import INHERITABLE_COMPONENT_FLAGS
 from weblate.trans.models import Category, Component, Project
+from weblate.utils.celery import app
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.data import data_dir
 from weblate.utils.files import remove_tree
@@ -153,6 +155,21 @@ def create_another_user(suffix: str = "") -> User:
         password=TESTPASSWORD,
         full_name=f"Jane Doe{suffix}",
     )
+
+
+@contextmanager
+def store_eager_results() -> Generator[None]:
+    """Make eager task results available for polling through the API."""
+    with (
+        override_settings(CELERY_TASK_STORE_EAGER_RESULT=True),
+        patch.object(
+            type(app),
+            "backend",
+            new_callable=PropertyMock,
+            return_value=CacheBackend(app=app, backend="memory"),
+        ),
+    ):
+        yield
 
 
 @contextmanager

@@ -1122,23 +1122,6 @@ class Translation(
     def do_push(self, request: AuthenticatedHttpRequest | None = None):
         return self.component.do_push(request)
 
-    def do_reset(
-        self,
-        request: AuthenticatedHttpRequest | None = None,
-        *,
-        keep_changes: bool = False,
-    ) -> bool:
-        return self.component.do_reset(request, keep_changes=keep_changes)
-
-    def do_cleanup(self, request: AuthenticatedHttpRequest | None = None):
-        return self.component.do_cleanup(request)
-
-    def do_file_sync(self, request: AuthenticatedHttpRequest | None = None) -> bool:
-        return self.component.do_file_sync(request)
-
-    def do_file_scan(self, request: AuthenticatedHttpRequest | None = None):
-        return self.component.do_file_scan(request)
-
     @staticmethod
     def supports_remove_duplicate_units(component: Component) -> bool:
         return component.file_format_cls.supports_remove_duplicate_units()

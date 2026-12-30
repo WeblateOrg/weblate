@@ -678,9 +678,9 @@ Input assumptions
 Size and rate assumptions:
 
 * Translation uploads require an authenticated actor, regardless of permissions
-  assigned to the Guests team, and retain byte and content-string limits in
-  synchronous and background processing. Suggestion uploads have a tighter
-  string-count limit. In the web interface, translation uploads and
+  assigned to the Guests team, and retain byte and content-string limits
+  during background processing. Suggestion uploads have a tighter string-count
+  limit. In the web interface, translation uploads and
   translation-memory imports share a per-user upload budget. REST translation
   uploads count toward :ref:`api-rate`.
   Background upload files are private temporary data shared between web and
