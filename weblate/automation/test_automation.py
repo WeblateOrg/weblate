@@ -326,7 +326,7 @@ class DefinitionTest(SimpleTestCase):
             iter_errors.assert_not_called()
 
     def test_invalid_alternatives_do_not_collect_error_tree(self) -> None:
-        workflow = WORKFLOW | {"actions": [{"sequence": [{}]}]}
+        workflow: dict[str, Any] = WORKFLOW | {"actions": [{"sequence": [{}]}]}
         with (
             patch(
                 "weblate.automation.definition.SchemaValidationError",

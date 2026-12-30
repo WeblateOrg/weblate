@@ -339,7 +339,7 @@ class AutomaticTranslationOperation(AutomationOperation):
         *,
         scope: str = "component",
     ) -> dict[str, Any]:
-        data = {
+        data: dict[str, Any] = {
             "mode": "suggest",
             "q": "state:<translated" if scope == "component" else "",
             "auto_source": "others",
