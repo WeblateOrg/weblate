@@ -15621,6 +15621,36 @@ class ComponentAPITest(APIBaseTest):
         self.assertEqual(set(row), {"name", "slug"})
         self.assertNotIn("Workspace secret agreement", str(row))
 
+    def test_links_keep_full_row_for_project_token_public_target(self) -> None:
+        target = Project.objects.create(
+            name="Public target",
+            slug="public-target",
+            instructions="Public instructions",
+        )
+        ComponentLink.objects.create(component=self.component, project=target)
+        self.user = User.objects.create(
+            username="bot-component-links",
+            email="bot-component-links@bots.noreply.weblate.org",
+            full_name="Component links token",
+            is_bot=True,
+        )
+        self.grant_perm_to_user(
+            "component.edit",
+            group_name="Project token component managers",
+            component=self.component,
+        )
+        self.user.clear_permissions_cache()
+
+        self.do_request("api:project-detail", {"slug": target.slug}, code=200)
+        response = self.do_request(
+            "api:component-links",
+            self.component_kwargs,
+            code=200,
+        )
+        row = response.data["results"][0]
+        self.assertEqual(row["slug"], target.slug)
+        self.assertEqual(row["instructions"], "Public instructions")
+
     def test_links_redact_blocked_public_target(self) -> None:
         target = Project.objects.create(name="Public target", slug="public-target")
         ComponentLink.objects.create(component=self.component, project=target)
