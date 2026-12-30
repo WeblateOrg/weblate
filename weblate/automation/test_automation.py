@@ -83,7 +83,6 @@ from weblate.trans.actions import ActionEvents, get_change_action_identifier
 from weblate.trans.automation import UnitSelection
 from weblate.trans.autotranslate import AutoTranslate, BatchAutoTranslate
 from weblate.trans.bulk import exclude_replaced_event_units
-from weblate.trans.models import Change, Unit, WorkflowSetting
 from weblate.trans.models import Alert, Change, Unit, WorkflowSetting
 from weblate.trans.templatetags.translations import format_last_changes_content
 from weblate.trans.tests.test_views import (
