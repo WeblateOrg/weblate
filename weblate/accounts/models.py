@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
+import uuid
 from datetime import timedelta
 from ipaddress import IPv6Network, ip_network
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -16,11 +17,11 @@ from appconf import AppConf
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import logout
-from django.contrib.auth.signals import user_logged_in
+from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import TimestampSigner
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -350,6 +351,10 @@ ACCOUNT_ACTIVITY = {
     "reset": gettext_lazy("Password reset confirmed, password turned off."),
     # Translators: Audit log entry
     "auth-connect": gettext_lazy("Configured sign in using {method} ({name})."),
+    # Translators: Audit log entry
+    "session-end": gettext_lazy("Signed out another session."),
+    # Translators: Audit log entry
+    "sessions-end": gettext_lazy("Signed out all other sessions."),
     # Translators: Audit log entry
     "auth-disconnect": gettext_lazy("Removed sign in using {method} ({name})."),
     # Translators: Audit log entry
@@ -728,6 +733,50 @@ class TeamAuditLog(models.Model):
         return f"{self.event}: {self.team_name}"
 
 
+def display_user_agent(value: str) -> str:
+    """Localize the device type in the formatted user agent."""
+    parts = value.split(" / ")
+    device_type = parts[0].strip()
+    parts[0] = str(USER_AGENT_DEVICE_TYPES.get(device_type, device_type))
+    return " / ".join(parts)
+
+
+class UserSession(models.Model):
+    """Logical browser session, independent of the Django session key."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    generation = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(default=now)
+    last_activity = models.DateTimeField(default=now)
+    expires_at = models.DateTimeField(db_index=True)
+    address = models.GenericIPAddressField(null=True)
+    user_agent = models.CharField(max_length=200, default="")
+    backend = models.TextField(default="")
+    oidc_only = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = (models.Index(fields=("user", "generation")),)
+
+    def __str__(self) -> str:
+        return f"Session for account {self.user_id} from {self.address}"
+
+    def get_user_agent_display(self) -> str:
+        return display_user_agent(self.user_agent)
+
+
+class LegacySession(models.Model):
+    """Remember adoption even after logout or individual revocation."""
+
+    fingerprint = models.CharField(primary_key=True, max_length=64)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    session_id = models.UUIDField()
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self) -> str:
+        return f"Legacy session for account {self.user_id}"
+
+
 class AccountActivity(models.Model):
     """Last observed account use and any pending inactivity removal."""
 
@@ -860,16 +909,7 @@ class AuditLog(models.Model):
         return format_html_join(" ", "{}", ((message,) for message in extra_messages))
 
     def get_user_agent_display(self) -> str:
-        """Return a user agent string with a localized first device-type segment."""
-        ua_string = self.user_agent
-        if not ua_string:
-            return ""
-
-        parts = ua_string.split(" / ")
-        device_type = parts[0].strip()
-        parts[0] = str(USER_AGENT_DEVICE_TYPES.get(device_type, device_type))
-
-        return " / ".join(parts)
+        return display_user_agent(self.user_agent)
 
     def should_notify(self) -> bool:
         return (
@@ -1784,6 +1824,50 @@ def set_lang_cookie(response, profile) -> None:
         )
 
 
+@receiver(user_logged_out)
+def remove_session(sender, request, user, **kwargs) -> None:
+    from weblate.accounts.sessions import forget_session  # ruff: ignore[import-outside-top-level]
+
+    if request is not None and user is not None:
+        forget_session(request, user)
+
+
+@transaction.atomic
+def register_account_login(
+    request: AuthenticatedHttpRequest, user: User, *, is_email_auth: bool
+) -> User:
+    """Validate login and finish account writes under the same user lock."""
+    from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
+    from weblate.accounts.sessions import register_login  # ruff: ignore[import-outside-top-level]
+
+    # Retain the account lock through e-mail migration below. Otherwise a
+    # concurrent disconnect can be undone by this already stale login.
+    current = register_login(request, user)
+    if current is None or not record_account_activity(current):
+        logout(request)
+        request.user = request.weblate_cached_user = get_anonymous()
+        raise PermissionDenied
+
+    # Migrate django-registration based verification to python-social-auth
+    # and handle external authentication such as LDAP
+    if (
+        is_email_auth
+        and current.has_usable_password()
+        and current.email
+        and not current.social_auth.filter(provider="email").exists()
+    ):
+        social = current.social_auth.create(
+            provider="email", uid=current.email, id_key="email"
+        )
+        VerifiedEmail.objects.create(social=social, email=current.email)
+
+    # Fixup accounts with empty name
+    if not current.full_name:
+        current.full_name = current.username
+        current.save(update_fields=["full_name"])
+    return current
+
+
 @receiver(user_logged_in)
 def post_login_handler(
     sender, request: AuthenticatedHttpRequest, user: User, **kwargs
@@ -1793,18 +1877,15 @@ def post_login_handler(
 
     It sets user language and migrates profile if needed.
     """
-    from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
     from weblate.accounts.utils import (  # ruff: ignore[import-outside-top-level]
         SESSION_SENSITIVE_FACTOR_GRANT,
         grant_sensitive_verification,
     )
 
-    if not record_account_activity(user):
-        logout(request)
-        request.user = request.weblate_cached_user = get_anonymous()
-        raise PermissionDenied
     backend_name = getattr(user, "backend", "")
     is_email_auth = backend_name.endswith((".EmailAuth", ".WeblateUserBackend"))
+
+    user = register_account_login(request, user, is_email_auth=is_email_auth)
 
     # Warning about setting password
     request.session.pop("show_set_password", None)
@@ -1827,24 +1908,6 @@ def post_login_handler(
         and Change.objects.filter(timestamp__lt=now() - timedelta(days=14)).exists()
     ):
         request.session["redirect_to_donate"] = True
-
-    # Migrate django-registration based verification to python-social-auth
-    # and handle external authentication such as LDAP
-    if (
-        is_email_auth
-        and user.has_usable_password()
-        and user.email
-        and not user.social_auth.filter(provider="email").exists()
-    ):
-        social = user.social_auth.create(
-            provider="email", uid=user.email, id_key="email"
-        )
-        VerifiedEmail.objects.create(social=social, email=user.email)
-
-    # Fixup accounts with empty name
-    if not user.full_name:
-        user.full_name = user.username
-        user.save(update_fields=["full_name"])
 
     # Warn about not set e-mail
     if not user.email:

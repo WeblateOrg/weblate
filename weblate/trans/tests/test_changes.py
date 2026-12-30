@@ -47,6 +47,7 @@ from weblate.utils.change_origin import acting_user_context, change_origin_conte
 from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.utils.xml import parse_xml
+from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
     from django.test.client import _MonkeyPatchedWSGIResponse
@@ -596,6 +597,50 @@ class ChangeCompletionTest(ViewTestCase):
 
 
 class ChangeScopeTest(ViewTestCase):
+    def test_history_excludes_component_now_in_private_project(self) -> None:
+        private = Project.objects.create(
+            name="Private history destination",
+            slug="private-history-destination",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        component = self.create_po(project=private, name="Moved component")
+        change = Change.objects.create(
+            action=ActionEvents.LOCK,
+            user=self.user,
+            project=self.project,
+            component=component,
+        )
+        Change.objects.filter(pk=change.pk).update(project=self.project)
+        change.refresh_from_db()
+        self.assertEqual(change.project_id, self.project.pk)
+
+        visible = Change.objects.filter(pk=change.pk).filter_components(get_anonymous())
+        self.assertFalse(visible.exists())
+
+    def test_history_prefetch_preserves_live_component_project(self) -> None:
+        former = Project.objects.create(name="Former", slug="former")
+        change = Change(project=former, component=self.component)
+        change.project = former
+
+        Change.objects.preload_list([change])
+        self.assertEqual(self.component.project_id, self.project.pk)
+        change.fill_in_prefetched()
+        self.assertEqual(self.component.project_id, self.project.pk)
+
+    def test_history_prefetch_preserves_live_project_workspace(self) -> None:
+        former = Workspace.objects.create(name="Former workspace")
+        current = Workspace.objects.create(name="Current workspace")
+        project = Project.objects.create(
+            name="Moved project", slug="moved-project", workspace=current
+        )
+        change = Change(project=project, workspace=former)
+        change.workspace = former
+
+        Change.objects.preload_list([change])
+        self.assertEqual(project.workspace_id, current.pk)
+        change.fill_in_prefetched()
+        self.assertEqual(project.workspace_id, current.pk)
+
     def test_settings_change_requires_actor(self) -> None:
         self.enterContext(acting_user_context(None))
         self.component.restricted = True
@@ -806,10 +851,11 @@ class FeedQueriesTest(FixtureTestCase):
     # Reverse managers populate different related objects up front, so the
     # fixed query budget differs between project/component/translation feeds.
     # This includes two bulk queries for source translations and their plurals,
-    # plus the public viewer lookup and its fixed permission/2FA query cost.
-    PROJECT_FEED_QUERIES = 22
+    # a bulk lookup for current component projects, plus the public viewer
+    # lookup and its fixed permission/2FA query cost.
+    PROJECT_FEED_QUERIES = 23
     COMPONENT_FEED_QUERIES = 21
-    TRANSLATION_FEED_QUERIES = 21
+    TRANSLATION_FEED_QUERIES = 22
 
     def setUp(self) -> None:
         super().setUp()

@@ -1032,6 +1032,8 @@ class AlertTest(ReusableViewTestCase):
 
         response = self.client.get(f"{self.component.get_absolute_url()}?alerts=1")
         self.assertContains(response, "Optional dismissal reason")
+        self.assertContains(response, "alert-dismiss-reason")
+        self.assertNotContains(response, 'style="max-width: 24rem"')
         response = self.client.post(
             reverse("dismiss-alert", kwargs=self.kw_component),
             {"dismiss": "BrokenProjectURL", "reason": "Expected failure"},
@@ -2254,6 +2256,12 @@ class ConflictingRepositorySetupAlertTest(ViewTestCase):
             name="ConflictingRepositorySetup",
             details={"component_ids": [hidden.pk]},
         )
+        response = self.client.post(
+            reverse("dismiss-alert", kwargs=self.kw_component),
+            {"dismiss": alert.name},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIsNone(Alert.objects.get(pk=alert.pk).dismissed_at)
         self.assertFalse(
             Alert.objects.filter(pk=alert.pk)
             .filter_visible_conflicts(self.user)

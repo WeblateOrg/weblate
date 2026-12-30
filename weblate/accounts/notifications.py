@@ -47,6 +47,7 @@ from weblate.trans.models import (
     Suggestion,
     Translation,
 )
+from weblate.trans.models.alert import filter_visible_alerts
 from weblate.utils.errors import report_error
 from weblate.utils.ratelimit import rate_limit_notify
 from weblate.utils.site import get_site_domain, get_site_url
@@ -1526,8 +1527,10 @@ class NewAlertNotificaton(Notification):
                 continue
             target = cast("Component", change.component)
             user = subscription.user
-            if alert.severity >= AlertSeverity.WARNING and alert.obj.can_user_act(
-                user, target
+            if (
+                alert.severity >= AlertSeverity.WARNING
+                and alert.obj.can_user_act(user, target)
+                and filter_visible_alerts([alert], user)
             ):
                 yield subscription
 
@@ -1538,8 +1541,10 @@ class NewAlertNotificaton(Notification):
             # Alert was removed meanwhile
             return False
         component = cast("Component", change.component)
-        if alert.severity < AlertSeverity.WARNING or not alert.obj.can_user_act(
-            user, component
+        if (
+            alert.severity < AlertSeverity.WARNING
+            or not alert.obj.can_user_act(user, component)
+            or not filter_visible_alerts([alert], user)
         ):
             return True
         if alert.obj.link_wide:
