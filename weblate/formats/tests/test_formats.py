@@ -4833,3 +4833,171 @@ class KeyValuePersistenceTest(SimpleTestCase):
             self.assertEqual(
                 reloaded.find_unit("apples", "")[0].target, get_string(target)
             )
+
+
+class MonolingualCopiedFlagsTest(FormatTestCase):
+    FLAG = "max-length:77"
+
+    def test_po_mono_clone_does_not_copy_source_flags(self) -> None:
+        template = Path(self.tempdir, "en.po")
+        translation = Path(self.tempdir, "cs.po")
+        template.write_text(
+            'msgid ""\n'
+            'msgstr "Content-Type: text/plain; charset=UTF-8\\n"\n'
+            "\n"
+            f"#, {self.FLAG}\n"
+            'msgid "hello"\n'
+            'msgstr "Hello"\n',
+            encoding="utf-8",
+        )
+        PoMonoFormat.add_language(translation, Language.objects.get(code="cs"), "")
+        store = PoMonoFormat(
+            translation,
+            template_store=PoMonoFormat(template, is_template=True),
+        )
+        unit, created = store.find_unit("hello", "Hello")
+        self.assertTrue(created)
+        unit.set_target("Ahoj")
+        store.add_unit(unit)
+        store.save()
+
+        content = translation.read_text(encoding="utf-8")
+        self.assertNotIn(self.FLAG, content)
+        self.assertIn(self.FLAG, template.read_text(encoding="utf-8"))
+
+        reparsed = PoMonoFormat(
+            translation,
+            template_store=PoMonoFormat(template, is_template=True),
+        )
+        unit, created = reparsed.find_unit("hello", "Hello")
+        self.assertFalse(created)
+        self.assertIn(self.FLAG, unit.flags.format())
+        template_unit = PoMonoFormat(template, is_template=True).find_unit(
+            "hello", "Hello"
+        )[0]
+        self.assertIn(self.FLAG, template_unit.flags.format())
+
+    def test_po_mono_new_language_from_base_does_not_copy_source_flags(self) -> None:
+        base = Path(self.tempdir, "en.po")
+        translation = Path(self.tempdir, "cs.po")
+        base.write_text(
+            'msgid ""\n'
+            'msgstr "Content-Type: text/plain; charset=UTF-8\\n"\n'
+            "\n"
+            f"#, {self.FLAG}\n"
+            'msgid "hello"\n'
+            'msgstr "Hello"\n',
+            encoding="utf-8",
+        )
+        PoMonoFormat.add_language(
+            translation, Language.objects.get(code="cs"), base.as_posix()
+        )
+        content = translation.read_text(encoding="utf-8")
+        self.assertNotIn(self.FLAG, content)
+        self.assertIn(self.FLAG, base.read_text(encoding="utf-8"))
+
+        store = PoMonoFormat(
+            translation,
+            template_store=PoMonoFormat(base, is_template=True),
+        )
+        unit = store.find_unit("hello", "Hello")[0]
+        self.assertIn(self.FLAG, unit.flags.format())
+
+    def test_android_clone_does_not_copy_source_flags(self) -> None:
+        template = Path(self.tempdir, "strings.xml")
+        translation = Path(self.tempdir, "strings-cs.xml")
+        template.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            "<resources>\n"
+            f'    <string name="hello" weblate-flags="{self.FLAG}">Hello</string>\n'
+            "</resources>\n",
+            encoding="utf-8",
+        )
+        AndroidFormat.add_language(translation, Language.objects.get(code="cs"), "")
+        store = AndroidFormat(
+            translation,
+            template_store=AndroidFormat(template, is_template=True),
+        )
+        unit, created = store.find_unit("hello", "Hello")
+        self.assertTrue(created)
+        unit.set_target("Ahoj")
+        store.add_unit(unit)
+        store.save()
+
+        content = translation.read_text(encoding="utf-8")
+        self.assertNotIn(self.FLAG, content)
+        self.assertIn(self.FLAG, template.read_text(encoding="utf-8"))
+
+        reparsed = AndroidFormat(
+            translation,
+            template_store=AndroidFormat(template, is_template=True),
+        )
+        unit, created = reparsed.find_unit("hello", "Hello")
+        self.assertFalse(created)
+        self.assertIn(self.FLAG, unit.flags.format())
+
+    def test_xliff_clone_does_not_copy_source_flags(self) -> None:
+        template = Path(self.tempdir, "en.xlf")
+        translation = Path(self.tempdir, "cs.xlf")
+        template.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">\n'
+            '  <file original="messages" source-language="en" datatype="plaintext">\n'
+            "    <body>\n"
+            f'      <trans-unit id="hello" weblate-flags="{self.FLAG}">\n'
+            "        <source>Hello</source>\n"
+            "        <target>Hello</target>\n"
+            "      </trans-unit>\n"
+            "    </body>\n"
+            "  </file>\n"
+            "</xliff>\n",
+            encoding="utf-8",
+        )
+        translation.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">\n'
+            '  <file original="messages" source-language="en" target-language="cs" datatype="plaintext">\n'
+            "    <body>\n"
+            "    </body>\n"
+            "  </file>\n"
+            "</xliff>\n",
+            encoding="utf-8",
+        )
+        store = XliffFormat(
+            translation,
+            template_store=XliffFormat(template, is_template=True),
+        )
+        unit, created = store.find_unit("messages///hello", "Hello")
+        self.assertTrue(created)
+        unit.set_target("Ahoj")
+        store.add_unit(unit)
+        store.save()
+
+        content = translation.read_text(encoding="utf-8")
+        self.assertNotIn(self.FLAG, content)
+        self.assertIn(self.FLAG, template.read_text(encoding="utf-8"))
+
+        reparsed = XliffFormat(
+            translation,
+            template_store=XliffFormat(template, is_template=True),
+        )
+        unit, created = reparsed.find_unit("messages///hello", "Hello")
+        self.assertFalse(created)
+        self.assertIn(self.FLAG, unit.flags.format())
+
+    def test_bilingual_new_language_keeps_flags(self) -> None:
+        base = Path(self.tempdir, "messages.po")
+        translation = Path(self.tempdir, "cs.po")
+        base.write_text(
+            'msgid ""\n'
+            'msgstr "Content-Type: text/plain; charset=UTF-8\\n"\n'
+            "\n"
+            f"#, {self.FLAG}\n"
+            'msgid "Hello"\n'
+            'msgstr ""\n',
+            encoding="utf-8",
+        )
+        PoFormat.add_language(
+            translation, Language.objects.get(code="cs"), base.as_posix()
+        )
+        self.assertIn(self.FLAG, translation.read_text(encoding="utf-8"))

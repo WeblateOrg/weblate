@@ -58,6 +58,7 @@ Weblate 2027.1.0
 * Fixed account removal when :ref:`e-mail authentication is disabled <disable-email-auth>` and hid the password field for users without a password.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
+* Monolingual translation units no longer copy :ref:`flags <custom-checks>` from the source string. The flags stay on the source and are still inherited.
 
 .. rubric:: Compatibility
 

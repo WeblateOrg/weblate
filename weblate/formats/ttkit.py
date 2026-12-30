@@ -331,6 +331,29 @@ def _get_csv_target_plural_form(row: WeblateCSVUnit) -> int:
     return result
 
 
+_STORED_FLAG_ATTRIBUTES = ("weblate-flags", "maxwidth", "size-unit", "font")
+
+
+def _clear_stored_flags(unit: object) -> bool:
+    """Remove flags stored on a translate-toolkit unit."""
+    changed = False
+    comments = getattr(unit, "typecomments", None)
+    if comments:
+        cast("Any", unit).typecomments = []
+        changed = True
+    element = getattr(unit, "xmlelement", None)
+    if element is not None:
+        for node in (element, *element.iterdescendants()):
+            for attr in _STORED_FLAG_ATTRIBUTES:
+                if attr in node.attrib:
+                    del node.attrib[attr]
+                    changed = True
+    for nested in getattr(unit, "units", ()) or ():
+        if nested is not unit and _clear_stored_flags(nested):
+            changed = True
+    return changed
+
+
 class TTKitUnit[U: TranslateToolkitUnit, F: "BaseTTKitFormat"](TranslationUnit[U, F]):
     @cached_property
     def locations(self):
@@ -448,11 +471,37 @@ class TTKitUnit[U: TranslateToolkitUnit, F: "BaseTTKitFormat"](TranslationUnit[U
         if self.template is not None and hasattr(self.template, "xmlelement"):
             yield self.template.xmlelement
 
+    def drop_stored_flags(self) -> bool:
+        if not self.has_unit():
+            return False
+        self._detach_shared_flag_storage()
+        changed = _clear_stored_flags(self.unit)
+        if changed:
+            self.invalidate_all_caches()
+        return changed
+
+    def _detach_shared_flag_storage(self) -> None:
+        """Give the cloned unit its own flag storage before flags are removed."""
+        if self.template is None or not self.has_unit():
+            return
+        unit = self.unit
+        template = self.template
+        unit_xml = getattr(unit, "xmlelement", None)
+        template_xml = getattr(template, "xmlelement", None)
+        if unit_xml is not None and unit_xml is template_xml:
+            unit.xmlelement = deepcopy(unit_xml)
+        unit_comments = getattr(unit, "typecomments", None)
+        template_comments = getattr(template, "typecomments", None)
+        if unit_comments is not None and unit_comments is template_comments:
+            unit.typecomments = list(unit_comments)
+
     def clone_template(self) -> None:
         super().clone_template()
 
         # do not copy notes from the template (#11133)
         self.unit.removenotes()
+        # Flags stay on the source unit and are inherited from the template (#22992).
+        self.drop_stored_flags()
 
     def untranslate(self, language) -> None:
         target: str | list[str]
@@ -779,6 +828,8 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
             if callback:
                 callback(store)
             store.untranslate_store(language, file_format_params=file_format_params)
+            if cls.monolingual:
+                store.drop_stored_unit_flags()
             cls.save_atomic(filename, store.save_content)
         elif cls.empty_file_template is not None:
             content = cls.get_new_file_content(
@@ -1019,6 +1070,10 @@ class BasePoUnit[U: pounit, F: BaseTTKitFormat](TTKitUnit[U, F]):
         We currently extract from typecomments.
         """
         yield from super().get_extra_flags()
+        # After a template clone, mainunit is the new translation unit. Source
+        # flags still have to come from the template.
+        if self.template is not None and self.mainunit is not self.template:
+            yield from self.template.typecomments
         yield from self.mainunit.typecomments
 
     @cached_property

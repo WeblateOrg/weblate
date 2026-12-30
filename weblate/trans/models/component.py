@@ -7698,6 +7698,17 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 raise ValidationError(msg)
             template_store.check_valid()
 
+    def _drop_copied_template_flags(self, filename: str) -> None:
+        """Remove source flags copied into a newly created translation file."""
+        if not self.has_template():
+            return
+        store = self.file_format_cls(
+            filename,
+            file_format_params=self.file_format_params,
+        )
+        if store.drop_stored_unit_flags():
+            store.save()
+
     @transaction.atomic
     def add_new_language(
         self,
@@ -7807,6 +7818,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 base_filename,
                 file_format_params=self.file_format_params,
             )
+            self._drop_copied_template_flags(fullname)
             if send_signal:
                 translation_post_add.send(
                     sender=self.__class__, translation=translation
@@ -7887,6 +7899,8 @@ class Component(  # ruff: ignore[too-many-public-methods]
             base,
             file_format_params=self.file_format_params,
         )
+        if not translation.is_template:
+            self._drop_copied_template_flags(fullname)
         translation.drop_store_cache()
         if send_post_add_signal:
             translation_post_add.send(sender=self.__class__, translation=translation)
