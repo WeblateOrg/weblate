@@ -390,7 +390,11 @@ class ChangesCSVView(ChangesView):
         if not request.user.has_perm("change.download", self.path_object):
             raise PermissionDenied
 
-        object_list = self.get_queryset()[:2000]
+        if {"user", "exclude_user"} & self.changes_form.errors.keys():
+            # Do not fall back to an unfiltered download
+            object_list = Change.objects.none()
+        else:
+            object_list = self.get_queryset()[:2000]
 
         # Always output in english
         activate("en")

@@ -1189,8 +1189,18 @@ class ChangesTest(ReusableViewTestCase):
                 translation=self.translation, user=user, action=ActionEvents.LOCK
             )
         csv_url = reverse("changes-csv", kwargs={"path": self.project.get_url_path()})
-        unfiltered = self.client.get(csv_url)
-        self.assertEqual(unfiltered.status_code, 200)
+        header = b"timestamp,action,user,url,target,edit_distance\r\n"
+        other_filters: tuple[dict[str, str | int], ...] = (
+            {},
+            {"action": ActionEvents.LOCK},
+            {"period": "01/01/2000 - 12/31/2099"},
+        )
+        for params in other_filters:
+            with self.subTest(params=params):
+                response = self.client.get(csv_url, params)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.content.startswith(header))
+                self.assertEqual(len(response.content.splitlines()), 3)
 
         # Existing user has to look the same as a missing one
         for username in ("hidden-author", "missing-author"):
@@ -1207,8 +1217,10 @@ class ChangesTest(ReusableViewTestCase):
                     )
                     self.assertEqual(document.findall("channel/item"), [])
 
-                    response = self.client.get(csv_url, {field: username})
-                    self.assertEqual(response.content, unfiltered.content)
+                    # The download is empty regardless of the other filters
+                    for params in other_filters:
+                        response = self.client.get(csv_url, {field: username, **params})
+                        self.assertEqual(response.content, header)
 
         # The download includes all authors regardless of their visibility
         response = self.client.get(csv_url, {"user": self.anotheruser.username})
