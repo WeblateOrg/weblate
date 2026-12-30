@@ -40,7 +40,7 @@ from weblate.workspaces.models import Workspace
 if TYPE_CHECKING:
     from django.db.models import Model
 
-    from weblate.auth.models import AuthenticatedHttpRequest, User
+    from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.utils.forms import UserField
 
 
@@ -142,11 +142,7 @@ class ChangesView(PathViewMixin, ListView):
 
     def setup(self, *args, **kwargs) -> None:
         super().setup(*args, **kwargs)
-        self.changes_form = ChangesForm(
-            self.request.user,
-            data=self.request.GET,
-            author_visible=self.author_is_visible,
-        )
+        self.changes_form = ChangesForm(data=self.request.GET)
         if self.request.user.has_perm("user.view") or self.request.user.has_perm(
             "user.edit"
         ):
@@ -157,42 +153,6 @@ class ChangesView(PathViewMixin, ListView):
         self.date_form = ChangesDateForm(data=self.request.GET)
         self.older_cursor: dict[str, str | int] | None = None
         self.newer_cursor: dict[str, str | int] | None = None
-
-    def get_change_params(self) -> dict[str, Model]:
-        if self.path_object is None:
-            return {}
-        if isinstance(self.path_object, Project):
-            return {"project": self.path_object}
-        if isinstance(self.path_object, Component):
-            return {"component": self.path_object}
-        if isinstance(self.path_object, Translation):
-            return {"translation": self.path_object}
-        if isinstance(self.path_object, Unit):
-            return {"unit": self.path_object}
-        if isinstance(self.path_object, Language):
-            return {"language": self.path_object}
-        if isinstance(self.path_object, ProjectLanguage):
-            return {
-                "project": self.path_object.project,
-                "language": self.path_object.language,
-            }
-        if isinstance(self.path_object, Workspace):
-            return {"workspace": self.path_object}
-        msg = f"Unsupported {self.path_object}"
-        raise TypeError(msg)
-
-    def get_scoped_changes(self):
-        return Change.objects.last_changes(
-            self.request.user, **self.get_change_params()
-        )
-
-    def author_is_visible(self, target: User) -> bool:
-        result = filter_contributor_changes(
-            self.get_scoped_changes(),
-            self.request.user,
-            enabled=self.require_contributor_access_for_author_filters,
-        )
-        return result.filter(user=target).exists()
 
     def get_request_param(self, request: AuthenticatedHttpRequest, param: str) -> str:
         value = request.GET.get(param)
@@ -242,6 +202,29 @@ class ChangesView(PathViewMixin, ListView):
         """Return list of changes to browse."""
         filters = {}
         excludes = {}
+        params: dict[str, Model]
+        if self.path_object is None:
+            params = {}
+        elif isinstance(self.path_object, Project):
+            params = {"project": self.path_object}
+        elif isinstance(self.path_object, Component):
+            params = {"component": self.path_object}
+        elif isinstance(self.path_object, Translation):
+            params = {"translation": self.path_object}
+        elif isinstance(self.path_object, Unit):
+            params = {"unit": self.path_object}
+        elif isinstance(self.path_object, Language):
+            params = {"language": self.path_object}
+        elif isinstance(self.path_object, ProjectLanguage):
+            params = {
+                "project": self.path_object.project,
+                "language": self.path_object.language,
+            }
+        elif isinstance(self.path_object, Workspace):
+            params = {"workspace": self.path_object}
+        else:
+            msg = f"Unsupported {self.path_object}"
+            raise TypeError(msg)
 
         form = self.changes_form
         if form.is_valid():
@@ -259,7 +242,7 @@ class ChangesView(PathViewMixin, ListView):
             elif exclude_user := form.cleaned_data.get("exclude_user"):
                 excludes["user"] = exclude_user
 
-        result = self.get_scoped_changes()
+        result = Change.objects.last_changes(self.request.user, **params)
 
         result = filter_contributor_changes(
             result,

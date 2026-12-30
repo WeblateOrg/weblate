@@ -46,7 +46,6 @@ Weblate 2027.1.0
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
-* Required :ref:`profile access <privacy-configuration>`, or a change the viewer can already see, to filter history by another user's name.
 * Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 
 .. rubric:: Bug fixes

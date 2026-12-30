@@ -8,7 +8,7 @@ import copy
 import json
 import re
 from collections import defaultdict
-from collections.abc import Callable, Mapping, MutableMapping, Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 from datetime import datetime, timedelta
 from itertools import chain
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypedDict, cast
@@ -5339,33 +5339,6 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Date range"),
         required=False,
     )
-
-    def __init__(
-        self,
-        user: User,
-        *args,
-        author_visible: Callable[[User], bool] | None = None,
-        **kwargs,
-    ) -> None:
-        super().__init__(*args, **kwargs)
-        self.viewer = user
-        self.author_visible = author_visible
-
-    def clean_author_filter(self, field: str) -> User | None:
-        user = self.cleaned_data[field]
-        if user is None:
-            return None
-        if can_view_profile(self.viewer, user):
-            return user
-        if self.author_visible is not None and self.author_visible(user):
-            return user
-        raise ValidationError(gettext("Could not find any such user."))
-
-    def clean_user(self) -> User | None:
-        return self.clean_author_filter("user")
-
-    def clean_exclude_user(self) -> User | None:
-        return self.clean_author_filter("exclude_user")
 
     def items(self):
         items = []
