@@ -125,6 +125,27 @@ class HTMLSanitizerTestCase(SimpleTestCase):
     def test_clean(self) -> None:
         self.assertEqual(self.sanitize("<b>translation</b>", "text"), "translation")
 
+    def test_auto_safe_html_preserves_markdown_text(self) -> None:
+        for flags in ("auto-safe-html,md-text", "auto-safe-html,md-text,safe-mdx"):
+            for text in (
+                "A & B > C",
+                "Keep &copy; and &amp; as written",
+                "Use `a && b` here",
+                "a < 3 && b > 5",
+            ):
+                with self.subTest(flags=flags, text=text):
+                    self.assertEqual(self.sanitize(text, "Title", flags), text)
+
+    def test_auto_safe_html_sanitizes_markdown_markup(self) -> None:
+        flags = "auto-safe-html,md-text"
+        self.assertEqual(
+            self.sanitize("Title<script>bad()</script>", "Title", flags), "Title"
+        )
+
+    def test_explicit_safe_html_escapes_markdown_text(self) -> None:
+        flags = "auto-safe-html,md-text,safe-html"
+        self.assertEqual(self.sanitize("A & B", "Title", flags), "A &amp; B")
+
     def test_clean_many_nonbreaking_spaces(self) -> None:
         text = "\u00a0" * 20_000
         self.assertEqual(self.sanitize(text, "source", "safe-html"), text)

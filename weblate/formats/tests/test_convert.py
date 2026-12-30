@@ -16,6 +16,8 @@ from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 from lxml import etree
 
+from weblate.checks.flags import Flags
+from weblate.checks.markup import SafeHTMLCheck
 from weblate.formats.convert import (
     AsciiDocFormat,
     DokuWikiFormat,
@@ -31,6 +33,7 @@ from weblate.formats.convert import (
 )
 from weblate.formats.helpers import NamedBytesIO
 from weblate.formats.tests.test_formats import BaseFormatTest
+from weblate.trans.autofixes.html import BleachHTML
 from weblate.trans.tests.factories import make_unit
 from weblate.trans.tests.utils import get_test_file
 from weblate.utils.state import STATE_FUZZY, STATE_TRANSLATED
@@ -604,6 +607,63 @@ Last translation
 
 
 class MarkdownFormatSaveTest(SimpleTestCase):
+    def assert_html_cleanup(
+        self, part: ConvertPoUnit, target: str, expected: str
+    ) -> None:
+        for explicit in (False, True):
+            with self.subTest(explicit_safe_html=explicit):
+                flags = Flags(*part.parent.check_flags, part.flags)
+                if explicit:
+                    flags.merge("safe-html")
+                unit = make_unit(source=part.source, flags=flags)
+                changed = target != expected
+                self.assertEqual(
+                    SafeHTMLCheck().check_single(part.source, target, unit), changed
+                )
+                self.assertEqual(
+                    BleachHTML().fix_target([target], unit), ([expected], changed)
+                )
+
+    def test_skip_html_cleanup_in_frontmatter(self) -> None:
+        content = b'---\ntitle: "Contact"\n---\n\nBody\n'
+        for format_class in (MarkdownFormat, MDXFormat):
+            for translate_values in (False, True):
+                with self.subTest(
+                    format=format_class.format_id, translate_values=translate_values
+                ):
+                    storage = format_class(
+                        NamedBytesIO(f"test.{format_class.extension()}", content),
+                        is_template=True,
+                        file_format_params={
+                            "md_frontmatter_translate_values": translate_values
+                        },
+                    )
+                    frontmatter, body = storage.content_units
+                    target = frontmatter.source.replace(
+                        "Contact", "Contact & <b>Legal</b>"
+                    )
+                    self.assert_html_cleanup(frontmatter, target, target)
+                    self.assert_html_cleanup(body, "<b>Body</b>", "Body")
+
+    def test_html_cleanup_for_merged_frontmatter_values(self) -> None:
+        content = (
+            b"---\ntitle: Contact\nsummary: Info\nsubtitle: Info\n---\n\nContact\n"
+        )
+        for format_class in (MarkdownFormat, MDXFormat):
+            with self.subTest(format=format_class.format_id):
+                storage = format_class(
+                    NamedBytesIO(f"test.{format_class.extension()}", content),
+                    is_template=True,
+                    file_format_params={
+                        "md_frontmatter_translate_values": True,
+                        "merge_duplicates": True,
+                    },
+                )
+                self.assertEqual(len(storage.content_units), 2)
+                units = {unit.source: unit for unit in storage.content_units}
+                self.assert_html_cleanup(units["Contact"], "<b>Contact</b>", "Contact")
+                self.assert_html_cleanup(units["Info"], "<b>Info</b>", "<b>Info</b>")
+
     def test_repeated_frontmatter_values_save_distinct_targets(self) -> None:
         content = "---\ntitle: Repeated\nsummary: Repeated\n---\n\nBody\n"
         params: FileFormatParams = {
