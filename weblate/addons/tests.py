@@ -10696,6 +10696,57 @@ class TestRemoval(ComponentTestCase):
 
 
 class AutoTranslateAddonTest(ComponentTestCase):
+    def test_source_edit_retranslates_previously_automatic_translation(self) -> None:
+        self.make_manager()
+        component = self.create_json_mono(name="SourceEdit", project=self.project)
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(context="hello")
+        source_unit = unit.source_unit
+        new_source = "Updated source"
+        with self.captureOnCommitCallbacks(execute=True):
+            unit.translate(
+                self.user,
+                "Old translation",
+                STATE_TRANSLATED,
+                change_action=ActionEvents.AUTO,
+            )
+        unit.refresh_from_db()
+        self.assertTrue(unit.automatically_translated)
+        addon = AutoTranslateAddon.create(
+            acting_user=self.user,
+            project=self.project,
+            run=False,
+            configuration={
+                "q": "state:needs-rewriting",
+                "auto_source": "mt",
+                "engines": ["weblate-translation-memory"],
+                "mode": "translate",
+            },
+        )
+        memory = Memory.objects.create(
+            source_language=component.source_language,
+            target_language=translation.language,
+            source=new_source,
+            target="New translation",
+            origin="test",
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.create(
+            memory=memory, scope=MemoryScope.SCOPE_USER, user=addon.user
+        )
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = client.post(
+                reverse("api:unit-source", kwargs={"pk": source_unit.pk}),
+                {"source": [new_source], "content_hash": source_unit.content_hash},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.data)
+        unit.refresh_from_db()
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+        self.assertEqual(unit.target, memory.target)
+
     def test_screenshot_change_event_scopes_strings(self) -> None:
         addon = AutoTranslateAddon.create(
             acting_user=get_test_actor(self),
