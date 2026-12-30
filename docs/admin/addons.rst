@@ -125,6 +125,9 @@ repository scan exceeds 100,000 paths or matching translation files would
 require more than 1,000,000 path-to-mask comparisons. When all masks have a
 single wildcard in the filename, Weblate only counts comparisons within the
 same directory. Otherwise it counts every path against every mask.
+Matching paths, rendering component names, and scanning translation masks
+share a 15-second deadline. Paths at a different directory depth from a mask
+are skipped before matching.
 
 You can specify up to 32 exclusion expressions. Weblate allows up to 1,000,000
 path filter comparisons per scan. If a filter times out, a scan exceeds its

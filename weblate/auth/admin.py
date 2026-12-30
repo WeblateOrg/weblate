@@ -22,6 +22,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 
 from weblate.accounts.forms import FullNameField, UniqueEmailMixin, UniqueUsernameField
 from weblate.accounts.inactivity import account_expiry_days
+from weblate.accounts.sessions import retain_password_session
 from weblate.accounts.utils import remove_user
 from weblate.auth.audit import (
     audit_membership_limits,
@@ -338,7 +339,8 @@ class WeblateUserAdmin(WeblateAuthAdmin, UserAdmin):
             obj = self.get_object(request, unquote(object_id))
             if obj is not None and self.has_change_permission(request, obj):
                 return self.verify_admin_request(request)
-        return super().user_change_password(request, object_id, form_url)
+        with retain_password_session(request):
+            return super().user_change_password(request, object_id, form_url)
 
     def has_delete_permission(self, request: HttpRequest, obj=None):
         if obj and obj.account_edit_blocked(request.user):

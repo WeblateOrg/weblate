@@ -174,43 +174,42 @@ PROJECT_INCONSISTENT_MATCHES_SQL = f"""
 """  # ruff: ignore[suspicious-sql-string-construction]
 
 PROJECT_REUSED_MATCHES_SQL = """
-    public_peer_groups AS MATERIALIZED (
-        SELECT plural_id, source_language_id,
-               ARRAY_AGG(id) FILTER (WHERE NOT restricted) AS translation_ids
-        FROM eligible_translations
-        GROUP BY plural_id, source_language_id
+    boundary_sources AS (
+        SELECT u.target, t.plural_id, t.source_language_id,
+               CASE WHEN t.restricted THEN t.component_id END AS restricted_id,
+               MIN(u.source) AS first_source, MAX(u.source) AS last_source,
+               MIN(LOWER(u.source)) AS first_folded,
+               MAX(LOWER(u.source)) AS last_folded,
+               BOOL_OR(t.language_id <> ALL (%s::integer[])) AS has_sensitive,
+               BOOL_OR(t.language_id = ANY (%s::integer[])) AS has_insensitive
+        FROM trans_unit u
+        JOIN eligible_translations t ON t.id = u.translation_id
+        WHERE u.translation_id = ANY (ARRAY(SELECT id FROM eligible_translations))
+          AND u.state >= %s AND MD5(LOWER(u.target)) <> MD5('')
+        GROUP BY u.target, t.plural_id, t.source_language_id, restricted_id
     ),
-    restricted_peer_groups AS MATERIALIZED (
-        SELECT component_id, plural_id, source_language_id,
-               ARRAY_AGG(id) AS translation_ids
-        FROM eligible_translations
-        WHERE restricted
-        GROUP BY component_id, plural_id, source_language_id
+    visible_sources AS (
+        -- Public units see only public sources. Restricted units also see
+        -- sources from their own component. Other restricted components do
+        -- not see one another.
+        SELECT b.target, b.plural_id, b.source_language_id,
+               b.has_sensitive, b.has_insensitive,
+               LEAST(b.first_source, p.first_source) AS first_source,
+               GREATEST(b.last_source, p.last_source) AS last_source,
+               LEAST(b.first_folded, p.first_folded) AS first_folded,
+               GREATEST(b.last_folded, p.last_folded) AS last_folded
+        FROM boundary_sources b
+        LEFT JOIN boundary_sources p
+          ON p.target = b.target AND p.plural_id = b.plural_id
+         AND p.source_language_id = b.source_language_id
+         AND p.restricted_id IS NULL
     )
-    SELECT DISTINCT u.target, t.plural_id, t.source_language_id, MD5(LOWER(u.target))
-        AS target_hash
-    FROM trans_unit u
-    JOIN eligible_translations t ON t.id = u.translation_id
-    JOIN public_peer_groups g
-      ON g.plural_id = t.plural_id
-     AND g.source_language_id = t.source_language_id
-    LEFT JOIN restricted_peer_groups r
-      ON t.restricted AND r.component_id = t.component_id
-     AND r.plural_id = t.plural_id
-     AND r.source_language_id = t.source_language_id
-    WHERE u.translation_id = ANY (ARRAY(SELECT id FROM eligible_translations))
-      AND u.state >= %s AND MD5(LOWER(u.target)) <> MD5('')
-      AND EXISTS(
-          SELECT 1 FROM trans_unit peer
-          WHERE peer.translation_id = ANY (g.translation_ids || r.translation_ids)
-            AND peer.state >= %s
-            AND MD5(LOWER(peer.target)) = MD5(LOWER(u.target))
-            AND peer.target = u.target
-            AND CASE WHEN t.language_id = ANY (%s::integer[])
-                THEN MD5(LOWER(peer.source)) <> MD5(LOWER(u.source))
-                ELSE peer.source <> u.source END
-      )
-    ORDER BY target_hash, u.target, t.plural_id, t.source_language_id
+    SELECT DISTINCT target, plural_id, source_language_id,
+           MD5(LOWER(target)) AS target_hash
+    FROM visible_sources
+    WHERE (has_sensitive AND first_source <> last_source)
+       OR (has_insensitive AND first_folded <> last_folded)
+    ORDER BY target_hash, target, plural_id, source_language_id
     LIMIT 20
 """
 
@@ -240,7 +239,8 @@ def project_batch_matches(
     if check_id == "reused":
         query = PROJECT_REUSED_MATCHES_SQL
         fields = ("target", "plural_id", "check_source_language", "target_hash")
-        params = (*params, STATE_TRANSLATED, _case_insensitive_languages())
+        insensitive = _case_insensitive_languages()
+        params = (*eligible_params, insensitive, insensitive, STATE_TRANSLATED)
     else:
         query = PROJECT_INCONSISTENT_MATCHES_SQL
         fields = ("id_hash", "check_source_language", "plural_id")
@@ -362,6 +362,79 @@ def reused_peer_condition(project: Project, *, custom_sources: bool) -> Case:
     )
 
 
+def _reused_visible_unit_ids(
+    units: UnitQuerySet, group_fields: tuple[str, ...]
+) -> dict[tuple[object, ...], set[int]]:
+    """Find reused units with one scan per target group and visibility boundary."""
+    from weblate.trans.models import Project  # ruff: ignore[import-outside-top-level]
+
+    public_access = {Project.ACCESS_PUBLIC, Project.ACCESS_PROTECTED}
+    rows = units.order_by().values(
+        "pk",
+        "state",
+        "check_source",
+        "translation__language_id",
+        "translation__component_id",
+        "translation__component__restricted",
+        "translation__component__project_id",
+        "translation__component__project__access_control",
+        *group_fields,
+    )
+    # Keep only two distinct source values in each bucket. Two are enough to
+    # decide whether a source has a different visible peer, regardless of the
+    # number of copies of either source.
+    source_buckets: dict[tuple[object, ...], tuple[set[str], set[str]]] = defaultdict(
+        lambda: (set(), set())
+    )
+
+    def remember(key: tuple[object, ...], source: str) -> None:
+        exact, folded = source_buckets[key]
+        if len(exact) < 2:
+            exact.add(source)
+        if len(folded) < 2:
+            folded.add(source.lower())
+
+    for row in rows.iterator(chunk_size=500):
+        if row["state"] < STATE_TRANSLATED:
+            continue
+        group = tuple(row[field] for field in group_fields)
+        source = row["check_source"]
+        component_id = row["translation__component_id"]
+        project_id = row["translation__component__project_id"]
+        if row["translation__component__restricted"]:
+            remember((group, "restricted", component_id), source)
+        else:
+            remember((group, "project", project_id), source)
+            if row["translation__component__project__access_control"] in public_access:
+                remember((group, "workspace"), source)
+
+    insensitive = set(_case_insensitive_languages())
+    result: dict[tuple[object, ...], set[int]] = defaultdict(set)
+    for row in rows.iterator(chunk_size=500):
+        group = tuple(row[field] for field in group_fields)
+        source = row["check_source"]
+        folded = row["translation__language_id"] in insensitive
+        if folded:
+            source = source.lower()
+        project_id = row["translation__component__project_id"]
+        keys: tuple[tuple[object, ...], ...] = (
+            ((group, "workspace"),)
+            if row["translation__component__project__access_control"] in public_access
+            else ((group, "project", project_id),)
+        )
+        if row["translation__component__restricted"]:
+            keys += ((group, "restricted", row["translation__component_id"]),)
+        for key in keys:
+            bucket = source_buckets.get(key)
+            if bucket is None:
+                continue
+            values = bucket[1 if folded else 0]
+            if len(values) > 1 or (values and source not in values):
+                result[group].add(row["pk"])
+                break
+    return result
+
+
 def propagated_peer_condition(
     project: Project, check_id: str, *, custom_sources: bool
 ) -> Case:
@@ -411,11 +484,15 @@ def workspace_check_units(component: Component, check_id: str) -> UnitQuerySet:
         ).exclude(target="")
         fields += ("target",)
         limit = 20
-    peers = units.alias(
-        has_peer=propagated_peer_condition(
-            component.project, check_id, custom_sources=True
-        )
-    ).filter(has_peer=True)
+    peers = (
+        units.alias(
+            has_peer=propagated_peer_condition(
+                component.project, check_id, custom_sources=True
+            )
+        ).filter(has_peer=True)
+        if check_id == "inconsistent"
+        else None
+    )
     candidate_fields = fields
     if check_id == "inconsistent":
         candidate_fields += ("translation__language_id",)
@@ -432,6 +509,7 @@ def workspace_check_units(component: Component, check_id: str) -> UnitQuerySet:
         )
     candidates = candidates.order_by(*candidate_fields)
     groups = []
+    reused_ids: set[int] = set()
     with closing(candidates.iterator(chunk_size=100)) as rows:
 
         def distinct_groups() -> Iterable[dict[str, object]]:
@@ -444,16 +522,28 @@ def workspace_check_units(component: Component, check_id: str) -> UnitQuerySet:
 
         for page in batched(distinct_groups(), 100):
             group_filter = reduce(lambda query, group: query | Q(**group), page, Q())
-            groups.extend(
-                peers.filter(group_filter)
-                .values(*fields)
-                .order_by(*fields)
-                .distinct()[: limit - len(groups)]
-            )
+            if peers is None:
+                visible = _reused_visible_unit_ids(units.filter(group_filter), fields)
+                for group in page:
+                    ids = visible.get(tuple(group[field] for field in fields))
+                    if ids:
+                        groups.append(group)
+                        reused_ids.update(ids)
+                        if len(groups) == limit:
+                            break
+            else:
+                groups.extend(
+                    peers.filter(group_filter)
+                    .values(*fields)
+                    .order_by(*fields)
+                    .distinct()[: limit - len(groups)]
+                )
             if len(groups) == limit:
                 break
     if not groups:
         return units.none()
+    if peers is None:
+        return units.filter(pk__in=reused_ids).prefetch().prefetch_bulk()
     return (
         peers.filter(reduce(lambda query, group: query | Q(**group), groups, Q()))
         .prefetch()
@@ -469,6 +559,26 @@ def evaluate_workspace_checks(
     if first is None:
         return
     project = first.translation.component.project
+    if check.check_id == "reused":
+        group_fields = (
+            "target",
+            "translation__plural_id",
+            "check_source_language",
+            "check_source_number",
+            "check_source_formula",
+            "check_source_type",
+        )
+        visible = _reused_visible_unit_ids(units.with_effective_source(), group_fields)
+        matching = set().union(*visible.values()) if visible else set()
+        for unit in units.iterator(chunk_size=500):
+            yield (
+                unit,
+                check.applies_to_propagated_unit(unit)
+                and not check.ignore_state(unit)
+                and not check.should_skip(unit)
+                and unit.pk in matching,
+            )
+        return
     units = units.annotate(
         has_peer=propagated_peer_condition(project, check.check_id, custom_sources=True)
     )
@@ -503,6 +613,55 @@ def stale_project_check_units(
         Q(has_visible_peer=False)
         | Q(translation__component__allow_translation_propagation=False)
     )
+
+
+def _iter_reused_custom_units(
+    source_units: UnitQuerySet, plural_fields: tuple[str, ...]
+) -> Iterable[Unit]:
+    """Verify grouped effective sources without a peer lookup for every unit."""
+    fields = (
+        "target",
+        "translation__plural_id",
+        "check_source_language",
+        *plural_fields,
+    )
+    candidates = (
+        source_units.filter(translation__plural__number__gt=1)
+        .order_by()
+        .annotate(target_hash=MD5(Lower("target")))
+        .values(*fields, "target_hash")
+        .alias(first_source=Min("check_source"), last_source=Max("check_source"))
+        .exclude(first_source=F("last_source"))
+        .order_by("target_hash", *fields)
+    )
+    valid_groups = 0
+    with closing(candidates.iterator(chunk_size=100)) as rows:
+        for page in batched(rows, 100):
+            query = Q()
+            for match in page:
+                query |= Q(
+                    target=match["target"],
+                    target__lower__md5=match["target_hash"],
+                    **{field: match[field] for field in fields if field != "target"},
+                )
+            visible = _reused_visible_unit_ids(source_units.filter(query), fields)
+            matching_ids = set().union(*visible.values()) if visible else set()
+            if not matching_ids:
+                continue
+            matched_units = {
+                unit.pk: unit
+                for unit in source_units.filter(pk__in=matching_ids)
+                .prefetch()
+                .prefetch_bulk()
+            }
+            for match in page:
+                ids = visible.get(tuple(match[field] for field in fields), set())
+                if ids:
+                    for unit_id in sorted(ids):
+                        yield matched_units[unit_id]
+                    valid_groups += 1
+                    if valid_groups == 20:
+                        return
 
 
 class PluralsCheck(TargetCheck):
@@ -943,40 +1102,13 @@ class ReusedCheck(TargetCheck, BatchCheckMixin):
         # List strings with different sources
         # Limit this to 20 strings, otherwise the resulting query is too slow
         # Use ordering to make the limit deterministic
-        plural_fields = (
-            ("check_source_number", "check_source_formula", "check_source_type")
-            if custom_sources
-            else ()
-        )
         if custom_sources:
-            matches = (
-                source_units.annotate(
-                    has_peer=reused_peer_condition(
-                        component.project, custom_sources=custom_sources
-                    )
-                )
-                .filter(has_peer=True)
-                .annotate(plural_id=F("translation__plural_id"))
-                .values(
-                    "target",
-                    "plural_id",
-                    "check_source_language",
-                    *plural_fields,
-                )
-                .annotate(target_hash=MD5(Lower("target")))
-                .order_by(
-                    "target_hash",
-                    "target",
-                    "translation__plural_id",
-                    "check_source_language",
-                    *plural_fields,
-                )
-                .distinct()[:20]
+            yield from _iter_reused_custom_units(
+                source_units,
+                ("check_source_number", "check_source_formula", "check_source_type"),
             )
-            # Fetch the bounded result before yielding units to the caller.
-            match_rows = list(matches)
-        else:
-            match_rows = project_batch_matches(component.project, "reused")
+            return
+        match_rows = project_batch_matches(component.project, "reused")
 
         valid_groups = 0
         for match_batch in batched(match_rows, 20):
@@ -990,7 +1122,6 @@ class ReusedCheck(TargetCheck, BatchCheckMixin):
                                 & Q(target=y["target"])
                                 & Q(translation__plural_id=y["plural_id"])
                                 & Q(check_source_language=y["check_source_language"])
-                                & Q(**{field: y[field] for field in plural_fields})
                             )
                         ),
                         match_batch,
@@ -1013,7 +1144,6 @@ class ReusedCheck(TargetCheck, BatchCheckMixin):
                     unit.translation.plural_id,
                     unit.effective_source_language.pk,
                     unit.target,
-                    *(getattr(unit, field) for field in plural_fields),
                 )
                 source = unit.effective_source
                 if peer.restricted:
@@ -1029,7 +1159,6 @@ class ReusedCheck(TargetCheck, BatchCheckMixin):
                     match["plural_id"],
                     match["check_source_language"],
                     match["target"],
-                    *(match[field] for field in plural_fields),
                 )
                 eligible = []
                 for unit in candidates[key]:

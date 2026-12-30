@@ -8,8 +8,11 @@ from typing import TYPE_CHECKING
 
 from django.contrib import admin
 from django.contrib.admin import RelatedOnlyFieldListFilter
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.utils.translation import gettext_lazy
 
+from weblate.billing import policy
 from weblate.utils.change_origin import acting_user_context
 from weblate.wladmin.models import WeblateModelAdmin
 
@@ -50,8 +53,44 @@ class PlanAdmin(WeblateModelAdmin):
     list_filter = ("public", "change_access_control")
 
 
+class FinancialAdmin(WeblateModelAdmin):
+    """Recheck the original and destination billing on the write path."""
+
+    def check_billings(self, queryset, destination=None) -> None:
+        if not policy.configured():
+            return
+        # Lock parents in the same order as merge_billings. A merge can
+        # move invoices while we wait, so revalidate their owners afterwards.
+        field = "billing_id" if self.model is Invoice else "pk"
+        ids = set(queryset.values_list(field, flat=True))
+        if destination is not None:
+            ids.add(destination)
+        for billing in (
+            Billing.objects.filter(pk__in=ids).order_by("pk").select_for_update()
+        ):
+            policy.require_local(billing)
+        if self.model is Invoice:
+            owners = (
+                queryset.order_by("pk")
+                .select_for_update(of=("self",))
+                .values_list(field, flat=True)
+            )
+            if not set(owners).issubset(ids):
+                raise PermissionDenied
+
+    @transaction.atomic
+    def delete_queryset(self, request, queryset) -> None:
+        self.check_billings(queryset)
+        super().delete_queryset(request, queryset)
+
+    @transaction.atomic
+    def delete_model(self, request, obj) -> None:
+        self.check_billings(self.model.objects.filter(pk=obj.pk))
+        super().delete_model(request, obj)
+
+
 @admin.register(Billing)
-class BillingAdmin(WeblateModelAdmin):
+class BillingAdmin(FinancialAdmin):
     workspace_display_field = "workspace"
     list_display = (
         "list_projects",
@@ -84,10 +123,17 @@ class BillingAdmin(WeblateModelAdmin):
             return "none projects associated"
         return ",".join(project.name for project in obj.all_projects)
 
+    @transaction.atomic
     def save_model(self, request, obj, form, change) -> None:
         old_plan = None
         if change:
-            old_plan = Billing.objects.select_related("plan").get(pk=obj.pk).plan
+            current = (
+                Billing.objects.select_related("plan")
+                .select_for_update(of=("self",))
+                .get(pk=obj.pk)
+            )
+            policy.require_local(current)
+            old_plan = current.plan
         with acting_user_context(request.user):
             super().save_model(request, obj, form, change)
         if old_plan is not None and old_plan.pk != obj.plan_id:
@@ -114,7 +160,7 @@ class BillingAdmin(WeblateModelAdmin):
 
 
 @admin.register(Invoice)
-class InvoiceAdmin(WeblateModelAdmin):
+class InvoiceAdmin(FinancialAdmin):
     list_display = ("billing", "start", "end", "amount", "currency", "ref")
     list_filter = (
         "currency",
@@ -124,3 +170,8 @@ class InvoiceAdmin(WeblateModelAdmin):
     date_hierarchy = "end"
     ordering = ("billing", "-start")
     autocomplete_fields = ("billing",)
+
+    @transaction.atomic
+    def save_model(self, request, obj, form, change) -> None:
+        self.check_billings(Invoice.objects.filter(pk=obj.pk), obj.billing_id)
+        super().save_model(request, obj, form, change)

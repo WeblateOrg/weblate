@@ -31,8 +31,37 @@ if TYPE_CHECKING:
     from weblate.auth.models import AuthenticatedHttpRequest
 
 
+def validate_identity(backend, user, social, identity) -> None:
+    """Lock account first, then verify the exact association used for sign-in."""
+    current = User.objects.select_for_update().filter(pk=identity[0]).first()
+    if (
+        current is None
+        or user is None
+        or user.pk != current.pk
+        or social is None
+        or social.pk != identity[1]
+        or not constant_time_compare(identity[2], current.get_session_auth_hash())
+        or not current.social_auth.select_for_update()
+        .filter(pk=social.pk, provider=backend.name, uid=social.uid)
+        .exists()
+    ):
+        raise AuthSessionError(
+            backend, code="weblate.confirmation_expired", stage="pipeline"
+        )
+
+
 class WeblateStrategy(DjangoStrategy):
     invalid_partial_token: str | None = None
+
+    @transaction.atomic
+    def authenticate(self, backend, **kwargs: object):
+        # Provider exchange has finished. Keep the identity locked across the
+        # local pipeline, including resumed steps that skip social_user.
+        if identity := kwargs.get("weblate_identity"):
+            validate_identity(
+                backend, kwargs.get("user"), kwargs.get("social"), identity
+            )
+        return super().authenticate(backend, **kwargs)
 
     def partial_load(self, token: str) -> PartialMixin | None:
         from weblate.accounts.pipeline import (  # ruff: ignore[import-outside-top-level]
