@@ -21,7 +21,7 @@ HEAD_COMMIT=$(git rev-parse HEAD)
 # Copy the current file to survive checkout
 MIGRATE_DIR=$(mktemp -d)
 cp ci/migrate-override.txt "$MIGRATE_DIR/migrate-override.txt"
-cp -r ci/migrate-scripts "$MIGRATE_DIR/"
+cp -R ci/migrate-scripts "$MIGRATE_DIR/"
 
 print_step "Testing migration from $TAG..."
 cleanup_database
