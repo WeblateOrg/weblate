@@ -1,0 +1,9 @@
+{% load i18n %}
+
+<form method="post"
+      class="d-inline-block mb-3"
+      action="{% url 'gitlab-connect' selected_workspace.pk host.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next_url }}" />
+  <button type="submit" class="btn btn-primary">{% translate "Connect GitLab account" %}{% if gitlab_hosts|length > 1 %} ({{ host.hostname }}){% endif %}</button>
+</form>

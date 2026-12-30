@@ -6,6 +6,7 @@ Weblate 2027.1.0
 .. rubric:: New features
 
 * :ref:`addon-weblate.discovery.discovery` supports a ``category`` named group in the match expression to create categories for newly discovered components.
+* Added :ref:`GitLab workspace connections <gitlab-integration>` for importing repositories, receiving signed push notifications, and opening merge requests.
 * Added an optional :ref:`commercial billing policy <billing-policy>` for integrations that manage payments externally.
 * Added :ref:`active session management <active-sessions>` to the user profile.
 
@@ -47,6 +48,7 @@ Weblate 2027.1.0
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
+* Bounded component discovery matching work across paths, masks, and templates.
 
 .. rubric:: Bug fixes
 

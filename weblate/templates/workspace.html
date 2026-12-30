@@ -260,6 +260,13 @@
             {% translate "A workspace associated with billing cannot be removed." %}
           </div>
         {% endif %}
+        {% if gitlab_blocks_removal %}
+          <div class="alert alert-warning" role="alert">
+            {% translate "Remove connected GitLab accounts before removing this workspace." %}
+            <a class="alert-link"
+               href="{% url 'workspace-integrations' workspace.pk %}">{% translate "Code-hosting connections" %}</a>
+          </div>
+        {% endif %}
         {% if delete_form %}
           <form method="post" action="{% url 'workspace-remove' pk=workspace.pk %}">
             <div class="card card-danger">
