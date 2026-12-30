@@ -7349,7 +7349,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedProjectList'
+                $ref: '#/components/schemas/PaginatedComponentLinksProjectList'
           description: Successful response.
           headers:
             X-RateLimit-Limit:
@@ -38436,6 +38436,23 @@ components:
       required:
       - name
       - slug
+    ComponentLinkProject:
+      type: object
+      properties:
+        name:
+          type: string
+          readOnly: true
+          title: Project name
+          description: Display name
+        slug:
+          type: string
+          readOnly: true
+          title: URL slug
+          description: Name used in URLs and filenames.
+          pattern: ^[-a-zA-Z0-9_]+$
+      required:
+      - name
+      - slug
     ComponentLinkRequest:
       type: object
       properties:
@@ -38455,6 +38472,10 @@ components:
           $ref: '#/components/schemas/Component'
       required:
       - data
+    ComponentLinksProject:
+      oneOf:
+      - $ref: '#/components/schemas/Project'
+      - $ref: '#/components/schemas/ComponentLinkProject'
     ComponentList:
       type: object
       properties:
@@ -40330,6 +40351,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Comment'
+    PaginatedComponentLinksProjectList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00OBY%3D
+        previous:
+          type: string
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentLinksProject'
     PaginatedComponentList:
       type: object
       required:

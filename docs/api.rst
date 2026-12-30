@@ -755,6 +755,10 @@ delegation options.
 
     Returns information about the group.
 
+    Team members see only assigned projects, components, and component lists
+    they can access. Team managers and users with :guilabel:`View team info`
+    see the full assignment list.
+
     :param id: Group's ID
     :type id: int
     :>json string name: name of a group
@@ -2547,13 +2551,16 @@ Components
     Component managers see every linked project. Other callers see only linked
     projects they can access.
 
+    Each result is the full project object when the caller can access that
+    project. Otherwise the result contains only ``name`` and ``slug``.
+
     .. versionadded:: 4.5
 
     :param project: Project URL slug
     :type project: string
     :param component: Component URL slug
     :type component: string
-    :>json array results: associated projects on this page; see :http:get:`/api/projects/(string:project)/`
+    :>json array results: associated projects on this page. Accessible projects use :http:get:`/api/projects/(string:project)/`. Inaccessible projects include only ``name`` and ``slug``.
 
 .. http:post:: /api/components/(string:project)/(string:component)/links/
 
