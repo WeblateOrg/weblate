@@ -1,0 +1,25 @@
+{% load i18n %}
+
+{% if components %}
+  <div class="alert alert-warning" role="alert">
+    <p>
+      {% blocktranslate trimmed count counter=components|length %}
+        The following component will lose access to its repository:
+      {% plural %}
+        The following {{ counter }} components will lose access to their repositories:
+      {% endblocktranslate %}
+    </p>
+    <ul class="mb-0">
+      {% for component in components|slice:":10" %}<li>{{ component }}</li>{% endfor %}
+      {% if components|length > 10 %}
+        <li>
+          {% blocktranslate trimmed count counter=components|length|add:"-10" %}
+            and {{ counter }} more component
+          {% plural %}
+            and {{ counter }} more components
+          {% endblocktranslate %}
+        </li>
+      {% endif %}
+    </ul>
+  </div>
+{% endif %}
