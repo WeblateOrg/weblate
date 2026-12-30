@@ -536,3 +536,40 @@ class TeamsTest(FixtureTestCase):
         # Verify no changes were done
         group.refresh_from_db()
         self.assertEqual(group.name, "Test group")
+
+    def test_blocked_member_team_page_hides_inaccessible_names(self) -> None:
+        visible = Project.objects.create(name="Visible Public", slug="visible-public")
+        private = Project.objects.create(
+            name="Hidden Private",
+            slug="hidden-private",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        hidden_component = self._create_component(
+            "po-mono",
+            "po-mono/*.po",
+            "po-mono/en.po",
+            project=private,
+            name="HiddenPart",
+        )
+        team = Group.objects.create(
+            name="Blocked member site team",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        team.projects.add(visible, private)
+        team.components.add(hidden_component)
+        self.user.groups.add(team)
+        UserBlock.objects.create(user=self.user, project=private)
+        self.user.clear_permissions_cache()
+
+        response = self.client.get(team.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, visible.name)
+        self.assertNotContains(response, private.name)
+        self.assertNotContains(response, private.slug)
+        self.assertNotContains(response, hidden_component.name)
+
+        self.make_superuser()
+        response = self.client.get(reverse("manage-teams"))
+        self.assertContains(response, private.name)
+        self.assertContains(response, hidden_component.name)

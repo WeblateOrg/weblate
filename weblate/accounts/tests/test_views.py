@@ -73,7 +73,7 @@ from weblate.accounts.views import (
     team_search,
 )
 from weblate.auth.data import SELECTION_ALL
-from weblate.auth.models import Group, Permission, Role, User, UserBlock
+from weblate.auth.models import Group, Invitation, Permission, Role, User, UserBlock
 from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language
@@ -1817,6 +1817,44 @@ class ProfileTest(FixtureTestCase):
         self.assertIn("workspaces_workspace", sql)
         self.assertIn(project_group, user_groups)
         self.assertIn(workspace_group, user_groups)
+
+    def test_profile_hides_blocked_team_assignment_names(self) -> None:
+        visible = Project.objects.create(name="Visible Public", slug="visible-public")
+        private = Project.objects.create(
+            name="Hidden Private",
+            slug="hidden-private",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        hidden_component = self._create_component(
+            "po-mono",
+            "po-mono/*.po",
+            "po-mono/en.po",
+            project=private,
+            name="HiddenPart",
+        )
+        team = Group.objects.create(
+            name="Blocked profile team",
+            language_selection=SELECTION_ALL,
+        )
+        team.projects.add(visible, private)
+        team.components.add(hidden_component)
+        self.user.groups.add(team)
+        invited = Group.objects.create(
+            name="Blocked invitation team",
+            language_selection=SELECTION_ALL,
+        )
+        invited.projects.add(private)
+        invited.components.add(hidden_component)
+        Invitation.objects.create(author=self.user, user=self.user, group=invited)
+        UserBlock.objects.create(user=self.user, project=private)
+        self.user.clear_permissions_cache()
+
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, visible.name)
+        self.assertNotContains(response, private.name)
+        self.assertNotContains(response, private.slug)
+        self.assertNotContains(response, hidden_component.name)
 
     def test_profile_inherited_license_display(self) -> None:
         self.project.license = "MIT"
