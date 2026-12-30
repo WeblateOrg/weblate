@@ -10736,13 +10736,27 @@ class AutoTranslateAddonTest(ComponentTestCase):
         )
         client = APIClient()
         client.force_authenticate(user=self.user)
-        with self.captureOnCommitCallbacks(execute=True):
+        with (
+            patch.object(
+                AutoTranslateAddon,
+                "trigger_autotranslate",
+                autospec=True,
+                side_effect=AutoTranslateAddon.trigger_autotranslate,
+            ) as trigger,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
             response = client.post(
                 reverse("api:unit-source", kwargs={"pk": source_unit.pk}),
                 {"source": [new_source], "content_hash": source_unit.content_hash},
                 format="json",
             )
         self.assertEqual(response.status_code, 200, response.data)
+        queued_units = [
+            unit_id
+            for call in trigger.call_args_list
+            for unit_id in call.kwargs["unit_ids"]
+        ]
+        self.assertEqual(queued_units.count(unit.pk), 1)
         unit.refresh_from_db()
         self.assertEqual(unit.state, STATE_TRANSLATED)
         self.assertEqual(unit.target, memory.target)

@@ -267,9 +267,12 @@ class AutoTranslateAddon(
         )
         translation_with_unit_ids = defaultdict(list)
         for unit in all_units:
-            # A source edit can make a previous automatic translation stale.
+            # Schedule stale automatic targets from their own source-change events.
+            # The source unit's event also visits them, but must not queue them again.
             if unit.automatically_translated and not (
-                source_text_changed and unit.state == STATE_NEEDS_REWRITING
+                source_text_changed
+                and unit.pk == change.unit_id
+                and unit.state == STATE_NEEDS_REWRITING
             ):
                 continue
             translation_with_unit_ids[unit.translation.id].append(unit.pk)
