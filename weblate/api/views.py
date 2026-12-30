@@ -29,7 +29,19 @@ from django.db import (
     router,
     transaction,
 )
-from django.db.models import Exists, OuterRef, Prefetch, Q
+from django.db.models import (
+    BigIntegerField,
+    Case,
+    Exists,
+    ExpressionWrapper,
+    F,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Q,
+    Value,
+    When,
+)
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
@@ -1614,11 +1626,26 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
+    def get_ordering(self) -> str | None:
+        if self.action == "list" and self.discovery_unit is not None:
+            return "contributor_order"
+        return None
+
     def order_by_contributions(self, queryset):
         """Rank contributors to the given unit first in user listings."""
         unit = self.discovery_unit
         if unit is None:
             return queryset
+        # Cursor pagination stores only the first ordering field, so pack the
+        # contributor rank and user id into one unique integer. Rank 0 is a
+        # unit contributor, 1 a translation contributor, and 2 everyone else.
+        # The stride is larger than AutoField ids, so rank groups never overlap.
+        contributor_rank = Case(
+            When(contributed_unit=True, then=Value(0)),
+            When(contributed_translation=True, then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        )
         return queryset.annotate(
             contributed_unit=Exists(
                 Change.objects.filter(user=OuterRef("pk"), unit=unit)
@@ -1626,7 +1653,11 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
             contributed_translation=Exists(
                 Change.objects.filter(user=OuterRef("pk"), translation=unit.translation)
             ),
-        ).order_by("-contributed_unit", "-contributed_translation", "id")
+            contributor_order=ExpressionWrapper(
+                contributor_rank * 10_000_000_000 + F("id"),
+                output_field=BigIntegerField(),
+            ),
+        ).order_by("contributor_order")
 
     def perm_check(
         self,
@@ -2716,6 +2747,11 @@ class ProjectViewSet(
 ):
     """Translation projects API."""
 
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-id"
+        return None
+
     sensitive_fields = frozenset({"access_control", "public_sharing", "enforced_2fa"})
 
     def requires_sensitive_verification(self, request: Request) -> bool:
@@ -3771,6 +3807,11 @@ class ComponentViewSet(
 ):
     """Translation components API."""
 
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-id"
+        return None
+
     raw_urls: tuple[str, ...] = ("component-file",)
     raw_formats = ("zip", *(f"zip:{exporter}" for exporter in EXPORTERS))
 
@@ -4524,6 +4565,11 @@ class MemoryViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
 class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsMixin):
     """Translation components API."""
 
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-id"
+        return None
+
     request: AuthenticatedRequest  # type: ignore[assignment]
     queryset = Translation.objects.none()
     serializer_class = TranslationSerializer
@@ -5236,6 +5282,11 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
     request: AuthenticatedRequest  # type: ignore[assignment]
     pagination_class = LargePagination
 
+    def get_ordering(self) -> str | None:
+        if self.action == "suggestions":
+            return "-id"
+        return None
+
     queryset = Unit.objects.none()
     serializer_class = UnitWriteSerializer
 
@@ -5669,7 +5720,7 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
                 status=HTTP_200_OK,
             )
 
-        qs = unit.suggestion_set.load_votes().select_related("user").order()
+        qs = unit.suggestion_set.load_votes().select_related("user").order_by("-id")
         page = self.paginate_queryset(qs)
         serializer = SuggestionSerializer(page, context={"request": request}, many=True)
         return self.get_paginated_response(serializer.data)
@@ -5682,6 +5733,9 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
 class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
     """Suggestions API."""
 
+    def get_ordering(self) -> str:
+        return "-id"
+
     queryset = Suggestion.objects.none()
     serializer_class = SuggestionSerializer
     pagination_class = LargePagination
@@ -5690,7 +5744,7 @@ class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
         return (
             Suggestion.objects.filter_access(self.request.user)
             .select_related("unit", "user", "unit__translation__component__project")
-            .order_by("-timestamp")
+            .order_by("-id")
             .load_votes()
         )
 
@@ -6034,6 +6088,9 @@ class ChangesFilterBackend(filters.DjangoFilterBackend):
 )
 class ChangeViewSet(viewsets.ReadOnlyModelViewSet):
     """Changes API."""
+
+    def get_ordering(self) -> str:
+        return "-id"
 
     request: AuthenticatedRequest  # type: ignore[assignment]
     queryset = Change.objects.none()
