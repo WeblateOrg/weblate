@@ -46,6 +46,8 @@ Weblate 2027.1.0
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
+* Required :ref:`profile access <privacy-configuration>`, or a change the viewer can already see, to filter history by another user's name.
+* Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 
 .. rubric:: Bug fixes
 
@@ -115,8 +117,6 @@ Weblate 2026.12.2
 * Matched e-mail addresses to their owners when adding users to projects or teams and kept member controls bound to user names. Preserved :ref:`team <perm-check>` membership language limits when a language is removed from the project.
 * Removed unintended anonymous membership in custom teams named Guests or Viewers during upgrade and setup. Bounded automatic team assignment rule matching during account creation.
 * Required :ref:`profile access <privacy-configuration>` to filter projects by another user's watched or managed projects. Hid inaccessible linked components and repository-owner details from :ref:`repository browser <component-repoweb>` and profile editor links.
-* Required :ref:`profile access <privacy-configuration>`, or a change the viewer can already see, to filter history by another user's name.
-* Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 * Rejected unsupported :ref:`OIDC provider <oidc-provider>` grants before checking user passwords.
 * Rechecked project settings permissions and workspace moves after concurrent changes. Prevented concurrent :ref:`category <category>` moves from creating a parent cycle.
 * Required reviewer rights to edit or delete approved :ref:`source strings <source-reviews>` and glossary translations. Skipped strings changed since a :ref:`bulk edit <bulk-edit>` preview when applying text or state changes, and bounded literal replacement before allocating expanded text.
