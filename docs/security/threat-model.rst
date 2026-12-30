@@ -597,8 +597,9 @@ Input assumptions
        ``management.configure`` permission. Connecting or removing an
        installation requires management rights for its workspace, and Weblate
        verifies GitHub administration of an installation before connecting it.
-       Component migration additionally requires edit permission for every
-       selected component, including in confirmed bulk previews. The site
+       Migration requires edit permission for each selected component, including
+       in confirmed bulk migrations. Removing a connection also requires edit
+       permission for every component it deletes, including linked components. The site
        migration interface applies the existing workspace creation and project
        move permissions. It can assign ownership of a new single-project
        workspace to that project's explicitly assigned administrators with

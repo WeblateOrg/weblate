@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% load i18n %}
+
+{% block breadcrumbs %}
+  {% include "vcs/workspace_breadcrumbs.html" with workspace=installation.workspace only %}
+  <li class="breadcrumb-item"><a href="{% url 'manage-github-account-detail' installation.pk %}">{{ installation.target_login }}</a></li>
+  <li class="breadcrumb-item">{% translate "Remove connected account" %}</li>
+{% endblock breadcrumbs %}
+
+{% block content %}
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title h4">{% translate "Remove connected account?" %}</h2>
+    </div>
+    <div class="card-body">
+      <p>
+        {% blocktranslate with login=installation.target_login host=installation.hostname workspace=installation.workspace %}This removes the account <strong>{{ login }}</strong> on {{ host }} from {{ workspace }}.{% endblocktranslate %}
+      </p>
+      <p>
+        {% blocktranslate trimmed %}
+          If no other Weblate workspace uses this connection, the Weblate
+          GitHub App will also be uninstalled from GitHub. Reconnecting it
+          then requires installing the app on GitHub again.
+        {% endblocktranslate %}
+      </p>
+      <form method="post" action="{% url 'manage-github-account-remove' installation.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_url }}" />
+        <input type="hidden" name="preview" value="{{ form.preview }}" />
+        {{ form.non_field_errors }}
+        {% if form.components %}
+          <p>
+            {% blocktranslate trimmed count counter=form.components|length %}
+              One component uses this connection.
+            {% plural %}
+              {{ counter }} components use this connection.
+            {% endblocktranslate %}
+          </p>
+          {% if form.can_edit %}
+            {% if listed_components %}
+              <ul>
+                {% for component in listed_components %}<li>{{ component }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+            {% if form.linked %}
+              {% if form.can_remove %}
+                <p>
+                  {% blocktranslate trimmed count counter=form.linked|length %}
+                    Removing the components also permanently deletes one linked component. Migration preserves it.
+                  {% plural %}
+                    Removing the components also permanently deletes {{ counter }} linked components. Migration preserves them.
+                  {% endblocktranslate %}
+                </p>
+                {% if listed_links %}
+                  <ul>
+                    {% for component in listed_links %}<li>{{ component }}</li>{% endfor %}
+                  </ul>
+                {% endif %}
+              {% else %}
+                <p>{% translate "Removing components requires edit permission for their linked components." %}</p>
+              {% endif %}
+            {% endif %}
+            <fieldset {% if form.action.errors %}aria-describedby="{{ form.action.auto_id }}_error"{% endif %}>
+              <legend class="h5">{{ form.action.label }}</legend>
+              {{ form.action.errors }}
+              {% for option in form.action %}
+                <div class="form-check">
+                  {{ option.tag }}
+                  <label class="form-check-label" for="{{ option.id_for_label }}">{{ option.choice_label }}</label>
+                </div>
+              {% endfor %}
+            </fieldset>
+            <p>{% translate "After migration, configure repository access for private repositories and pushes." %}</p>
+          {% else %}
+            <p>{% translate "Ask an administrator with edit permission for all affected components to remove this connection." %}</p>
+          {% endif %}
+        {% endif %}
+        {% if not form.components or form.action.field.choices %}
+          <button type="submit" class="btn btn-danger">{% translate "Remove connected account" %}</button>
+        {% endif %}
+        <a href="{{ next_url }}" class="btn btn-outline-secondary">{% translate "Cancel" %}</a>
+      </form>
+    </div>
+  </div>
+{% endblock content %}

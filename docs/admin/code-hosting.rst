@@ -371,15 +371,23 @@ again` to finish connecting the same installation.
 Projects that are not in a workspace cannot connect a GitHub account through
 the GitHub App.
 
-Removing a connected GitHub account also uninstalls the App from GitHub when
-no other Weblate workspace uses that installation. If another workspace still
-uses the installation, Weblate removes only the selected workspace connection.
-Components imported through that connection lose access to their repositories.
-Removing a workspace uninstalls its connected accounts the same way.
+Open the connected GitHub account and select :guilabel:`Remove`. Review the
+components that will lose repository access. You need edit permission for each.
 
-Weblate removes the connection even when GitHub no longer knows about the
-installation, and keeps it only when GitHub could not be reached, so that the
-removal can be retried.
+* To keep the components, migrate them to Git or, if :setting:`GITHUB_CREDENTIALS`
+  is configured for the host, to the legacy GitHub pull request backend.
+  Migration preserves repository URLs, translation branches, and component links.
+  Configure private repository access and push credentials before the next
+  repository operation. Legacy direct pushes use SSH.
+* To schedule permanent deletion, review the linked components listed on the
+  confirmation page. You also need edit permission for each of them. Weblate
+  deletes both the affected and linked components, including their translations.
+
+Weblate uninstalls the App from GitHub when you remove its last workspace
+connection, including when you delete the workspace. If GitHub has already
+removed the installation, Weblate removes the connection. If GitHub is
+temporarily unavailable during connection removal, Weblate keeps the connection
+so you can retry.
 
 Components imported through the GitHub App flow use the dedicated
 :guilabel:`GitHub (via Weblate GitHub app)` VCS backend. The component

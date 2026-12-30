@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 import time
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from glob import glob
@@ -74,7 +74,12 @@ from weblate.trans.models import (
     Translation,
     Unit,
 )
-from weblate.trans.removal import RemovalBatch, logged_removal, removal_batch_context
+from weblate.trans.removal import (
+    RemovalBatch,
+    component_removal_scope,
+    logged_removal,
+    removal_batch_context,
+)
 from weblate.trans.repository import (
     REPOSITORY_OPERATION_RUNNING_TTL,
     RepositoryOperation,
@@ -137,6 +142,7 @@ if TYPE_CHECKING:
 
     from weblate.trans.models.change import RevertUserEditsResult
     from weblate.trans.models.component import ComponentQuerySet
+    from weblate.trans.removal import ComponentRemovalScope
     from weblate.workspaces.models import Workspace
 
 
@@ -1490,19 +1496,45 @@ def update_enforced_checks(component: int | Component) -> None:
 
 @app.task(trail=False)
 @logged_removal(Component)
-def component_removal(pk: int, uid: int, delete_memory: bool = False) -> None:
+def component_removal(
+    pk: int,
+    uid: int,
+    delete_memory: bool = False,
+    *,
+    expected_scope: ComponentRemovalScope | None = None,
+) -> None:
     user = User.objects.get(pk=uid)
     try:
         component = Component.objects.get(pk=pk)
     except Component.DoesNotExist:
         return
 
-    batch = RemovalBatch()
-    _collect_linked_removal_targets([component.pk], batch)
-    validate_component_deletion(batch.removed_component_ids)
-    with removal_batch_context(batch):
-        _component_removal(component, user, batch, delete_memory=delete_memory)
-    transaction.on_commit(batch.flush)
+    with (
+        component.locked_for_update(
+            project_boundary_ids=set(expected_scope["project_ids"])
+        )
+        if expected_scope is not None
+        else nullcontext(component)
+    ) as component:
+        batch = RemovalBatch()
+        if expected_scope is not None:
+            # Block new links while collecting components for deletion.
+            Component.objects.select_for_update(no_key=False).get(pk=pk)
+        _collect_linked_removal_targets(
+            [component.pk], batch, lock=expected_scope is not None
+        )
+        if expected_scope is not None:
+            targets = Component.objects.filter(
+                pk__in=batch.removed_component_ids
+            ).select_related("project")
+            if component_removal_scope(targets) != expected_scope:
+                raise ValidationError(
+                    gettext("The components selected for removal have changed.")
+                )
+        validate_component_deletion(batch.removed_component_ids)
+        with removal_batch_context(batch):
+            _component_removal(component, user, batch, delete_memory=delete_memory)
+        transaction.on_commit(batch.flush)
 
 
 def _component_removal(
@@ -1632,7 +1664,7 @@ def _collect_removal_targets(category: Category, batch: RemovalBatch) -> None:
 
 
 def _collect_linked_removal_targets(
-    component_ids: Iterable[int], batch: RemovalBatch
+    component_ids: Iterable[int], batch: RemovalBatch, *, lock: bool = False
 ) -> None:
     linked_frontier: set[int] = set()
     for component_id in component_ids:
@@ -1640,11 +1672,13 @@ def _collect_linked_removal_targets(
         linked_frontier.add(component_id)
 
     while linked_frontier:
-        children = Component.objects.filter(
-            linked_component_id__in=linked_frontier
-        ).values_list("id", flat=True)
+        children = Component.objects.filter(linked_component_id__in=linked_frontier)
+        if lock:
+            children = children.order_by("pk").select_for_update(no_key=False)
         next_frontier = set()
-        for component_id in children.iterator(chunk_size=1000):
+        for component_id in children.values_list("id", flat=True).iterator(
+            chunk_size=1000
+        ):
             if component_id in batch.removed_component_ids:
                 continue
             batch.mark_component(component_id)
