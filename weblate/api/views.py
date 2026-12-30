@@ -123,6 +123,7 @@ from weblate.api.serializers import (
     CommentSerializer,
     ComponentCreateMultipartRequestSerializer,
     ComponentCreateRequestSerializer,
+    ComponentLinkProjectSerializer,
     ComponentLinkRequestSerializer,
     ComponentListSerializer,
     ComponentSerializer,
@@ -336,6 +337,12 @@ else:
 COMPONENT_LINK_RESPONSE_SERIALIZER = inline_serializer(
     "ComponentLinkResponseSerializer",
     fields={"data": ComponentSerializer()},
+)
+COMPONENT_LINKS_GET_RESPONSE = PolymorphicProxySerializer(
+    component_name="ComponentLinksProject",
+    serializers=[ProjectSerializer, ComponentLinkProjectSerializer],
+    resource_type_field_name=None,
+    many=True,
 )
 
 REPORT_TASK_RESPONSE_SERIALIZER = inline_serializer(
@@ -4100,7 +4107,7 @@ class ComponentViewSet(
     @extend_schema(
         description="Return projects linked with a component.",
         methods=["get"],
-        responses=ProjectSerializer(many=True),
+        responses=COMPONENT_LINKS_GET_RESPONSE,
     )
     @extend_schema(
         description="Associate project with a component.",
@@ -4119,10 +4126,19 @@ class ComponentViewSet(
         if not user.has_perm("component.edit", instance):
             queryset = queryset.filter(pk__in=user.allowed_projects)
         page = self.paginate_queryset(queryset)
+        projects = page if page is not None else queryset
+        data = [
+            (
+                ProjectSerializer(project, context={"request": request}).data
+                if user.can_access_project(project)
+                else ComponentLinkProjectSerializer(
+                    project, context={"request": request}
+                ).data
+            )
+            for project in projects
+        ]
 
-        serializer = ProjectSerializer(page, many=True, context={"request": request})
-
-        return self.get_paginated_response(serializer.data)
+        return self.get_paginated_response(data)
 
     @extend_schema(
         description="Remove association of a project with a component.",

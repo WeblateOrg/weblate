@@ -15,3 +15,13 @@ def perm(context, permission, obj=None):
         msg = f"Missing user in context, cannot check permission {permission}"
         raise ValueError(msg) from error
     return user.has_perm(permission, obj)
+
+
+@register.filter
+def can_access_project(user, project):
+    return user.can_access_project(project)
+
+
+@register.filter
+def can_access_component(user, component):
+    return user.can_access_component(component)

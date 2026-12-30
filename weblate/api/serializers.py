@@ -1722,24 +1722,84 @@ class GroupSerializer(serializers.ModelSerializer[Group]):
         }
         validators = ()
 
+    def _viewer_sees_full_team_scope(self, instance: Group) -> bool:
+        request = self.context.get("request")
+        if request is None:
+            return True
+        user = request.user
+        return bool(
+            user.has_perm("group.edit")
+            or user.has_perm("group.view")
+            or user.has_perm("meta:team.edit", instance)
+        )
+
+    def _accessible_componentlist_ids(self) -> set[int]:
+        cached = getattr(self, "_accessible_componentlist_ids_cache", None)
+        if cached is None:
+            request = self.context["request"]
+            cached = {
+                component_list.pk
+                for component_list in ComponentList.objects.filter_access(request.user)
+            }
+            self._accessible_componentlist_ids_cache = cached
+        return cached
+
     def to_representation(self, instance):
         result = super().to_representation(instance)
+        sees_full_scope = self._viewer_sees_full_team_scope(instance)
+        if instance.defining_project_id is None and sees_full_scope:
+            return result
+
+        projects = list(instance.projects.all())
+        components = list(instance.components.all())
+        componentlists = list(instance.componentlists.all())
         if instance.defining_project_id is not None:
-            components_field = cast(
-                "serializers.ManyRelatedField", self.fields["components"]
-            )
-            projects_field = cast(
-                "serializers.ManyRelatedField", self.fields["projects"]
-            )
-            result["components"] = [
-                components_field.child_relation.to_representation(component)
-                for component in instance.components.all()
+            projects = [
+                project
+                for project in projects
+                if project.pk == instance.defining_project_id
+            ]
+            components = [
+                component
+                for component in components
                 if component.project_id == instance.defining_project_id
             ]
-            result["projects"] = [
-                projects_field.child_relation.to_representation(project)
-                for project in instance.projects.all()
-                if project.pk == instance.defining_project_id
+        if not sees_full_scope:
+            user = self.context["request"].user
+            accessible_lists = self._accessible_componentlist_ids()
+            projects = [
+                project for project in projects if user.can_access_project(project)
+            ]
+            components = [
+                component
+                for component in components
+                if user.can_access_component(component)
+            ]
+            componentlists = [
+                component_list
+                for component_list in componentlists
+                if component_list.pk in accessible_lists
+            ]
+
+        components_field = cast(
+            "serializers.ManyRelatedField", self.fields["components"]
+        )
+        projects_field = cast("serializers.ManyRelatedField", self.fields["projects"])
+        result["components"] = [
+            components_field.child_relation.to_representation(component)
+            for component in components
+        ]
+        result["projects"] = [
+            projects_field.child_relation.to_representation(project)
+            for project in projects
+        ]
+        if not sees_full_scope:
+            componentlists_field = cast(
+                "serializers.ManyRelatedField", self.fields["componentlists"]
+            )
+            result["componentlists"] = [
+                componentlists_field.child_relation.to_representation(component_list)
+                for component_list in componentlists
             ]
         return result
 
@@ -3750,6 +3810,13 @@ class RepoOperations(TextChoices):
         "file-scan",
         gettext_lazy("Rescan all translation files in the Weblate repository"),
     )
+
+
+class ComponentLinkProjectSerializer(serializers.ModelSerializer[Project]):
+    class Meta:
+        model = Project
+        fields = ("name", "slug")
+        read_only_fields = fields
 
 
 class ComponentLinkRequestSerializer(ReadOnlySerializer):

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n permissions %}
 
 {% if group.project_selection == 1 %}
   <em>{% translate "All projects" %}</em>
@@ -8,6 +8,8 @@
   <em>{% translate "All protected projects" %}</em>
 {% else %}
   {% for project in group.projects.all %}
-    <a class="badge text-bg-secondary" href="{{ project.get_absolute_url }}">{{ project }}</a>
+    {% if not filter_inaccessible_team_scope or user|can_access_project:project %}
+      <a class="badge text-bg-secondary" href="{{ project.get_absolute_url }}">{{ project }}</a>
+    {% endif %}
   {% endfor %}
 {% endif %}
