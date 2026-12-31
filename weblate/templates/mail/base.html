@@ -22,22 +22,22 @@
           <div class="box">
             {% if change %}
               <h1>
-                <img src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
+                <img alt="" src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
                 {{ change.get_action_display }}
               </h1>
               <div class="nav">
                 {% if change.author %}{% user_display change.author resource=change %}:{% endif %}
                 <a href="{{ current_site_url }}">{{ site_title }}</a>
                 {% if component %}
-                  / {% path_object_links component %}
+                  / {% path_object_links component resolve_workspace=False %}
                 {% elif project %}
-                  / {% path_object_links project %}
+                  / {% path_object_links project resolve_workspace=False %}
                 {% endif %}
                 {% if translation %}/ <a href="{{ translation.get_absolute_url }}">{{ translation.language.name }}</a>{% endif %}
               </div>
             {% else %}
               <h1>
-                <img src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
+                <img alt="" src="{% if request %}{% static "email-logo.png" %}{% else %}cid:email-logo.png@cid.weblate.org{% endif %}" />
                 {{ subject }}
               </h1>
             {% endif %}
@@ -95,7 +95,7 @@
         </div>
         <footer class="footer">
           <p>
-            <img src="{% if request %}{% static "email-logo-footer.png" %}{% else %}cid:email-logo-footer.png@cid.weblate.org{% endif %}" />
+            <img alt="" src="{% if request %}{% static "email-logo-footer.png" %}{% else %}cid:email-logo-footer.png@cid.weblate.org{% endif %}" />
             <br />
             <a href="https://weblate.org/">{% translate "Weblate, the libre continuous localization system." %}</a>
           </p>

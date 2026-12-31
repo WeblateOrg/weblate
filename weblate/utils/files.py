@@ -128,13 +128,23 @@ def bounded_glob(root: str, pattern: str, *, budget: PathMatchBudget) -> list[st
         if not has_magic(segment):
             visit(directory / segment, index, ancestors)
             continue
+        is_last = index == len(parts) - 1
         with suppress(OSError), os.scandir(directory) as entries:
             for entry in entries:
                 budget.check(1)
                 if entry.name.startswith(".") and not segment.startswith("."):
                     continue
-                if fnmatchcase(entry.name, segment):
-                    visit(directory / entry.name, index, ancestors)
+                if not fnmatchcase(entry.name, segment):
+                    continue
+                # Intermediate segments can only match directories; skip files
+                # here instead of resolving and checking each one in visit().
+                if not is_last:
+                    try:
+                        if not entry.is_dir():
+                            continue
+                    except OSError:
+                        continue
+                visit(directory / entry.name, index, ancestors)
     budget.check()
     return matches
 

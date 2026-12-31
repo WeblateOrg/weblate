@@ -29,7 +29,7 @@
                        value="{{ choice.0|unlocalize }}"
                        {{ field.field.widget.attrs|flatatt }}>
                 {% with image_name="access/"|add:choice_str|add:".svg" %}
-                  <img class="access-icon" src="{% static image_name %}" />
+                  <img class="access-icon" alt="" src="{% static image_name %}" />
                 {% endwith %}
                 {{ choice.1|unlocalize }}
               </h5>

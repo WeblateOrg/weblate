@@ -2,11 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-FROM node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS node
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS node
 # Yarn Classic matches client/yarn.lock; recent Node images omit Yarn.
 RUN npm install --global yarn@1.22.22
 
-FROM weblate/weblate:2026.12.1.0@sha256:ae7e6735aebfc69509e11b02637b9caf0b39642b6bca3db0722f60b8f3b248cd AS common
+FROM weblate/weblate:2026.12.2.0@sha256:16900ec3e38ca194e097cb68af140a04a40b803b85f81f83db29a6e641d2bf39 AS common
 
 ##########
 # WARNING!
@@ -97,8 +97,20 @@ FROM common AS development
 COPY start-dev /app/bin/
 COPY --from=node /usr/local/ /opt/node/
 ENV PATH=/app/venv/bin:/opt/node/bin:/usr/local/bin:/usr/bin:/bin:/sbin:/usr/sbin
-RUN apt-get update --error-on=any \
-    && apt-get install -y --no-install-recommends graphviz \
+# Ubuntu's gh 2.46 lacks the attestation command used by Kingfisher.
+ARG GH_VERSION=2.108.0
+RUN arch="$(dpkg --print-architecture)" \
+    && case "$arch" in \
+        amd64) checksum=76a64c047e63e296c7dc193ec56918dd852b6da8f1dbeeab5e60eb1faed01b7f ;; \
+        arm64) checksum=dc79baf37de1cd59e48ea51176ab2e2f86822da14fc1f7aec7a9c5f6792843ac ;; \
+        *) echo "Unsupported GitHub CLI architecture: $arch" >&2; exit 1 ;; \
+    esac \
+    && curl --fail --location --output /tmp/gh.deb \
+        "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${arch}.deb" \
+    && echo "$checksum  /tmp/gh.deb" | sha256sum --check - \
+    && apt-get update --error-on=any \
+    && apt-get install -y --no-install-recommends /tmp/gh.deb graphviz \
+    && rm /tmp/gh.deb \
     && node --version && npm --version && yarn --version
 # The small development build context contains this Dockerfile. Diagnostics
 # compare it with the mounted checkout to detect an image needing a rebuild.

@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 
-from weblate.lang.models import Language
+from weblate.lang.models import LANGUAGE_IN_USE_MESSAGE, Language
 from weblate.utils.management.base import BaseCommand
 
 if TYPE_CHECKING:
@@ -38,3 +39,5 @@ class Command(BaseCommand):
                             language.delete()
                     except ValidationError as error:
                         self.stderr.write(f"{language}: {' '.join(error.messages)}")
+                    except ProtectedError:
+                        self.stderr.write(f"{language}: {LANGUAGE_IN_USE_MESSAGE}")

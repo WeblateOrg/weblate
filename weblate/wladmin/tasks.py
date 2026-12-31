@@ -8,6 +8,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from celery.schedules import crontab
+from celery.signals import beat_init
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -38,6 +39,12 @@ def support_status_update() -> None:
     for support in SupportStatus.objects.filter(enabled=True).select_for_update():
         support.refresh()
         support.save()
+
+
+@beat_init.connect
+def schedule_support_status_update(**kwargs: object) -> None:
+    # Give workers time to start with the deployed version before reporting it.
+    support_status_update.apply_async(countdown=120)
 
 
 @app.task(trail=False, autoretry_for=(WeblateLockTimeoutError,))

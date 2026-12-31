@@ -57,6 +57,8 @@ from selenium.webdriver.support.expected_conditions import (
 )
 from selenium.webdriver.support.ui import Select, WebDriverWait
 
+from weblate.accounts.models import UserSession
+from weblate.addons.forms import DiscoveryForm
 from weblate.auth.audit import record_team_event
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import AutoGroup, Group, Role, User
@@ -75,6 +77,7 @@ from weblate.metrics.wrapper import MetricsWrapper
 from weblate.screenshots.models import Screenshot, ScreenshotOCR
 from weblate.screenshots.ocr import ensure_tesseract_language
 from weblate.trans.actions import ActionEvents
+from weblate.trans.discovery import DetectedDiscoveryPresets
 from weblate.trans.models import (
     Announcement,
     Change,
@@ -1469,6 +1472,204 @@ class SeleniumTests(
             invisibility_of_element_located((By.CSS_SELECTOR, ".history-tooltip"))
         )
 
+    def assert_accessibility(self, state: str) -> None:
+        """Check the rendered document against axe's WCAG 2.2 A and AA rules."""
+        self.wait_for_screenshot_ready()
+        if not self.driver.execute_script("return !!window.axe"):
+            bundle = (
+                Path(__file__).resolve().parents[3]
+                / "client/node_modules/axe-core/axe.min.js"
+            )
+            if not bundle.is_file():
+                self.fail(
+                    "Install axe-core with yarn --cwd client install --frozen-lockfile"
+                )
+            self.driver.execute_script(bundle.read_text(encoding="utf-8"))
+        result = self.driver.execute_async_script(
+            """
+            const done = arguments[0];
+            axe.run(document, {
+                runOnly: {
+                    type: "tag",
+                    values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+                },
+                resultTypes: ["violations"],
+            }).then(({violations, incomplete}) => done({
+                violations,
+                review: incomplete.map(rule => rule.id),
+            }), error => done({error: String(error)}));
+            """
+        )
+        if "error" in result:
+            self.fail(f"{state}: axe failed: {result['error']}")
+        if result["review"]:
+            logging.getLogger(__name__).info(
+                "%s: axe checks requiring manual review: %s", state, result["review"]
+            )
+        failures = [
+            f"{rule['id']} at {node['target']}: {node['html']}\n"
+            f"{node['failureSummary']}\n{rule['helpUrl']}"
+            for rule in result["violations"]
+            for node in rule["nodes"]
+        ]
+        if failures:
+            self.fail(f"{state}:\n" + "\n".join(failures))
+
+    def test_account_accessibility(self) -> None:
+        for page in ("login", "register"):
+            with self.wait_for_page_load():
+                self.click(htmlid=f"{page}-button")
+            self.driver.find_element(By.ID, "id_username")
+            with self.subTest(page=page):
+                provider_heading = self.driver.find_element(
+                    By.CLASS_NAME, "login-label"
+                )
+                self.assertEqual(provider_heading.tag_name, "h4")
+                self.assert_accessibility(page)
+            with self.wait_for_page_load():
+                self.driver.get(self.live_server_url + reverse("home"))
+
+    def test_dashboard_accessibility(self) -> None:
+        self.create_component()
+        self.do_login(superuser=True)
+        with self.subTest(state="dashboard"):
+            self.assert_accessibility("Dashboard")
+        self.click(htmlid="user-dropdown")
+        self.driver.find_element(By.CSS_SELECTOR, ".dropdown-menu.show")
+        self.assert_accessibility("User menu")
+        self.click(htmlid="user-dropdown")
+        search = self.driver.find_element(By.ID, "sitewide-search")
+        self.assertEqual(search.accessible_name, "Search")
+        combobox = search.find_element(By.XPATH, "./ancestor::*[@role='combobox']")
+        self.assertEqual(combobox.accessible_name, "Search")
+        self.click("Translation reports")
+        reports = self.driver.find_element(By.ID, "reports")
+        self.assertTrue(reports.is_displayed())
+        self.assertEqual(
+            self.driver.execute_script(
+                """
+                return Array.from(arguments[0].querySelectorAll('label[for]'))
+                    .filter(label => !label.control ||
+                        label.control.form !== label.closest("form") ||
+                        document.querySelectorAll("#" + CSS.escape(label.htmlFor)).length !== 1)
+                    .map(label => label.htmlFor);
+                """,
+                reports,
+            ),
+            [],
+        )
+        self.click("Search")
+        toggle = self.assert_sort_direction("-priority,position")
+        toggle.send_keys(Keys.SPACE)
+        self.assert_sort_direction("priority,-position")
+        self.click(htmlid="query-sort-dropdown")
+        self.click("Position")
+        self.assert_sort_direction("position")
+        self.assertEqual(
+            self.driver.find_element(By.ID, "query-sort-dropdown").text, "Position"
+        )
+        self.click(htmlid="query-sort-dropdown")
+        self.click("Position and priority")
+        self.assert_sort_direction("-priority,position")
+
+    def assert_sort_direction(self, query: str) -> WebElement:
+        field = self.driver.find_element(By.CSS_SELECTOR, ".sort-field")
+        self.assertEqual(
+            field.find_element(By.NAME, "sort_by").get_attribute("value"), query
+        )
+        toggle = field.find_element(By.CLASS_NAME, "query-sort-toggle")
+        self.assertEqual(toggle.accessible_name, "Sort descending")
+        descending = query.startswith("-")
+        self.assertEqual(
+            toggle.get_attribute("aria-pressed"), "true" if descending else "false"
+        )
+        self.assertEqual(
+            toggle.find_element(By.CLASS_NAME, "desc").is_displayed(), descending
+        )
+        self.assertEqual(
+            toggle.find_element(By.CLASS_NAME, "asc").is_displayed(), not descending
+        )
+        return toggle
+
+    @reuse_demo_fixture
+    def test_list_sort_accessibility(self) -> None:
+        project = self.create_component()
+        self.do_login(superuser=True)
+        with self.wait_for_page_load():
+            self.driver.get(self.live_server_url + reverse("user_list"))
+        self.assert_sort_direction("-date_joined")
+
+        component = project.component_set.get(slug="django")
+        url = reverse("screenshots", kwargs={"path": component.get_url_path()})
+        with self.wait_for_page_load():
+            self.driver.get(f"{self.live_server_url}{url}?sort_by=-timestamp")
+        toggle = self.assert_sort_direction("-timestamp")
+        with self.wait_for_page_load():
+            toggle.send_keys(Keys.SPACE)
+        self.assert_sort_direction("timestamp")
+
+    def test_editor_accessibility(self) -> None:
+        fixture = RepoTestMixin()
+        fixture.clone_test_repos()
+        component = fixture.create_po(
+            project=Project.objects.create(name="Test", slug="test")
+        )
+        unit = component.translation_set.get(language_code="cs").unit_set.get(
+            source="Hello, world!\n"
+        )
+        self.do_login(superuser=True)
+        with self.wait_for_page_load():
+            self.driver.get(
+                self.live_server_url
+                + reverse("settings", kwargs={"path": component.get_url_path()})
+            )
+        license_select = self.driver.find_element(By.ID, "id_license")
+        license_input = self.driver.find_element(By.ID, "id_license-ts-control")
+        self.assertTrue(license_input.accessible_name)
+        self.assertEqual(license_select.accessible_name, license_input.accessible_name)
+        with self.subTest(state="settings"):
+            self.assert_accessibility("Component settings")
+        with self.wait_for_page_load():
+            self.driver.get(self.live_server_url + unit.get_absolute_url())
+        self.driver.find_element(By.CSS_SELECTOR, ".translation-form")
+        with self.subTest(state="editor"):
+            self.assert_accessibility("Translation editor")
+        self.actions.send_keys_to_element(
+            self.driver.find_element(By.TAG_NAME, "body"), "?"
+        ).perform()
+        WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.CSS_SELECTOR, "#shortcuts-modal.show"))
+        )
+        self.assert_accessibility("Keyboard shortcuts")
+        shortcuts = self.driver.find_element(By.ID, "shortcuts-table-container")
+        self.driver.switch_to.active_element.send_keys(Keys.TAB)
+        self.driver.switch_to.active_element.send_keys(Keys.TAB)
+        self.assertEqual(self.driver.switch_to.active_element, shortcuts)
+        shortcuts.send_keys(Keys.PAGE_DOWN)
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: driver.execute_script(
+                "return arguments[0].scrollTop > 0", shortcuts
+            )
+        )
+
+    def test_management_accessibility(self) -> None:
+        with self.stable_git_revision():
+            self.open_manage()
+        with self.subTest(state="desktop"):
+            self.assert_accessibility("Administration")
+        self.driver.set_window_size(390, 844)
+        self.click(htmlid="navbar-toggle")
+        WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.CSS_SELECTOR, "#wl-navbar-main.show"))
+        )
+        self.assert_accessibility("Mobile administration menu")
+        self.assertTrue(
+            self.driver.execute_script(
+                "return document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+            ),
+            "The administration page should fit the mobile viewport",
+        )
+
     def test_login_form_accessibility(self) -> None:
         """Check labels and keyboard order on the public sign-in form."""
         with self.wait_for_page_load():
@@ -2325,6 +2526,10 @@ class SeleniumTests(
         self.driver.find_element(By.ID, "id_bulk_q").send_keys(
             'source:"Hello, world!" AND language:cs'
         )
+        preview_summary = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located((By.ID, "results-num"))
+        )
+        self.assertIn("matching string", preview_summary.text)
         self.click(self.driver.find_element(By.ID, "id_bulk_search_type_1"))
         self.driver.find_element(By.ID, "id_bulk_search").send_keys("(Hello), (world)")
         self.driver.find_element(By.ID, "id_bulk_replacement").send_keys(
@@ -3623,7 +3828,7 @@ class SeleniumTests(
 
     def test_table_sorting(self) -> None:
         """Clicking sortable table headers reorders the rows client-side."""
-        # Load a page so that loader-bootstrap.js is loaded
+        # Load a page so that table-sorting.js is loaded
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{reverse('languages')}")
 
@@ -5715,7 +5920,7 @@ class SeleniumTests(
         # Render activity
         with patch("django.utils.timezone.now", return_value=SCREENSHOT_DATE):
             self.populate_global_activity_metrics()
-            self.click("Insights")
+            self.click(htmlid="dashboard-insights")
             with self.wait_for_page_load():
                 self.click("Statistics")
             self.stabilize_global_stats_timestamp()
@@ -5735,6 +5940,22 @@ class SeleniumTests(
         user.social_auth.create(
             provider="bitbucket-oauth2", uid="weblate", id_key="username"
         )
+        current = UserSession.objects.get(user=user)
+        UserSession.objects.filter(pk=current.pk).update(
+            address="192.0.2.1",
+            user_agent="PC / Linux / Firefox 145.0",
+            created_at=SCREENSHOT_DATE - timedelta(hours=1),
+            last_activity=SCREENSHOT_DATE,
+        )
+        other = UserSession.objects.create(
+            user=user,
+            generation=user.session_generation,
+            address="192.0.2.2",
+            user_agent="Generic Smartphone / Android 15 / Chrome Mobile 143.0",
+            created_at=SCREENSHOT_DATE - timedelta(days=1),
+            last_activity=SCREENSHOT_DATE - timedelta(hours=2),
+            expires_at=current.expires_at,
+        )
         self.click(htmlid="user-dropdown")
         with self.wait_for_page_load():
             self.click(htmlid="settings-button")
@@ -5743,6 +5964,15 @@ class SeleniumTests(
         self.click(htmlid="profile-tab-security")
         self.screenshot("authentication.png")
         self.assert_text_contains("#security", "Security keys")
+        self.assert_text_contains("#security", "Current session")
+        button = self.driver.find_element(
+            By.CSS_SELECTOR, "#security button[formaction]"
+        )
+        with self.wait_for_page_load():
+            button.send_keys(Keys.ENTER)
+        self.submit_sensitive_password()
+        self.assertFalse(UserSession.objects.filter(pk=other.pk).exists())
+        self.assertTrue(UserSession.objects.filter(pk=current.pk).exists())
 
     @reuse_demo_fixture
     def test_screenshot_filemask_repository_filename(self) -> None:
@@ -6064,6 +6294,19 @@ class SeleniumTests(
         self.assert_text_contains(".tab-content", "Main menu")
         self.assert_text_contains(".tab-content", "fastlane")
         self.screenshot("screenshot-listing.png")
+        for name in ("Main menu", "Automatic translation"):
+            self.click(
+                self.driver.find_element(By.CSS_SELECTOR, f'.thumbnail[title="{name}"]')
+            )
+            preview = WebDriverWait(self.driver, 10).until(
+                visibility_of_element_located((By.ID, "imagepreview"))
+            )
+            self.assertEqual(preview.get_attribute("alt"), name)
+            self.wait_for_screenshot_ready()
+            self.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+            WebDriverWait(self.driver, 10).until(
+                invisibility_of_element_located((By.ID, "imagemodal"))
+            )
 
         Screenshot.objects.update(timestamp=self.get_stable_naturaltime_timestamp())
         with self.wait_for_page_load():
@@ -6341,13 +6584,18 @@ class SeleniumTests(
         with self.wait_for_page_load():
             self.click("Add workspace")
         self.assert_labeled_control("id_name", "Workspace name")
-        self.driver.find_element(By.ID, "id_name").send_keys("Documentation workspace")
+        automatic_name = self.driver.find_element(By.ID, "id_name_managed")
+        name = self.driver.find_element(By.ID, "id_name")
+        self.assertTrue(automatic_name.is_selected())
+        self.assertFalse(name.is_enabled())
+        automatic_name.click()
+        self.assertTrue(name.is_enabled())
+        name.send_keys("Documentation workspace")
         with self.wait_for_page_load():
-            self.driver.find_element(By.ID, "id_name").submit()
+            name.submit()
 
-        self.assertTrue(
-            Workspace.objects.filter(name="Documentation workspace").exists()
-        )
+        created_workspace = Workspace.objects.get(name="Documentation workspace")
+        self.assertFalse(created_workspace.name_managed)
 
         with self.wait_for_page_load():
             self.driver.get(f"{self.live_server_url}{reverse('manage-workspaces')}")
@@ -6588,6 +6836,65 @@ class SeleniumTests(
         self.screenshot("engage.png")
         with self.wait_for_page_load():
             self.click(htmlid="engage-project")
+
+    @reuse_demo_fixture
+    def test_discovery_preset_exclusions(self) -> None:
+        project = self.create_component()
+        component = project.component_set.get(slug="language-names")
+        self.do_login(superuser=True)
+        url = reverse("addons", kwargs={"path": component.get_url_path()})
+        self.driver.get(f"{self.live_server_url}{url}")
+        values = DiscoveryForm.PRESETS[DiscoveryForm.PRESET_FOLDER_PER_LANGUAGE]
+        presets = DetectedDiscoveryPresets(
+            presets=[
+                {
+                    "examples": ("cs/first.po",),
+                    "values": {**values, "exclude": "manual/.*\nfirst/.*\nother/.*"},
+                },
+                {
+                    "examples": ("cs/second.po",),
+                    "values": {**values, "exclude": "second/.*"},
+                },
+                {
+                    "examples": ("cs/first.po", "cs/second.po"),
+                    "source_count": 2,
+                    "values": {**values, "discovery_method": "format", "match": ""},
+                },
+            ]
+        )
+
+        def apply_preset(index: int) -> None:
+            button = self.driver.find_element(
+                By.CSS_SELECTOR, f'[data-addon-discovery-preset="detected-{index}"]'
+            )
+            button.send_keys(Keys.ENTER)
+
+        with patch(
+            "weblate.addons.forms.get_component_detected_discovery_presets",
+            return_value=presets,
+        ):
+            with self.wait_for_page_load():
+                self.click(
+                    self.driver.find_element(
+                        By.CSS_SELECTOR, '[data-addon="weblate.discovery.discovery"]'
+                    )
+                )
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys("manual/.*")
+            apply_preset(1)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\nfirst/.*\nother/.*"
+            )
+            with self.wait_for_page_load():
+                exclusions.submit()
+            exclusions = self.driver.find_element(By.ID, "id_exclude")
+            exclusions.send_keys(Keys.END, "\ncustom/.*")
+            apply_preset(2)
+            self.assertEqual(
+                exclusions.get_property("value"), "manual/.*\ncustom/.*\nsecond/.*"
+            )
+            apply_preset(3)
+            self.assertEqual(exclusions.get_property("value"), "manual/.*\ncustom/.*")
 
     @reuse_demo_fixture
     def test_component_operations(self) -> None:
@@ -7577,6 +7884,25 @@ class SeleniumTests(
                 [option.text for option in Select(branch).options], ["current"]
             )
 
+    def test_workspace_automatic_name_toggle(self) -> None:
+        user = self.do_login()
+        workspace = Workspace.objects.create(name_managed=True)
+        workspace.add_owner(user)
+        path = reverse("settings", kwargs={"path": workspace.get_url_path()})
+        self.driver.get(f"{self.live_server_url}{path}")
+        toggle = self.driver.find_element(By.ID, "id_name_managed")
+        name = self.driver.find_element(By.ID, "id_name")
+        WebDriverWait(self.driver, 10).until(lambda _driver: not name.is_enabled())
+        self.assertTrue(toggle.is_selected())
+        toggle.send_keys(Keys.SPACE)
+        self.assertTrue(name.is_enabled())
+        name.send_keys("Named by keyboard")
+        with self.wait_for_page_load():
+            name.submit()
+        workspace.refresh_from_db()
+        self.assertEqual(workspace.name, "Named by keyboard")
+        self.assertFalse(workspace.name_managed)
+
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_add_component(self) -> None:
         """Test user adding project and component."""
@@ -7585,6 +7911,8 @@ class SeleniumTests(
         user = self.do_login()
         with patch("django.utils.timezone.now", return_value=SCREENSHOT_DATE):
             billing = create_test_billing(user, invoice=False)
+            billing.customer_name = "Weblate"
+            billing.save(update_fields=["customer_name"])
             billing.invoice_set.create(
                 amount=19,
                 start=SCREENSHOT_DATE.date() - timedelta(days=1),
@@ -7941,39 +8269,72 @@ class SeleniumTests(
 
         self.create_temp()
         self.addCleanup(self.remove_temp)
-        with patch("django.utils.timezone.now", return_value=fixed_timestamp):
-            self.open_manage()
-            with self.wait_for_page_load():
-                self.click("Backups")
-            element = self.driver.find_element(By.ID, "id_repository")
-            element.send_keys(self.tempdir)
-            with self.wait_for_page_load():
-                element.submit()
-            self.submit_sensitive_password()
-            with self.wait_for_page_load():
-                self.click(self.driver.find_element(By.NAME, "trigger"))
+        self.open_manage()
+        with self.wait_for_page_load():
+            self.click("Backups")
+        element = self.driver.find_element(By.ID, "id_repository")
+        element.send_keys(self.tempdir)
+        with self.wait_for_page_load():
+            element.submit()
+        self.submit_sensitive_password()
+        with self.wait_for_page_load():
+            self.click(self.driver.find_element(By.NAME, "trigger"))
 
-            service = BackupService.objects.get()
-            service.repository = display_repository
-            service.passphrase = display_passphrase
-            service.timestamp = fixed_timestamp
-            service.save(update_fields=("repository", "passphrase", "timestamp"))
-            service.backuplog_set.update(timestamp=fixed_timestamp)
+        # Fix only the displayed timestamps so session expiry uses the real clock.
+        service = BackupService.objects.get()
+        service.repository = display_repository
+        service.passphrase = display_passphrase
+        service.timestamp = fixed_timestamp
+        service.save(update_fields=("repository", "passphrase", "timestamp"))
+        service.backuplog_set.update(timestamp=fixed_timestamp)
 
+        with self.wait_for_page_load():
+            self.driver.refresh()
+        self.screenshot("backups.png")
+        with self.wait_for_page_load():
+            self.click("Backup service credentials")
+        self.assert_text_contains("table", display_passphrase)
+
+        SupportStatus.objects.create(secret="123", name="community")
+        with self.stable_git_revision():
             with self.wait_for_page_load():
-                self.driver.refresh()
-            self.screenshot("backups.png")
-            with self.wait_for_page_load():
-                self.click("Backup service credentials")
-            self.assert_text_contains("table", display_passphrase)
-            # The login session was created with the patched clock and expires
-            # once the real clock is restored.
-            SupportStatus.objects.create(secret="123", name="community")
-            with self.stable_git_revision():
-                with self.wait_for_page_load():
-                    self.click("Weblate status")
-                self.assert_text_contains("h4.card-title", "Weblate support status")
-                self.screenshot("support-discovery.png")
+                self.click("Weblate status")
+            self.assert_text_contains("h2.card-title", "Weblate support status")
+            self.screenshot("support-discovery.png")
+
+    def test_management_navigation(self) -> None:
+        self.open_manage()
+        menu = self.driver.find_element(By.ID, "management-menu")
+        users = menu.find_element(
+            By.CSS_SELECTOR, '[aria-controls="manage-users-links"]'
+        )
+        users.send_keys(Keys.ENTER)
+        wait = WebDriverWait(self.driver, 10)
+        reports = wait.until(
+            lambda _: menu.find_element(By.LINK_TEXT, "Validation reports")
+        )
+        with self.wait_for_page_load():
+            reports.send_keys(Keys.ENTER)
+        self.submit_sensitive_password()
+        current = self.driver.find_element(
+            By.CSS_SELECTOR, '#management-menu [aria-current="page"]'
+        )
+        self.assertEqual(current.text, "Validation reports")
+        self.driver.set_window_size(390, 844)
+        toggle = self.driver.find_element(
+            By.CSS_SELECTOR, '[aria-controls="management-menu"]'
+        )
+        toggle.send_keys(Keys.ENTER)
+        wait.until(
+            lambda driver: (
+                driver.switch_to.active_element.get_attribute("id") == "management-menu"
+            )
+        )
+        self.assertTrue(current.is_displayed())
+        self.screenshot_viewport("management-menu.png", 390, 844)
+        self.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+        wait.until(lambda driver: driver.switch_to.active_element == toggle)
+        self.assertFalse(current.is_displayed())
 
     def test_manage(self) -> None:
         with (
@@ -8140,6 +8501,69 @@ class SeleniumTests(
             ).is_displayed()
         )
         self.screenshot("glossary-tools.png")
+
+    @reuse_demo_fixture
+    def test_glossary_duplicate_keeps_form_open(self) -> None:
+        user = self.do_login(superuser=True)
+        project = self.create_component()
+        glossary = project.glossaries[0].translation_set.get(language__code="cs")
+        glossary.add_unit(None, "original", "dock", "přístav", author=user)
+        translation = project.component_set.get(slug="django").translation_set.get(
+            language__code="cs"
+        )
+        self.driver.get(
+            self.live_server_url
+            + reverse("translate", kwargs={"path": translation.get_url_path()})
+        )
+
+        self.driver.find_element(
+            By.CSS_SELECTOR, 'a[data-bs-target="#add-glossary-form"]'
+        ).send_keys(Keys.ENTER)
+        locator = (By.CSS_SELECTOR, '#add-glossary-form textarea[name="source_0"]')
+        source = WebDriverWait(self.driver, 10).until(
+            visibility_of_element_located(locator)
+        )
+        source.clear()
+        source.send_keys("dock")
+        context = self.driver.find_element(By.ID, "id_add_term_context")
+        context.clear()
+        context.send_keys("original")
+        target = self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form textarea[name="target_0"]'
+        )
+        target.clear()
+        target.send_keys("dok")
+        self.driver.find_element(
+            By.CSS_SELECTOR, '#add-glossary-form input[type="submit"]'
+        ).send_keys(Keys.ENTER)
+
+        feedback = self.driver.find_element(By.ID, "glossary-add-feedback")
+        WebDriverWait(self.driver, 10).until(
+            lambda driver: (
+                "Existing glossary terms" in feedback.text
+                and driver.switch_to.active_element == feedback
+            )
+        )
+        self.assertTrue(feedback.find_elements(By.CSS_SELECTOR, "ul > li"))
+        self.assertFalse(
+            feedback.find_elements(
+                By.XPATH, ".//ul[text()[normalize-space()] or *[not(self::li)]]"
+            )
+        )
+        self.assertEqual(target.get_property("value"), "dok")
+
+        context.clear()
+        context.send_keys("electronics")
+        self.driver.find_element(By.ID, "id_add_term_explanation").send_keys(
+            "Connects a device."
+        )
+        feedback.find_element(By.NAME, "glossary_meaning").send_keys(Keys.ENTER)
+        WebDriverWait(self.driver, 10).until(
+            invisibility_of_element_located((By.ID, "add-glossary-form"))
+        )
+        self.assertEqual(
+            glossary.unit_set.get(source="dock", context="electronics").target, "dok"
+        )
 
     def test_date_range_picker(self) -> None:
         """Test date range picker."""

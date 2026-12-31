@@ -13,10 +13,11 @@ from django.contrib import admin
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.contrib.admin.sites import AdminSite
 from django.core.exceptions import PermissionDenied
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from weblate.accounts.models import TeamAuditLog
+from weblate.accounts.models import TeamAuditLog, UserSession
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT, remove_user
 from weblate.auth.admin import WeblateGroupAdmin, WeblateUserAdmin
 from weblate.auth.forms import UserEditForm
@@ -38,6 +39,64 @@ class WeblateUserAdminTest(TestCase):
         self.users_group = Group.objects.get(name="Users")
         self.viewers_group = Group.objects.get(name="Viewers")
         self.target.groups.set([self.users_group])
+
+    def grant_admin_verification(self) -> None:
+        session = self.client.session
+        session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+            "user": self.actor.pk,
+            "hash": self.actor.get_session_auth_hash(),
+            "time": int(time.time()),
+        }
+        session.save()
+
+    def test_entire_admin_requires_recent_verification(self) -> None:
+        self.client.force_login(self.actor)
+        device = TOTPDevice.objects.create(
+            user=self.target, name="Admin device", confirmed=True
+        )
+        config_url = reverse(
+            "admin:otp_totp_totpdevice_config", kwargs={"pk": device.pk}
+        )
+        urls = (
+            reverse("admin:index"),
+            reverse("admin:authtoken_tokenproxy_changelist"),
+            reverse("admin:otp_static_staticdevice_add"),
+            reverse("admin:otp_totp_totpdevice_add"),
+            config_url,
+            reverse("admin:weblate_auth_user_change", args=[self.target.pk]),
+        )
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(
+                    urlparse(response["Location"]).path, reverse("first-factor-verify")
+                )
+        response = self.client.post(urls[2], {})
+        self.assertEqual(
+            urlparse(response["Location"]).path, reverse("first-factor-verify")
+        )
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.actor)
+        self.assertEqual(csrf_client.post(urls[2], {}).status_code, 403)
+
+        self.grant_admin_verification()
+        for url in urls:
+            if url == config_url:
+                # The third-party view omits a title required by strict tests.
+                continue
+            with self.subTest(verified_url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        self.assertEqual(self.client.post(reverse("admin:logout")).status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.client.force_login(self.target)
+        self.assertEqual(
+            urlparse(self.client.get(reverse("admin:index"))["Location"]).path,
+            reverse("admin:login"),
+        )
 
     def test_group_display_uses_prefetch(self) -> None:
         request = self.factory.get("/")
@@ -150,6 +209,7 @@ class WeblateUserAdminTest(TestCase):
     def test_manually_anonymized_account_is_read_only(self) -> None:
         remove_user(self.target, None, actor=self.actor)
         self.client.force_login(self.actor)
+        self.grant_admin_verification()
         change_url = reverse("admin:weblate_auth_user_change", args=[self.target.pk])
         response = self.client.get(change_url)
         self.assertEqual(response.status_code, 200)
@@ -176,13 +236,7 @@ class WeblateUserAdminTest(TestCase):
         self.target.full_name = "Bulk test target"
         self.target.save(update_fields=["full_name"])
         self.client.force_login(self.actor)
-        session = self.client.session
-        session[SESSION_SENSITIVE_FACTOR_GRANT] = {
-            "user": self.actor.pk,
-            "hash": self.actor.get_session_auth_hash(),
-            "time": int(time.time()),
-        }
-        session.save()
+        self.grant_admin_verification()
         url = reverse("admin:weblate_auth_user_changelist", query={"q": "Bulk test"})
         response = self.client.get(url)
         self.assertContains(
@@ -208,6 +262,7 @@ class WeblateUserAdminTest(TestCase):
 
     def test_user_admin_writes_require_recent_verification(self) -> None:
         self.client.force_login(self.actor)
+        self.grant_admin_verification()
         change_url = reverse("admin:weblate_auth_user_change", args=[self.target.pk])
         password_url = reverse("admin:auth_user_password_change", args=[self.target.pk])
         delete_url = reverse("admin:weblate_auth_user_delete", args=[self.target.pk])
@@ -227,6 +282,9 @@ class WeblateUserAdminTest(TestCase):
             date_joined_1=self.target.date_joined.strftime("%H:%M:%S"),
             _save="Save",
         )
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
         new_password = "new-admin-verified-password"
         password_data = {
             "password1": new_password,
@@ -252,10 +310,50 @@ class WeblateUserAdminTest(TestCase):
         )
         changed = self.client.post(change_url, change_data)
         self.assertEqual(changed.status_code, 302)
+        Client().force_login(self.target)
+        self.assertTrue(UserSession.objects.filter(user=self.target).exists())
         self.assertRedirects(self.client.post(password_url, password_data), change_url)
+        self.assertFalse(UserSession.objects.filter(user=self.target).exists())
         self.target.refresh_from_db()
         self.assertEqual(self.target.email, changed_email)
         self.assertTrue(self.target.check_password(new_password))
+
+    def test_site_password_change_retains_current_session(self) -> None:
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        other = Client()
+        other.force_login(self.actor)
+        old_key = self.client.session.session_key
+        password = "new-admin-verified-password"
+        response = self.client.post(
+            reverse("admin:password_change"),
+            {"old_password": "x", "new_password1": password, "new_password2": password},
+        )
+        self.assertRedirects(
+            response,
+            reverse("admin:password_change_done"),
+            fetch_redirect_response=False,
+        )
+        self.assertNotEqual(self.client.session.session_key, old_key)
+        self.assertEqual(UserSession.objects.filter(user=self.actor).count(), 1)
+        self.assertEqual(self.client.get("/about/").wsgi_request.user, self.actor)
+        self.assertFalse(other.get("/about/").wsgi_request.user.is_authenticated)
+
+    def test_admin_password_change_retains_current_session(self) -> None:
+        self.client.force_login(self.actor)
+        self.grant_admin_verification()
+        Client().force_login(self.actor)
+        response = self.client.post(
+            reverse("admin:auth_user_password_change", args=[self.actor.pk]),
+            {
+                "password1": "new-admin-verified-password",
+                "password2": "new-admin-verified-password",
+                "usable_password": "true",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(UserSession.objects.filter(user=self.actor).count(), 1)
+        self.assertTrue(self.client.get("/about/").wsgi_request.user.is_authenticated)
 
     def test_generated_token_identity_fields_are_disabled(self) -> None:
         bot = User.objects.create(

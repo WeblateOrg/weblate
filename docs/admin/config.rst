@@ -370,19 +370,62 @@ Confirmation links can expire sooner if the
 In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
 
 
+.. setting:: SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES
+
+SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES
+---------------------------------
+
+.. versionadded:: 2027.1
+
+Set to ``["idp_launch"]`` to allow users to :ref:`sign in from an identity
+provider <idp-launch>`. The default is an empty list.
+
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES`.
+
+.. setting:: SOCIAL_AUTH_SYNC_USERNAME
+
+SOCIAL_AUTH_SYNC_USERNAME
+-------------------------
+
+.. versionadded:: 2027.1
+
+Controls whether Weblate updates an existing username on sign-in from an
+:doc:`authentication provider <auth>`.
+
+* ``None`` (default) enables synchronization when exactly one social authentication
+  provider is configured. Each SAML identity provider counts separately.
+  E-mail, local passwords, and LDAP do not count.
+* ``True`` enables synchronization for all social authentication providers.
+* ``False`` disables synchronization.
+
+A backend-specific setting takes precedence. For example, to synchronize
+usernames only from SUSEID even if other providers are enabled::
+
+    SOCIAL_AUTH_SYNC_USERNAME = False
+    SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME = True
+
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_SYNC_USERNAME`.
+
+
+.. setting:: AUTH_PASSWORD_DAYS
+
 AUTH_PASSWORD_DAYS
 ------------------
 
-How many days Weblate rejects reusing a previously used password for a user.
+The number of days of password history Weblate checks for reuse. Weblate
+checks the current password if usable, then up to 16 of the most recent usable
+passwords from this period.
 
-The checking is based on the audit log, :setting:`AUDITLOG_EXPIRY` needs to be
-at least same as this.
+The check uses the audit log. Set :setting:`AUDITLOG_EXPIRY` to at least this
+many days to retain history for the full period.
 
 .. note::
 
     Password changes made prior to Weblate 2.15 will not be accounted for in this policy.
 
 Defaults to 180 days.
+
+Confirmed password-reset form submissions are rate-limited per account.
 
 .. setting:: AUTOFIX_LIST
 
@@ -1423,13 +1466,12 @@ browser session or Weblate API token, including for Git exports, cancels
 pending removal. Changing the account's primary e-mail address also counts
 as activity and cancels pending removal.
 
-While the policy is enabled, Weblate records activity at most once per hour
-per account. Before scheduling or removing an account that appears stale,
-Weblate also checks the account's most recent recorded change. This can count
-activity from when the policy was disabled. Authenticated read-only API
-requests count as activity while the policy is enabled. Earlier browsing and
-read-only API requests may have left no activity record. Accounts with no
-recent activity on record can receive a warning on the first check.
+Weblate records authenticated account use at most once per hour per account,
+including read-only browser and API requests, even when this policy is disabled.
+Before scheduling or removing an account that appears stale, Weblate also checks
+the account's most recent recorded change. Browsing and read-only API requests
+before activity recording was enabled may have left no activity record. Accounts
+with no recent activity on record can receive a warning on the first check.
 
 Disabling the policy clears pending removals at the next check.
 :setting:`AUDITLOG_EXPIRY` controls how long removal audit entries are retained.
@@ -2548,9 +2590,13 @@ RATELIMIT_MACHINERY_ATTEMPTS
 ----------------------------
 
 Maximum interactive machine-translation requests per user during
-:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 30. The usual superuser
-rate-limit exemption applies. Translation memory searches in the editor count
-towards this limit.
+:setting:`RATELIMIT_MACHINERY_WINDOW`. Defaults to 120. The usual superuser
+rate-limit exemption applies.
+
+The editor sends one request per service when loading automatic suggestions.
+For example, loading suggestions from three services for 30 strings uses 90
+requests. Translation memory searches in the editor also count towards this
+limit.
 
 Interactive requests also allow at most two concurrent calls per user per
 configured service installation. Other installations remain available. Excess
@@ -2574,6 +2620,34 @@ RATELIMIT_MACHINERY_LOCKOUT
 
 Lockout after exceeding the interactive machine-translation rate limit, in
 seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_ATTEMPTS
+
+RATELIMIT_TRANSLATE_ATTEMPTS
+----------------------------
+
+Maximum number of translation or suggestion submissions per user during
+:setting:`RATELIMIT_TRANSLATE_WINDOW`. Defaults to 60. The classic and Zen
+editors share this limit.
+
+.. setting:: RATELIMIT_TRANSLATE_WINDOW
+
+RATELIMIT_TRANSLATE_WINDOW
+--------------------------
+
+Window for translation and suggestion submissions, in seconds. Defaults to 60.
+
+.. setting:: RATELIMIT_TRANSLATE_LOCKOUT
+
+RATELIMIT_TRANSLATE_LOCKOUT
+---------------------------
+
+Lockout after exceeding the translation submission limit, in seconds.
+Defaults to 60. Each rejected submission restarts the lockout.
+
+.. versionchanged:: 2027.1.0
+
+   The default no longer inherits :setting:`RATELIMIT_LOCKOUT`.
 
 .. setting:: RATELIMIT_OCR_ATTEMPTS
 
@@ -2736,8 +2810,9 @@ REPOSITORY_ALERT_THRESHOLD
 
 .. versionadded:: 4.0.2
 
-Threshold for triggering an alert for outdated repositories, or ones that
-contain too many changes. Defaults to 25.
+Threshold for triggering an alert when Weblate's checkout is missing upstream
+commits. The alert is raised when the number of missing commits exceeds this
+setting, which defaults to 25.
 
 .. seealso::
 
@@ -3157,6 +3232,8 @@ formats, the limit applies to each metadata file. When unset or ``None``, uses
 Uploads must also satisfy :setting:`TRANSLATION_UPLOAD_MAX_SIZE`, even when
 ``TRANSLATION_MAX_SIZE`` is higher. This byte limit does not bound decompression
 or other expansion performed by a parser.
+For TMX translation-memory imports, the combined source, target, and context
+text of expanded source-target pairs is also limited to this many UTF-8 bytes.
 It also limits files generated by ``msgmerge`` when updating PO files against
 a POT template. PO files containing a ``Plural-Forms`` value with more than 10
 forms are rejected before running ``msgmerge``.
@@ -3269,6 +3346,10 @@ When using a URL prefix, expose Weblate's prefixed ``robots.txt`` at the origin'
 ``/robots.txt`` through your reverse proxy. Its crawl rules and sitemap URL
 include the configured prefix. If other applications share the origin, merge
 their crawl rules in the proxy-served document as appropriate.
+
+The default rules allow Weblate's ``/static/`` directory. If you serve static
+assets from a custom path or a separate origin, allow the asset path in the
+``robots.txt`` served by that origin so crawlers can render public pages.
 
 .. setting:: VCS_ALLOW_HOSTS
 
@@ -3700,12 +3781,14 @@ images (including legacy image redirects), feeds, OIDC provider routes under
 Hosted integration API routes under ``/hosted/api/`` are exempt when
 ``wlhosted.integrations`` is installed; their signed-payload authentication
 remains in effect.
-Widget configuration pages remain protected. Public assets, including custom
-CSS, manifests, icons, and Open Graph images, are exempt. The JavaScript
-translation catalog and :ref:`git-exporter` protocol routes, including clone
-redirects, are also exempt so they can use their existing localization and
-authentication. Login exemptions and bot exemptions are independent; making a
-view public does not automatically bypass bot protection.
+GET and HEAD requests to Engage pages skip the proof-of-work challenge. The
+configured unwanted-agent denial policy still applies. Widget configuration
+pages remain protected. Public assets, including custom CSS, manifests, icons,
+and Open Graph images, are exempt. The JavaScript translation catalog and
+:ref:`git-exporter` protocol routes, including clone redirects, are also exempt
+so they can use their existing localization and authentication. Login exemptions
+and bot exemptions are independent; making a view public does not automatically
+bypass bot protection.
 
 .. setting:: BOT_PROTECTION_DIFFICULTY
 
@@ -3828,10 +3911,11 @@ and adds SeznamBot:
   services use reviewed bundled ranges, maintained with Weblate releases.
 
 Verification requires a matching User-Agent and source IP. Verified crawlers
-bypass protection only for GET and HEAD requests to paths allowed by the shared
-robots.txt crawl policy, including sitemap documents. Other requests follow the
-normal challenge or deny policy. Explicit endpoint exemptions, configured exempt
-paths, valid clearance, and authenticated sessions still take precedence.
+bypass protection only for GET and HEAD requests to URLs allowed by the shared
+robots.txt crawl policy, including paginated sitemap documents. Other requests
+follow the normal challenge or deny policy. Explicit endpoint exemptions,
+configured exempt paths, valid clearance, and authenticated sessions still take
+precedence.
 Internet Archive and Arquivo.pt deliberately allow their listed networks regardless of User-Agent,
 following Anubis so that browser-like archival requests work. These exceptions
 trust the service networks, not individual crawler processes. No crawler bypass

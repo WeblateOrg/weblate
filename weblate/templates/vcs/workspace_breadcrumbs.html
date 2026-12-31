@@ -1,7 +1,7 @@
 {% load i18n %}
 
 <li class="breadcrumb-item">
-  <a href="{{ workspace.get_absolute_url }}">{{ workspace }}</a>
+  <a href="{{ workspace.get_absolute_url }}">{{ workspace.get_display_name }}</a>
 </li>
 <li class="breadcrumb-item">
   {% if current %}

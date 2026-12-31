@@ -377,6 +377,12 @@ class WidgetsTest(FixtureTestCase):
             reverse("widgets", kwargs={"path": self.project.get_url_path()})
         )
         self.assertContains(response, "Test")
+        document = html.fromstring(response.content)
+        data = document.get_element_by_id("widgets-data")
+        image = document.get_element_by_id("widget-image")
+        self.assertIn("hidden", data.attrib)
+        self.assertNotIn("style", data.attrib)
+        self.assertNotIn("style", image.attrib)
 
     def test_view_widgets_lang(self) -> None:
         response = self.client.get(

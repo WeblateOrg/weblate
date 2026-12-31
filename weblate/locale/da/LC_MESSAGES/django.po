@@ -23,8 +23,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-06 06:12+0000\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"PO-Revision-Date: 2026-12-27 03:52+0000\n"
 "Last-Translator: Ulrik <ulrik@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Danish <https://hosted.weblate.org/projects/weblate/"
 "application/da/>\n"
@@ -33,7 +33,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -106,6 +106,9 @@ msgstr "Importér valg af identitet til commits"
 
 msgid "The user data file is too large."
 msgstr "Filen med brugerdata er for stor."
+
+msgid "The uploaded file contains too many saved searches."
+msgstr "Den uploadede fil indeholder for mange gemte søgninger."
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -237,8 +240,8 @@ msgstr "Din adgangskode er blevet ændret."
 msgid "User to add"
 msgstr "Bruger at tilføje"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
-msgstr "Indtast et eksisterende Weblate-kontonavn eller email-adresse."
+msgid "Please type in an existing Weblate account name."
+msgstr "Indtast navnet på en eksisterende Weblate-konto."
 
 msgid "Current password"
 msgstr "Nuværende adgangskode"
@@ -1343,8 +1346,8 @@ msgstr[1] "Din adgangskode må højst indeholde %(max_length)d tegn."
 msgid "Can not reuse previously used password."
 msgstr "Kan ikke genbruge tidligere adgangskode."
 
-msgid "Your password can't match a password you have used in the past."
-msgstr "Din adgangskode må ikke være en adgangskode, du har brugt før."
+msgid "Your password can't match one of your recent passwords."
+msgstr "Du må ikke genbruge en af dine seneste adgangskoder."
 
 msgid "The registration link has been invalidated."
 msgstr "Tilmeldingslinket er blevet ugyldigt."
@@ -1467,6 +1470,11 @@ msgstr "Din profil er blevet opdateret."
 msgid "User profile"
 msgstr "Brugerprofil"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+"Der skal være knyttet en email-adresse til kontoen, før du kan bekræfte, at "
+"den skal fjernes."
+
 msgid "Your account has been removed."
 msgstr "Din konto er blevet fjernet."
 
@@ -1548,6 +1556,9 @@ msgstr "Angiv adgangskode"
 
 msgid "Password reset has been already completed."
 msgstr "Nulstilling af adgangskoden er allerede fuldført."
+
+msgid "Too many password reset attempts. Please try again later."
+msgstr "For mange forsøg på at nulstille adgangskoden. Prøv igen senere."
 
 msgid "Request the export again after verification."
 msgstr "Anmod om eksporten igen efter bekræftelsen."
@@ -2392,6 +2403,43 @@ msgstr "Jeg bekræfter, at handlingerne ovenfor ser rigtige ud"
 msgid "Please review and confirm the missing language changes."
 msgstr "Gennemgå og bekræft ændringerne for de manglende sprog."
 
+msgid "Discovery method"
+msgstr "Søgemetode"
+
+msgid "Regular expression"
+msgstr "Regulært udtryk"
+
+msgid "File format"
+msgstr "Filformat"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+"Find komponenter med et regulært udtryk, eller lad Weblate finde filer i det "
+"valgte format automatisk."
+
+msgid "Included paths"
+msgstr "Medtagne stier"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+"Når du søger efter filformat, kan du angive et regulært udtryk, der skal "
+"matche hele basisstien eller filmasken regnet fra repositoriets rod."
+
+msgid "Excluded paths"
+msgstr "Udeladte stier"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+"Angiv ét regulært udtryk pr. linje. Hvert udtryk skal matche en hel sti "
+"regnet fra repositoriets rod. Eksisterende komponenter bevares, selvom du "
+"udelader en sti."
+
 msgid "Regular expression to match translation files against"
 msgstr "Regulært udtryk til at matche oversættelsesfiler med"
 
@@ -2407,15 +2455,17 @@ msgstr ""
 "stedet søge efter den etsprogede basisfil eller basisfilen til nye "
 "oversættelser."
 
-msgid "File format"
-msgstr "Filformat"
-
 msgid "Customize the component name"
 msgstr "Tilpas komponentnavnet"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Brug Djangos skabelonsyntaks. Skabelonen skal indeholde {{ component }}."
+"Søger du med et regulært udtryk, skal du medtage {{ component }}. Søger du "
+"efter filformat, skal du bruge {{ component }}, {{ filename }}, {{ stem }}, {"
+"{ directory }} eller {{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Definer det etsprogede basisfilnavn"
@@ -2499,6 +2549,9 @@ msgstr "Generel forudindstilling: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "format ikke forudindstillet"
 
+msgid "Automatically detect file masks and base files."
+msgstr "Find automatisk filmasker og basisfiler."
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "etsproget basisfil: %(base)s"
@@ -2555,6 +2608,33 @@ msgid ""
 msgstr ""
 "Finder Java-properties-filer i indlejrede mapper og udfylder også skabelonen "
 "til komponentnavnet."
+
+#, python-format
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s kildefil fundet"
+msgstr[1] "%(count)s kildefiler fundet"
+
+msgid "Also matches new source files with this layout."
+msgstr "Finder også nye kildefiler med denne mappestruktur."
+
+msgid "Matches the source files found during detection."
+msgstr "Matcher de kildefiler, der blev fundet ved den automatiske søgning."
+
+#, python-format
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "%d komponent fundet"
+msgstr[1] "%d komponenter fundet"
+
+msgid "Automatically discover new components of this file format."
+msgstr "Find automatisk nye komponenter med dette filformat."
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] "%d sti udeladt"
+msgstr[1] "%d stier udeladt"
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2686,6 +2766,12 @@ msgstr "Tekst, der tilføjes sidst"
 
 msgid "Text expansion"
 msgstr "Tekstudvidelse"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr "Værdien må højst indeholde 100 tegn."
+
+msgid "Ensure this value is between 0 and 10."
+msgstr "Værdien skal være mellem 0 og 10."
 
 msgid "The source and target have to be different languages."
 msgstr "Kilden og målet skal være forskellige sprog."
@@ -2912,6 +2998,15 @@ msgstr "ITS-regelfilen indeholder for mange XPath-udtryk."
 
 msgid "ITS XPath expression is too long."
 msgstr "ITS-reglens XPath-udtryk er for langt."
+
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ITS-regelfilen indeholder for mange navnerumsdeklarationer."
+
+msgid "ITS rule namespace URI is too long."
+msgstr "URI'en for ITS-reglens navnerum er for lang."
+
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS-regelfilen indeholder for mange attributter."
 
 msgid "Too many ITS rule files."
 msgstr "Der er for mange ITS-regelfiler."
@@ -3363,9 +3458,6 @@ msgstr "Kunne ikke få låsen til at udføre handlingen."
 
 msgid "Specified unit id is not a translation source unit."
 msgstr "Angivet enheds-ID er ikke en oversættelseskildeenhed."
-
-msgid "Regular expression is too complex."
-msgstr "Det regulære udtryk er for komplekst."
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -3925,6 +4017,12 @@ msgstr "%(details)s og %(count)d mere"
 msgid "User invitation e-mail was sent."
 msgstr "Email med brugerinvitation blev sendt."
 
+msgid "Local password setup requires superuser status."
+msgstr "Kun superbrugere kan oprette en lokal adgangskode."
+
+msgid "Local password setup is only available for new accounts."
+msgstr "Det er kun muligt at oprette en lokal adgangskode til nye konti."
+
 msgid "E-mail addresses"
 msgstr "Email-adresser"
 
@@ -4145,11 +4243,24 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "Interne noter om blokeringen. Brugeren kan ikke se dem."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Indtast et eksisterende Weblate-kontonavn eller email-adresse."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Foreslå brugernavn til brugeren. Det kan ændres senere."
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Foreslå brugerens fulde navn. Det kan ændres senere."
+
+msgid "Allow local password setup"
+msgstr "Tillad oprettelse af en lokal adgangskode"
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+"Lad en ny superbruger oprette en adgangskode til administrationens loginside "
+"via invitationslinket."
 
 msgid "You do not have permission to edit glossary entries."
 msgstr "Du har ikke tilladelse til at redigere opslag i ordlisten."
@@ -4264,6 +4375,9 @@ msgstr "Føj strengen til kildesproget i stedet."
 msgid "Adding strings is disabled in the component configuration."
 msgstr "Tilføjelse af strenge er deaktiveret i komponentkonfigurationen."
 
+msgid "Only reviewers can change approved strings."
+msgstr "Kun korrekturlæsere kan ændre godkendte strenge."
+
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Redigering af kildestrenge er slået fra i komponentens indstillinger."
 
@@ -4277,6 +4391,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 "Kan ikke fjerne terminologioversættelsen. Fjern kildestrengen i stedet."
+
+msgid "Propose this source term for review before adding it."
+msgstr "Indsend denne term på kildesproget til gennemgang, før du tilføjer den."
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
@@ -4352,6 +4469,9 @@ msgstr "Invitationen er allerede accepteret eller fjernet."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr "Ophæv blokeringen i projektet, før du accepterer invitationen."
+
+msgid "Create account"
+msgstr "Opret konto"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -4792,12 +4912,15 @@ msgstr "Eksternt administrerede abonnementer kan ikke lægges sammen."
 msgid "Cannot merge such a billing."
 msgstr "Denne type abonnement kan ikke lægges sammen med et andet."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr "Mindre"
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
-msgstr "Alvorlig"
+msgstr "Alvorligt"
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr "Kritisk"
 
@@ -5493,6 +5616,9 @@ msgstr "Fluent-værdien kunne ikke kontrolleres, fordi den er for kompleks."
 msgid "the value is too complex or nested too deeply"
 msgstr "værdien er for kompleks eller indlejret for dybt"
 
+msgid "the value contains an empty Fluent pattern"
+msgstr "værdien indeholder et tomt Fluent-mønster"
+
 msgid "Format matching exceeded its time limit."
 msgstr "Kontrollen af formatet overskred tidsgrænsen."
 
@@ -5773,6 +5899,10 @@ msgstr "Følgende reStructuredText-markup er ekstra: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "reStructuredText-teksten er for lang til at blive kontrolleret."
 
+msgid "The reStructuredText is too complex to check."
+msgstr ""
+"Teksten i reStructuredText-format er for kompleks til at blive kontrolleret."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText-syntaksfejl"
 
@@ -5805,14 +5935,18 @@ msgstr "Sikker MDX"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "JSX-udtrykkene i oversættelsen stemmer ikke med kildeteksten."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+"Oversættelsesflag må tilsammen højst indeholde %d kommaer og koloner uden "
+"for anførselstegn."
+
 msgid "Placeholders"
 msgstr "Pladsholdere"
 
 msgid "Translation is missing some placeholders."
 msgstr "Oversættelsen mangler nogle pladsholdere."
-
-msgid "Regular expression"
-msgstr "Regulært udtryk"
 
 msgid "Translation does not match regular expression."
 msgstr "Oversættelsen matcher ikke regulært udtryk."
@@ -5904,6 +6038,12 @@ msgstr "Lang uoversat"
 msgid "The string has not been translated for a long time."
 msgstr "Strengen er ikke blevet oversat i lang tid."
 
+msgid "Reported source issue"
+msgstr "Rapporteret problem i kildestrengen"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr "Læs kommentarerne, og gennemgå det uløste problem i kildestrengen."
+
 msgid "Failing checks"
 msgstr "Fejlslagne tjek"
 
@@ -5923,6 +6063,9 @@ msgstr ""
 "Grænserne for tekstvisning er overskredet. Brug højst 16.000 tegn, 64 "
 "linjer, en skriftstørrelse på 256 px og en forhåndsvisning på højst 2.048 px "
 "i hver retning."
+
+msgid "The selected font cannot be rendered."
+msgstr "Den valgte skrifttype kan ikke vises."
 
 msgid "Font style"
 msgstr "Skrifttypestil"
@@ -5954,6 +6097,11 @@ msgstr "Skrifttype"
 
 msgid "Font has to be in the same project as the font group."
 msgstr "Skrifttypen skal være i samme projekt som skrifttypegruppen."
+
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr ""
+"Det krævede for mange beregninger at vise skrifttypen med negativ "
+"tegnafstand."
 
 msgid "Unsupported file format."
 msgstr "Ikke-understøttet filformat."
@@ -6228,6 +6376,12 @@ msgstr "Denne nøgle er i konflikt med en eksisterende nøgle i hierarkiet."
 msgid "JSON file"
 msgstr "JSON-fil"
 
+msgid "The JSON key is too deeply nested."
+msgstr "JSON-nøglen er indlejret for dybt."
+
+msgid "The JSON key leaves too many empty list entries."
+msgstr "JSON-nøglen efterlader for mange tomme poster i listen."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON-fil"
@@ -6362,6 +6516,12 @@ msgstr "Haiku-catkeys"
 msgid "Stringsdict file"
 msgstr "Stringsdict-fil"
 
+msgid "The value is too complex or nested too deeply"
+msgstr "Værdien er for kompleks eller indlejret for dybt"
+
+msgid "The value contains an empty Fluent pattern"
+msgstr "Værdien indeholder et tomt Fluent-mønster"
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Fluent-fil"
@@ -6446,12 +6606,63 @@ msgstr "Ugyldig heltalsliste!"
 msgid "Glossary"
 msgstr "Ordliste"
 
+msgid "Source term"
+msgstr "Term på kildesproget"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Kontekst"
+
+msgid "Explanation"
+msgstr "Forklaring"
+
+msgid "Suggested translation"
+msgstr "Foreslået oversættelse"
+
+msgid "Select an existing term in this glossary."
+msgstr "Vælg en eksisterende term i denne ordliste."
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+"Termen findes allerede. Brug en eksisterende post. Hvis termen har en anden "
+"betydning, skal du angive en anden kontekst og forklare betydningen."
+
+msgid "A translation key is required."
+msgstr "En oversættelsesnøgle er påkrævet."
+
+msgid "Permission denied."
+msgstr "Adgang nægtet."
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Ordet kunne ikke føjes til ordlisten, fordi en anden handling kører i "
 "baggrunden. Prøv igen senere."
+
+msgid "The component is busy. Please try again."
+msgstr "Komponenten er optaget. Prøv igen."
+
+msgid "This term is already awaiting review."
+msgstr "Denne term afventer allerede gennemgang."
+
+msgid "Glossary term submitted for review."
+msgstr "Den foreslåede term til ordlisten er sendt til gennemgang."
+
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr ""
+"Du kan ikke længere foreslå oversættelsen. Du kan nøjes med at godkende "
+"termen på kildesproget."
+
+msgid "Glossary term proposal rejected."
+msgstr "Forslaget til en ny term i ordlisten er afvist."
+
+msgid "Glossary term approved."
+msgstr "Termen er godkendt til ordlisten."
 
 msgid "Maximum build age (days)"
 msgstr "Maksimal alder for builds (dage)"
@@ -8052,8 +8263,8 @@ msgstr[1] "Åbne problemer"
 msgctxt "Label on donate page"
 msgid "Recent change"
 msgid_plural "Recent changes"
-msgstr[0] "Seneste ændring"
-msgstr[1] "Seneste ændringer"
+msgstr[0] "Nylig ændring"
+msgstr[1] "Nylige ændringer"
 
 msgid "Give to Weblate"
 msgstr "Giv til Weblate"
@@ -8166,6 +8377,13 @@ msgstr "Tilføj email-adresse"
 
 msgid "Confirm"
 msgstr "Bekræft"
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+"Du kan oprette endnu et Libre-projekt i et nyt arbejdsområde uden at bede om "
+"at få prøveperioden forlænget."
 
 msgid "Contact server administrators"
 msgstr "Kontakt serveradministratorer"
@@ -8880,7 +9098,8 @@ msgstr "Licenser til individuelle oversættelser"
 msgid ""
 "Get in contact immediately if you notice anything suspicious in the audit "
 "log."
-msgstr "Kontakt os straks, hvis du opdager noget mistænkeligt i auditloggen."
+msgstr ""
+"Kontakt os straks, hvis du opdager noget mistænkeligt i revisionsloggen."
 
 msgid "Audit log"
 msgstr "Revisionslog"
@@ -9075,8 +9294,8 @@ msgid ""
 "You provide your contribution under the license defined by each project you "
 "contributed to."
 msgstr ""
-"Dine bidrag er omfattet af den licens, der gælder for det enkelte projekt, "
-"du bidrager til."
+"Du stiller dine bidrag til rådighed under den licens, som det enkelte "
+"projekt har fastsat."
 
 msgid "Weblate single sign on"
 msgstr "Fælles login med Weblate"
@@ -9209,7 +9428,7 @@ msgid "Translates"
 msgstr "Oversættelser"
 
 msgid "Recent changes"
-msgstr "Seneste ændringer"
+msgstr "Nylige ændringer"
 
 msgid "User identities"
 msgstr "Brugeridentiteter"
@@ -9635,6 +9854,9 @@ msgstr "Generel"
 msgid "Matched files"
 msgstr "Matchede filer"
 
+msgid "Excluded paths and matching expressions"
+msgstr "Udeladte stier og de udtryk, de matcher"
+
 msgid "The following errors were found"
 msgstr "Følgende fejl blev fundet"
 
@@ -9649,6 +9871,9 @@ msgstr "Følgende komponenter slettes"
 
 msgid "The following components would be created"
 msgstr "Følgende komponenter oprettes"
+
+msgid "Exclude path"
+msgstr "Udelad sti"
 
 msgid "The following components matched existing ones"
 msgstr "Følgende komponenter matchede de eksisterende"
@@ -9953,6 +10178,9 @@ msgstr "HTTP-headere"
 msgid "Response content"
 msgstr "Svarindhold"
 
+msgid "Response content was truncated for display."
+msgstr "Svaret er forkortet til visning."
+
 msgid "Request payload"
 msgstr "Anmodningens indhold"
 
@@ -10116,9 +10344,6 @@ msgstr "Tilføj ny oversættelseskomponent"
 
 msgid "Start new translation"
 msgstr "Start ny oversættelse"
-
-msgid "Try Weblate for free"
-msgstr "Prøv Weblate gratis"
 
 msgid "Billing overview"
 msgstr "Faktureringsoversigt"
@@ -10317,6 +10542,12 @@ msgstr "Afventer betaling"
 
 msgid "Current plan"
 msgstr "Nuværende plan"
+
+msgid "Manage subscription on the Weblate website"
+msgstr "Administrér abonnementet på Weblates websted"
+
+msgid "Subscription management is temporarily unavailable."
+msgstr "Det er midlertidigt ikke muligt at administrere abonnementer."
 
 msgid "Extend trial"
 msgstr "Forlæng prøveperiode"
@@ -11048,6 +11279,49 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Bliv en Weblate-støtte"
 
+msgid "Review glossary proposals"
+msgstr "Gennemgå forslag til ordlisten"
+
+msgid "Approve"
+msgstr "Godkend"
+
+msgid "Approve source term only"
+msgstr "Godkend kun termen på kildesproget"
+
+msgid "Reject"
+msgstr "Afvis"
+
+msgid "There are no glossary terms awaiting review."
+msgstr "Ingen termer i ordlisten afventer gennemgang."
+
+msgid "Propose a glossary term"
+msgstr "Foreslå en term til ordlisten"
+
+msgid "Add a glossary term"
+msgstr "Føj en term til ordlisten"
+
+msgid "Submit proposal"
+msgstr "Indsend forslag"
+
+msgid "Existing glossary terms"
+msgstr "Eksisterende termer i ordlisten"
+
+msgid "Open translation"
+msgstr "Åbn oversættelse"
+
+msgid "Add translation for this term"
+msgstr "Tilføj en oversættelse af denne term"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+"Hvis du vil tilføje en anden betydning, skal du angive en ny kontekst og "
+"forklare, hvad termen betyder."
+
+msgid "Add another meaning"
+msgstr "Tilføj en anden betydning"
+
 msgid "Some repository operations require additional permissions"
 msgstr "Nogle handlinger i repositoriet kræver yderligere rettigheder"
 
@@ -11444,6 +11718,9 @@ msgstr ""
 msgid "Tools"
 msgstr "Værktøjer"
 
+msgid "Resolved source issue"
+msgstr "Løst problem i kildestrengen"
+
 msgid "Resolved comment"
 msgstr "Løst kommentar"
 
@@ -11716,7 +11993,7 @@ msgid "Project Information"
 msgstr "Projektoplysninger"
 
 msgid "Weblate, the libre continuous localization system."
-msgstr "Weblate, det frie system til kontinuerlig lokalisering."
+msgstr "Weblate, det frie system til kontinuerlig lokalisering"
 
 msgid "Turn off this notification"
 msgstr "Slå notifikationen fra"
@@ -13188,8 +13465,8 @@ msgid "Translation memory status"
 msgstr "Status for oversættelseshukommelse"
 
 #, python-format
-msgid "Number of entries for %(workspace)s"
-msgstr "Antal poster for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
+msgstr "Antal poster for %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -13461,6 +13738,10 @@ msgstr ""
 "søgefiltrene."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr "Aktuelt navn ved automatisk navngivning: %(name)s"
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "Download oversættelser som %(format_name)s i en ZIP-fil"
 
@@ -13591,12 +13872,6 @@ msgstr "Dokumentation om søgning i skærmbilleder"
 
 msgid "Sort By"
 msgstr "Sorter efter"
-
-msgid "Ascending"
-msgstr "Stigende"
-
-msgid "Descending"
-msgstr "Faldende"
 
 #, python-format
 msgid "%(count)s string"
@@ -13743,6 +14018,14 @@ msgstr ""
 "Automatisk oversættelse bruger de aktive oversættelsestjenester til at finde "
 "de bedst mulige oversættelser og anvende dem i projektet."
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+"Du har muligvis overskredet betalingsfristen eller grænserne for dit "
+"abonnement."
+
+msgid "You can start another Libre project in a new workspace."
+msgstr "Du kan oprette endnu et Libre-projekt i et nyt arbejdsområde."
+
 msgid "This might be caused by missing subscription."
 msgstr "Det kan skyldes et manglende abonnement."
 
@@ -13879,6 +14162,10 @@ msgstr "Målstreng"
 
 msgid "Loading results…"
 msgstr "Indlæser resultater…"
+
+#, python-format
+msgid "Translate “%(source)s”"
+msgstr "Oversæt »%(source)s«"
 
 msgid "Configure two-factor authentication"
 msgstr "Konfigurer tofaktorgodkendelse"
@@ -14566,6 +14853,10 @@ msgstr "Der er endnu ikke genereret nogen rapporter."
 msgid "Report history pagination"
 msgstr "Sidevalg i rapporthistorikken"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr "Handlingen »%(label)s« kan hverken afbrydes eller fortrydes."
+
 msgid "Reviews are enabled for this language."
 msgstr "Gennemgang er slået til for dette sprog."
 
@@ -14645,6 +14936,15 @@ msgstr "Rekrutteringsside"
 msgid "Status widgets"
 msgstr "Statuswidgets"
 
+msgid "Sort descending"
+msgstr "Sortér i faldende rækkefølge"
+
+msgid "Ascending"
+msgstr "Stigende"
+
+msgid "Descending"
+msgstr "Faldende"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Offentlig %(key_type)s SSH-nøgle"
@@ -14710,6 +15010,9 @@ msgstr "Foreslået ændring:"
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Fejlslagne tjek:"
+
+msgid "Some suggestion checks could not be completed."
+msgstr "Ikke alle tjek af forslaget kunne gennemføres."
 
 msgid "Accept"
 msgstr "Acceptér"
@@ -14890,9 +15193,6 @@ msgstr "Fortsæt bekræftelse af email-adresse"
 
 msgid "Accept invitation"
 msgstr "Acceptér invitation"
-
-msgid "Create account"
-msgstr "Opret konto"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -15420,6 +15720,15 @@ msgstr ""
 "Weblate kunne ikke indarbejde ændringerne fra upstream i sit lokale "
 "repositorium."
 
+msgid "Conflicting files"
+msgstr "Filer med konflikter"
+
+#, python-format
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Yderligere %(count)s fil med konflikter"
+msgstr[1] "Yderligere %(count)s filer med konflikter"
+
 msgid ""
 "Any publicly available project should have defined license to indicate what "
 "terms apply to contributions."
@@ -15550,6 +15859,16 @@ msgstr "Weblate kunne ikke pushe ændringer til upstream-repositoriet."
 msgid "Push the repository"
 msgstr "Push repositoriet"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+"Nogle commits i repositoriet har ventet på at blive pushet i mindst tre dage."
+
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr ""
+"Der er mange forskelle mellem det lokale repositorium og upstream-"
+"repositoriet."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15564,13 +15883,6 @@ msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
 msgstr "Flet ændringerne manuelt, eller sæt automatisk push op."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
-msgstr ""
-"VCS-repositoriet har mange ændringer i forhold til upstream. Flet "
-"ændringerne manuelt eller opsæt push for at automatisere dette."
 
 msgid "Weblate could not recover an interrupted repository operation."
 msgstr "Weblate kunne ikke gendanne en afbrudt handling i repositoriet."
@@ -16142,6 +16454,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "Rediger kildetekst"
 
+msgid "The SSH host key for the repository has changed."
+msgstr "Repositoriets SSH-værtsnøgle er ændret."
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"Verificér det nye fingeraftryk, fjern den gemte værtsnøgle, og tilføj den "
+"nye."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+"Bed serveradministratorerne om at verificere det nye fingeraftryk og "
+"opdatere den gemte værtsnøgle."
+
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate kunne ikke verificere repositoriets SSH-værtsnøgle."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr "Verificér fingeraftrykket, og tilføj værtsnøglen."
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+"Bed serveradministratorerne om at verificere fingeraftrykket og tilføje "
+"værtsnøglen."
+
+msgid "Manage SSH keys"
+msgstr "Administrér SSH-nøgler"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Læs mere om at sende ændringer fra Weblate til repositoriet."
 
@@ -16176,9 +16519,6 @@ msgstr "Kildeændring"
 
 msgid "Intermediate language"
 msgstr "Mellemliggende sprog"
-
-msgid "Explanation"
-msgstr "Forklaring"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16389,8 +16729,14 @@ msgstr "Seneste oversætter"
 msgid "Last approver"
 msgstr "Seneste godkender"
 
+msgid "Edit explanation"
+msgstr "Rediger forklaring"
+
 msgid "No explanation currently provided."
 msgstr "Ingen forklaring i øjeblikket."
+
+msgid "Edit labels"
+msgstr "Rediger etiketter"
 
 msgid "No labels currently set."
 msgstr "Ingen etiketter indstillet på nuværende tidspunkt."
@@ -16757,8 +17103,8 @@ msgid "Connect GitHub account"
 msgstr "Tilknyt GitHub-konto"
 
 #, python-format
-msgid "Connect a GitHub account to %(workspace)s"
-msgstr "Knyt en GitHub-konto til %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
+msgstr "Knyt en GitHub-konto til %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -17121,6 +17467,17 @@ msgstr "Denne invitation tilhører en anden bruger."
 msgid "Invitation to %(project_name)s"
 msgstr "Invitation til %(project_name)s"
 
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+"Denne invitation giver dig adgang som superbruger. Acceptér den for at vælge "
+"en adgangskode til administrationens loginside."
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr "Opret en superbrugerkonto til %(invited_email)s."
+
 msgid "Widgets"
 msgstr "Widgets"
 
@@ -17198,11 +17555,11 @@ msgstr "Jeg forstår konsekvenserne. Slet dette arbejdsområde"
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Handlingen kan ikke fortrydes. Arbejdsområdet %(object)s og alle tilhørende "
-"arbejdsområdedata slettes permanent."
+"Handlingen kan ikke fortrydes. Arbejdsområdet %(workspace_label)s og alle "
+"tilhørende data slettes permanent."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -17855,6 +18212,12 @@ msgstr "Opdater versionsstyringens repositorium"
 msgid "Update quality checks"
 msgstr "Opdater kvalitetstjek"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Der ser ud til at være en handling i gang i repositoriet. Prøv igen senere."
+
 msgid "Administrators"
 msgstr "Administratorer"
 
@@ -18135,6 +18498,9 @@ msgstr ""
 "Automatisk oversættelse sprang nogle oversættelser over, fordi ingen andre "
 "kildekomponenter var tilgængelige."
 
+msgid "The backup contains too many saved searches."
+msgstr "Sikkerhedskopien indeholder for mange gemte søgninger."
+
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr "Kontrolsummen skal bestå af præcis 16 hexadecimale tegn."
 
@@ -18363,6 +18729,13 @@ msgstr ""
 "Der findes ingen flertalsregel, der passer til sproget %(language)s og "
 "flertalsformen af kildestrengen %(source)s."
 
+msgid "A glossary proposal references an invalid target language."
+msgstr "Et forslag til ordlisten henviser til et ugyldigt målsprog."
+
+msgid "The backup contains duplicate glossary term proposals."
+msgstr ""
+"Nogle forslag til termer i ordlisten findes flere gange i sikkerhedskopien."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
@@ -18410,6 +18783,17 @@ msgstr[0] ""
 "%d streng blev ikke ændret, fordi den redigerede tekst ville blive for lang."
 msgstr[1] ""
 "%d strenge blev ikke ændret, fordi den redigerede tekst ville blive for lang."
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
+msgstr[0] ""
+"%d streng blev sprunget over, fordi den var blevet ændret efter "
+"forhåndsvisningen."
+msgstr[1] ""
+"%d strenge blev sprunget over, fordi de var blevet ændret efter "
+"forhåndsvisningen."
 
 msgid "Invalid target state."
 msgstr "Ugyldig målstatus."
@@ -18490,10 +18874,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d tegn redigeret"
 msgstr[1] "%(count)d tegn redigeret"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Kontekst"
-
 msgid "Backup file"
 msgstr "Sikkerhedskopifil"
 
@@ -18559,6 +18939,14 @@ msgstr "Alvorlighed"
 msgid "Actionable by me"
 msgstr "Kræver en handling, jeg kan udføre"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr "Angiv højst %d udtryk for stier, der skal udelades."
+
+#, python-format
+msgid "Line %(line)d: %(error)s"
+msgstr "Linje %(line)d: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "Konfiguration af automatisk registrering"
 
@@ -18597,6 +18985,23 @@ msgid ""
 "evaluate."
 msgstr ""
 "Filmasken til søgningen er for kompleks og tog for lang tid at evaluere."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+"Komponentsøgningen stoppede, fordi stifilteret krævede for mange "
+"sammenligninger."
+
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Det tog for lang tid at evaluere stifilteret til komponentsøgningen."
+
+msgid "Could not detect translation files in the repository."
+msgstr "Kunne ikke finde oversættelsesfiler i repositoriet."
+
+msgid "Translation discovery reached a resource limit."
+msgstr "Søgningen efter oversættelser nåede en ressourcegrænse."
+
+msgid "Multiple detected components use the same file mask."
+msgstr "Flere af de fundne komponenter bruger samme filmaske."
 
 #, python-format
 msgid ""
@@ -19054,7 +19459,7 @@ msgstr[1] "Forbudte oversættelser:"
 
 msgid "Untranslatable term:"
 msgid_plural "Untranslatable terms:"
-msgstr[0] "Uoversætteligt term:"
+msgstr[0] "Uoversættelig term:"
 msgstr[1] "Uoversættelige termer:"
 
 msgid "Glossary term:"
@@ -19489,6 +19894,10 @@ msgstr "Kunne ikke indlæse repositoriets grene. Prøv igen."
 msgid "You do not have permission to edit this project."
 msgstr "Du har ikke tilladelse til at redigere dette projekt."
 
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+"Målprojektets abonnement tillader ikke komponenter med begrænset adgang."
+
 msgid "ZIP file containing translations"
 msgstr "ZIP-fil med oversættelser"
 
@@ -19840,6 +20249,10 @@ msgid "A saved search with this name already exists."
 msgstr "Der findes allerede en gemt søgning med dette navn."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr "Du kan gemme højst %d søgninger i hvert område."
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "Begræns sprog for %(team)s"
 
@@ -19954,6 +20367,9 @@ msgstr ""
 "Giver anonym adgang til deltagelsessider og statuswidgets for private "
 "projekter og projekter med tilpasset adgang. Offentlige og beskyttede "
 "projekter deles altid offentligt uanset denne indstilling."
+
+msgid "Finish repository recovery before moving the repository."
+msgstr "Afslut gendannelsen af repositoriet, før du flytter det."
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -20258,8 +20674,11 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "Oprettet af Weblate uden en registreret anmodning."
 
-msgid "Source needs review"
-msgstr "Kilde skal gennemgås"
+msgid "General comment"
+msgstr "Generel kommentar"
+
+msgid "Source issue"
+msgstr "Problem i kildestrengen"
 
 msgid "Merge"
 msgstr "Flet"
@@ -20625,6 +21044,14 @@ msgstr ""
 "Ordlister adskiller sig fra almindelige oversættelser, men hjælper med at "
 "holde styr på og dele ensartet terminologi."
 
+msgid "Review new source terms"
+msgstr "Gennemgå nye termer på kildesproget"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+"Kræv en gennemgang af nye termer på kildesproget, som bidragydere til "
+"ordlisten foreslår."
+
 msgid "Glossary color"
 msgstr "Farve for ordliste"
 
@@ -20648,20 +21075,18 @@ msgid "The linked repository path is ambiguous."
 msgstr "Stien til det tilknyttede repositorium er flertydig."
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
-"SSH-værtsnøglen kunne ikke verificeres. Tilføj den på SSH-siden i "
-"administrationsgrænsefladen."
+"Repositoriets SSH-værtsnøgle er ændret. En serveradministrator skal "
+"verificere det nye fingeraftryk, før den gemte værtsnøgle udskiftes."
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
-"Repositoriets SSH-værtsnøgle er ændret. Verificer det nye fingeraftryk, "
-"fjern den gemte værtsnøgle, og tilføj den nye på SSH-siden i "
-"administrationsgrænsefladen."
+"Kunne ikke verificere SSH-værtsnøglen. En serveradministrator skal "
+"verificere og tilføje den."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -20817,6 +21242,13 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Ugyldigt link til et Weblate-projekt; kan ikke knytte det til sig selv!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+"Andre komponenter linker allerede til dette repositorium. Opdater disse "
+"links, før du knytter denne komponent til repositoriet."
+
 msgid "Repository path for this component is not valid."
 msgstr "Komponentens sti i repositoriet er ugyldig."
 
@@ -20883,6 +21315,9 @@ msgstr "Brug af en .pot-fil som basisfil understøttes ikke."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Kunne ikke analysere oversættelsesbasisfilen: %s"
+
+msgid "Could not validate the file mask against the base file."
+msgstr "Kunne ikke kontrollere, om filmasken passer til basisfilen."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21314,6 +21749,10 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Den uploadede fil indeholder en streng, der er for lang: %s"
 
 #, python-format
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Den uploadede fil indeholder den ugyldige nøgle %(key)s: %(error)s"
+
+#, python-format
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] "%d streng kunne ikke overføres til alle komponenter."
@@ -21351,9 +21790,6 @@ msgstr "Ved upload af forslag kan du højst uploade %d strenge."
 #, python-format
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Kunne ikke tilføje oversættelsen til %(language)s: %(reason)s"
-
-msgid "Permission denied."
-msgstr "Adgang nægtet."
 
 msgid "You do not have permission to edit string flags."
 msgstr "Du har ikke tilladelse til at redigere strengenes flag."
@@ -21513,9 +21949,6 @@ msgstr "Filformatet understøtter ikke denne redigering."
 msgid "Keep the existing number of nonempty source forms."
 msgstr "Behold det nuværende antal udfyldte former på kildesproget."
 
-msgid "A translation key is required."
-msgstr "En oversættelsesnøgle er påkrævet."
-
 msgid "Could not find the string in the translation file."
 msgstr "Kunne ikke finde strengen i oversættelsesfilen."
 
@@ -21616,13 +22049,13 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Parametrene for masseredigering er ikke længere gyldige."
 
+msgid "The target or permissions changed."
+msgstr "Målet eller rettighederne er ændret."
+
 #, python-format
 msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
 msgstr ""
 "Masseredigering mislykkedes efter behandling af %(count)d strenge: %(error)s"
-
-msgid "The target or permissions changed."
-msgstr "Målet eller rettighederne er ændret."
 
 #, python-format
 msgid ""
@@ -21868,6 +22301,9 @@ msgstr "Vær med til at oversætte, eller begynd at oversætte dit eget projekt.
 msgid "Join the translation."
 msgstr "Vær med til at oversætte."
 
+msgid "You do not have permission to introduce source terms."
+msgstr "Du har ikke tilladelse til at tilføje nye termer på kildesproget."
+
 msgid "Source upload is only supported on the source language."
 msgstr "Kildefiler kan kun uploades til kildesproget."
 
@@ -21880,6 +22316,13 @@ msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
 msgstr "Dette format understøtter ikke opdatering af kildestrenge ved upload."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
+"Regulære udtryk for varianter understøtter kun bogstavelig tekst, ikke-"
+"overlappende alternativer i parentes og valgfrie start- eller slutankre."
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Filmaske indeholder ikke * som sprogpladsholder!"
@@ -22185,18 +22628,15 @@ msgstr "Kommentar er blevet slettet."
 msgid "Comment has been resolved."
 msgstr "Kommentar er blevet løst."
 
+msgid "New string has been added."
+msgstr "Ny streng er blevet tilføjet."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Strengen kunne ikke tilføjes, fordi en anden handling kører i baggrunden. "
 "Prøv igen senere."
-
-msgid "New string has been added."
-msgstr "Ny streng er blevet tilføjet."
-
-msgid "The component is busy. Please try again."
-msgstr "Komponenten er optaget. Prøv igen."
 
 msgid "Source string updated."
 msgstr "Kildestreng opdateret."
@@ -22222,12 +22662,6 @@ msgstr "Brug knappen på repositoriets statusside til at udføre denne handling.
 
 msgid "Another repository operation is already in progress."
 msgstr "En anden handling i repositoriet er allerede i gang."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"Der ser ud til at være en handling i gang i repositoriet. Prøv igen senere."
 
 msgid "This repository operation is already queued."
 msgstr "Handlingen i repositoriet er allerede sat i kø."
@@ -22381,6 +22815,13 @@ msgstr "Et sprog i projektet blev fjernet."
 msgid "A language in the category was removed."
 msgstr "Et sprog i kategorien blev fjernet."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+"Kunne ikke organisere komponenten, fordi dens indstillinger er ugyldige."
+
+msgid "Open component settings"
+msgstr "Åbn komponentindstillinger"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22513,6 +22954,15 @@ msgid ""
 msgstr ""
 "Post %(index)d i ADMINS er ikke en gyldig SMTP-modtager. Angiv email-"
 "adressen alene, eller sæt anførselstegn om visningsnavnet."
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
+msgstr ""
+"uWSGI er konfigureret til at starte Weblates Python-hjælpeprogrammer med "
+"uWSGI-programfilen. Angiv den absolutte sti til bin/python i dit virtuelle "
+"miljø som værdien af py-executable, og genstart uWSGI."
 
 msgid "Borg completed with warnings without any output."
 msgstr "Borg afsluttede med advarsler uden at give yderligere oplysninger."
@@ -23163,6 +23613,9 @@ msgid ""
 msgstr ""
 "Kunne ikke hente ressourcen fra den angivne URL (HTTP-statuskode: %(code)s)."
 
+msgid "Regular expression is too complex."
+msgstr "Det regulære udtryk er for komplekst."
+
 msgid "Search query is too complex."
 msgstr "Søgningen er for kompleks."
 
@@ -23440,6 +23893,13 @@ msgstr "Komponent og prioritet"
 
 msgid "Customer care is currently unavailable."
 msgstr "Kundeservice er ikke tilgængelig i øjeblikket."
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+"Kundeservice afviste denne email-adresse. Kontrollér den, eller angiv en "
+"anden adresse."
 
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
@@ -24183,6 +24643,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Der er ingen validerede SSH-adresser tilgængelige."
 
+msgid "SSH host key scan timed out."
+msgstr "Tidsgrænsen for scanning efter SSH-værtsnøgler blev overskredet."
+
 msgid "Could not read stored host keys."
 msgstr "Kunne ikke læse de gemte værtsnøgler."
 
@@ -24198,6 +24661,9 @@ msgid ""
 msgstr ""
 "Fjernede værtsnøglen for %(host)s med fingeraftrykket %(fingerprint)s "
 "(%(keytype)s)."
+
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Kunne ikke bestemme den faktiske SSH-destination i tide."
 
 #, python-format
 msgid "Could not determine the effective SSH destination: %s"
@@ -24872,6 +25338,9 @@ msgstr "API-tokenet til hele webstedet er blevet fjernet."
 msgid "Workspace created."
 msgstr "Arbejdsområdet er oprettet."
 
+msgid "Workspace name"
+msgstr "Arbejdsområdets navn"
+
 msgid "Weblate workspaces"
 msgstr "Weblate-arbejdsområder"
 
@@ -24881,11 +25350,23 @@ msgstr "Indtast arbejdsområdets navn for at bekræfte, at det skal fjernes."
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "Navnet stemmer ikke med det arbejdsområde, der skal fjernes!"
 
+msgid "Name workspace automatically"
+msgstr "Navngiv arbejdsområdet automatisk"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+"Brug navnet på den kunde, der faktureres, eller navnet på arbejdsområdets "
+"eneste projekt, hvis det er offentligt."
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+"Ved manuel navngivning kan du lade feltet stå tomt for at få vist "
+"arbejdsområdets UUID."
+
 msgid "Inherited component defaults"
 msgstr "Nedarvede standardindstillinger for komponenter"
-
-msgid "Workspace name"
-msgstr "Arbejdsområdets navn"
 
 msgid "Translation propagation scope"
 msgstr "Område for overførsel af oversættelser"
@@ -24927,6 +25408,24 @@ msgstr "Arbejdsområdet kan ikke fjernes, fordi det stadig er i brug."
 
 msgid "The workspace has been removed."
 msgstr "Arbejdsområdet er fjernet."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Brug Djangos skabelonsyntaks. Skabelonen skal indeholde {{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Prøv Weblate gratis"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "VCS-repositoriet har mange ændringer i forhold til upstream. Flet "
+#~ "ændringerne manuelt eller opsæt push for at automatisere dette."
+
+#~ msgid "Source needs review"
+#~ msgstr "Kilde skal gennemgås"
 
 #~ msgid "Delete entry"
 #~ msgstr "Slet post"
@@ -25583,9 +26082,6 @@ msgstr "Arbejdsområdet er fjernet."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Opret komponent"
-
-#~ msgid "Report issue"
-#~ msgstr "Rapportér problem"
 
 #, python-format
 #~ msgid ""
@@ -26514,11 +27010,6 @@ msgstr "Arbejdsområdet er fjernet."
 #~ msgid "I confirm logout"
 #~ msgstr "Bekræfter log ud"
 
-#, fuzzy
-#~| msgid "Add glossary entry"
-#~ msgid "Add new glossary term"
-#~ msgstr "Føje ord til ordbog"
-
 #, fuzzy, python-format
 #~| msgid "Good translations"
 #~ msgid "Forbidden translation: %s"
@@ -26555,9 +27046,6 @@ msgstr "Arbejdsområdet er fjernet."
 #, python-brace-format
 #~ msgid "For example: {0}"
 #~ msgstr "F.eks.: {0}"
-
-#~ msgid "New translation"
-#~ msgstr "Ny oversættelse"
 
 #~ msgid "Committed changes"
 #~ msgstr "Indsendte ændringer"
@@ -26701,9 +27189,6 @@ msgstr "Arbejdsområdet er fjernet."
 #~ msgid "Edited string"
 #~ msgstr "Rediger streng"
 
-#~ msgid "Approved string"
-#~ msgstr "Godkendt streng"
-
 #~ msgid "New language"
 #~ msgstr "Nyt sprog"
 
@@ -26815,9 +27300,6 @@ msgstr "Arbejdsområdet er fjernet."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Send ændringer til fjernarkivet"
-
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Der er kommet nye indsendelser i det lokale arkiv"
 
 #, fuzzy
 #~| msgid "Pull changes from the remote repository"
@@ -28071,9 +28553,6 @@ msgstr "Arbejdsområdet er fjernet."
 #~ msgid "Dictionaries"
 #~ msgstr "Ordbøger"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Gennemgå kildestrenge i %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "Besked behøver redigering"
 
@@ -28213,9 +28692,6 @@ msgstr "Arbejdsområdet er fjernet."
 
 #~ msgid "Host:"
 #~ msgstr "Vært:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Tilføj automatisk sprogfil"
 
 #, fuzzy
 #~| msgid "Add language definitions (global)"

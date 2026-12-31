@@ -18,7 +18,7 @@ from weblate.formats.base import UnitNotFoundError
 from weblate.formats.source_edit import edit_identity, find_identity
 from weblate.lang.models import Language
 from weblate.trans.forms import SourceEditForm
-from weblate.trans.models import Component, Unit, WorkflowSetting
+from weblate.trans.models import Comment, Component, Unit, WorkflowSetting
 from weblate.trans.models.project import CommitPolicyChoices
 from weblate.trans.source_edit import edit_source
 from weblate.trans.tests.test_views import ReusableViewTestCase, ViewTestCase
@@ -28,6 +28,7 @@ from weblate.trans.validators import MAX_NEW_TEXT_LENGTH
 from weblate.utils.state import (
     FUZZY_STATES,
     STATE_APPROVED,
+    STATE_NEEDS_CHECKING,
     STATE_NEEDS_REWRITING,
     STATE_READONLY,
     STATE_TRANSLATED,
@@ -676,6 +677,38 @@ class MonolingualSourceEditTest(SourceEditTest):
             query for query in queries if '"trans_workflowsetting"' in query["sql"]
         ]
         self.assertEqual(len(workflow_queries), 1)
+
+    def test_report_approved_source(self) -> None:
+        self.project.source_review = True
+        self.project.save(update_fields=["source_review"])
+        source = self.source_unit()
+        source.translate(self.user, source.target, STATE_APPROVED)
+        self.component.commit_pending("approve", self.user)
+        request = self.get_request()
+        report = Comment.objects.add(request, source, "Review this wording", "report")
+        source.refresh_from_db()
+        self.assertEqual(source.state, STATE_APPROVED)
+        self.assertFalse(source.pending_changes.exists())
+        source.translate(self.user, "Changed wording", STATE_APPROVED)
+        self.assertTrue(source.check_set.filter(name="source_issue").exists())
+        self.component.inherit_enforced_checks = False
+        self.component.enforced_checks = ["source_issue"]
+        self.component.save(
+            update_fields=["inherit_enforced_checks", "enforced_checks"]
+        )
+        source.refresh_from_db()
+        self.assertEqual(source.state, STATE_NEEDS_CHECKING)
+        report.resolve(self.user)
+        source.refresh_from_db()
+        source.translate(self.user, source.target, STATE_APPROVED)
+        self.assertEqual(source.state, STATE_APPROVED)
+        second = Comment.objects.add(request, source, "Still unclear", "report")
+        source.refresh_from_db()
+        self.assertEqual(source.state, STATE_NEEDS_CHECKING)
+        second.resolve(self.user)
+        source.refresh_from_db()
+        self.assertEqual(source.state, STATE_NEEDS_CHECKING)
+        self.assertFalse(source.check_set.filter(name="source_issue").exists())
 
     def test_approved_key_rename(self) -> None:
         self.project.source_review = True

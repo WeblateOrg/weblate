@@ -40,6 +40,7 @@ from weblate.utils import messages
 from weblate.utils.stats import WorkspaceLanguage, prefetch_stats
 from weblate.utils.views import get_paginator, show_form_errors
 from weblate.vcs.github import GitHubInstallation, remove_github_installation
+from weblate.vcs.gitlab import GitLabInstallation
 from weblate.vcs.permissions import user_can_migrate_to_github_app
 from weblate.workspaces.forms import WorkspaceDeleteForm, WorkspaceSearchForm
 from weblate.workspaces.models import Workspace
@@ -48,10 +49,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from uuid import UUID
 
-    from django.db.models import QuerySet
-
     from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.billing.models import Billing
+    from weblate.workspaces.models import WorkspaceQuerySet
 
 
 def get_workspace_billing(workspace: Workspace) -> Billing | None:
@@ -108,15 +108,16 @@ class WorkspaceListBase(ListView):
         super().setup(request, *args, **kwargs)
         self.search_form = WorkspaceSearchForm(request.GET)
 
-    def get_base_queryset(self) -> QuerySet[Workspace]:
+    def get_base_queryset(self) -> WorkspaceQuerySet:
         return Workspace.objects.all()
 
-    def get_queryset(self) -> QuerySet[Workspace]:
+    def get_queryset(self) -> WorkspaceQuerySet:
         review_projects = Project.objects.filter(workspace_id=OuterRef("pk")).filter(
             Q(source_review=True) | Q(translation_review=True)
         )
         queryset = (
             self.get_base_queryset()
+            .with_display_names()
             .annotate(
                 Count("projects"),
                 stats_has_review=Exists(review_projects),
@@ -127,12 +128,12 @@ class WorkspaceListBase(ListView):
                     queryset=Project.objects.only("id", "slug", "workspace"),
                 )
             )
-            .order_by("name")
+            .order_by_display_name()
         )
         if self.search_form.is_valid() and (
             query := self.search_form.cleaned_data["q"].strip()
         ):
-            filters = Q(name__icontains=query) | Q(pk__icontains=query)
+            filters = Q(_display_name__icontains=query) | Q(pk__icontains=query)
             if self.include_billing():
                 filters |= Q(billing__customer_name__icontains=query)
             queryset = queryset.filter(filters)
@@ -208,7 +209,7 @@ class WorkspaceListBase(ListView):
 class WorkspaceListView(WorkspaceListBase):
     template_name = "workspaces.html"
 
-    def get_base_queryset(self) -> QuerySet[Workspace]:
+    def get_base_queryset(self) -> WorkspaceQuerySet:
         return Workspace.objects.relevant_to(self.request.user)
 
     def get_context_data(self, **kwargs) -> dict[str, Any]:
@@ -219,7 +220,7 @@ class WorkspaceListView(WorkspaceListBase):
 
 @never_cache
 def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
-    workspace = get_object_or_404(Workspace, pk=pk)
+    workspace = get_object_or_404(Workspace.objects.with_display_names(), pk=pk)
     projects = request.user.allowed_projects.filter(workspace=workspace).order()
     workspace_has_projects = workspace.projects.exists()
     billing = get_workspace_billing(workspace)
@@ -227,6 +228,13 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
         "meta:billing.view", billing
     )
     can_edit_workspace = request.user.has_perm("workspace.edit", workspace)
+    can_offer_removal = (
+        can_edit_workspace and not workspace_has_projects and billing is None
+    )
+    gitlab_blocks_removal = (
+        can_offer_removal
+        and GitLabInstallation.objects.filter(workspace=workspace).exists()
+    )
     can_edit_units = (
         Unit.objects.filter(translation__component__project__workspace=workspace)
         .filter_access(request.user)
@@ -277,7 +285,7 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
                 [stat.obj for stat in workspace.stats.get_language_stats()],
                 lambda scope: language_orderer(scope.language),
             ),
-            "title": str(workspace),
+            "title": workspace.display_name,
             "query_params": QueryDict(),
             "show_review_columns": show_review_columns,
             "search_form": SearchForm(
@@ -294,8 +302,9 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
             else None,
             "create_project_url": get_create_project_url(request, workspace, billing),
             "delete_form": WorkspaceDeleteForm(workspace)
-            if can_edit_workspace and not workspace_has_projects and billing is None
+            if can_offer_removal and not gitlab_blocks_removal
             else None,
+            "gitlab_blocks_removal": gitlab_blocks_removal,
             "last_changes": Change.objects.last_changes(
                 request.user, workspace=workspace
             ).recent(),
@@ -353,6 +362,13 @@ def submit_remove_workspace(
             gettext("A workspace associated with billing cannot be removed."),
         )
         return redirect(f"{workspace.get_absolute_url()}#organize")
+
+    if GitLabInstallation.objects.filter(workspace=workspace).exists():
+        messages.error(
+            request,
+            gettext("Remove connected GitLab accounts before removing this workspace."),
+        )
+        return redirect("workspace-integrations", workspace.pk)
 
     form = WorkspaceDeleteForm(workspace, submission.data)
     if not form.is_valid():
@@ -420,7 +436,7 @@ def show_workspace_language(
             "path_object": obj,
             "workspace": obj.workspace,
             "language": obj.language,
-            "title": str(obj),
+            "title": f"{obj.workspace.get_display_name()} - {obj.language}",
             "translations": translations,
             "show_review_columns": obj.enable_review,
             "search_form": SearchForm(

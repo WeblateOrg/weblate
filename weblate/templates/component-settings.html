@@ -18,6 +18,9 @@
         method="post"
         enctype="multipart/form-data">
 
+    {% if form.has_ssh_host_key_error %}
+      {% include "trans/ssh-host-key.html" %}
+    {% endif %}
     {% crispy form %}
 
     <input type="submit"

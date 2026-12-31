@@ -15,6 +15,13 @@ from django.core.exceptions import ValidationError
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.test.utils import override_settings
 from django.utils.translation import override
+from django_otp.plugins.otp_static.models import StaticDevice, StaticToken
+from django_otp.plugins.otp_totp.models import TOTPDevice
+from django_otp_webauthn.models import (
+    WebAuthnAttestation,
+    WebAuthnCredential,
+    WebAuthnUserHandle,
+)
 
 from weblate.accounts import defaults
 from weblate.accounts.admin import AuditLogAdmin
@@ -30,7 +37,9 @@ from weblate.accounts.models import (
 from weblate.accounts.notifications import get_notification_emails
 from weblate.accounts.tasks import notify_auditlog
 from weblate.accounts.utils import remove_user
-from weblate.auth.models import User
+from weblate.auth.models import Group, Invitation, User
+from weblate.lang.models import Language
+from weblate.trans.models import ComponentList
 from weblate.utils.html import html_to_mail_text
 
 
@@ -269,6 +278,88 @@ class RemovedAccountAuditTestCase(TestCase):
                 activity="removed", params__email__iexact=self.email.upper()
             ).exists()
         )
+
+    def test_removed_profile_drops_contact_and_commit_email(self) -> None:
+        profile = self.user.profile
+        profile.contact = "https://example.org/contact"
+        profile.commit_email = "private@example.org"
+        profile.save(update_fields=["contact", "commit_email"])
+
+        remove_user(self.user, None)
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.contact, "")
+        self.assertEqual(profile.commit_email, "")
+        self.assertNotEqual(profile.get_commit_email(), "private@example.org")
+
+    def test_removed_profile_resets_preferences(self) -> None:
+        profile = self.user.profile
+        profile.language = "cs"
+        profile.languages.add(Language.objects.get(code="cs"))
+        profile.secondary_languages.add(Language.objects.get(code="de"))
+        profile.dashboard_component_list = ComponentList.objects.create(
+            name="Personal", slug="personal"
+        )
+        profile.editor_link = "https://example.org/private"
+        profile.special_chars = "áé"
+        profile.listing_columns = []
+        profile.last_2fa = "totp"
+        profile.translated = 17
+        profile.save()
+
+        remove_user(self.user, None)
+
+        profile.refresh_from_db()
+        self.assertEqual(profile.translated, 17)
+        self.assertEqual(profile.language, "")
+        self.assertFalse(profile.languages.exists())
+        self.assertFalse(profile.secondary_languages.exists())
+        self.assertIsNone(profile.dashboard_component_list_id)
+        self.assertEqual(profile.editor_link, "")
+        self.assertEqual(profile.special_chars, "")
+        self.assertEqual(profile.listing_columns, Profile().listing_columns)
+        self.assertEqual(profile.last_2fa, "")
+
+    def test_removal_without_profile(self) -> None:
+        self.user.profile.delete()
+        self.user.savedsearch_set.create(name="Private", query="state:empty")
+        remove_user(self.user, None)
+        self.assertFalse(self.user.savedsearch_set.exists())
+        self.assertTrue(self.user.is_anonymized)
+
+    def test_removal_clears_second_factors(self) -> None:
+        TOTPDevice.objects.create(user=self.user, confirmed=True)
+        TOTPDevice.objects.create(user=self.user, confirmed=False)
+        device = StaticDevice.objects.create(user=self.user)
+        token = StaticToken.objects.create(device=device, token="example")
+        credential = WebAuthnCredential.objects.create(user=self.user)
+        attestation = WebAuthnAttestation.objects.create(
+            credential=credential, fmt="none", data=b"test", client_data_json=b"{}"
+        )
+        WebAuthnUserHandle.objects.create(user=self.user, handle_hex="ab" * 64)
+        other = User.objects.create_user("other-device-owner")
+        preserved = TOTPDevice.objects.create(user=other)
+
+        remove_user(self.user, None)
+
+        self.assertFalse(TOTPDevice.objects.filter(user=self.user).exists())
+        self.assertFalse(StaticDevice.objects.filter(user=self.user).exists())
+        self.assertFalse(StaticToken.objects.filter(pk=token.pk).exists())
+        self.assertFalse(WebAuthnCredential.objects.filter(user=self.user).exists())
+        self.assertFalse(WebAuthnAttestation.objects.filter(pk=attestation.pk).exists())
+        self.assertFalse(WebAuthnUserHandle.objects.filter(user=self.user).exists())
+        preserved.refresh_from_db()
+
+    def test_removal_only_clears_incoming_invitations(self) -> None:
+        team = Group.objects.create(name="Test invitations")
+        other = User.objects.create_user("other-invitee")
+        incoming = Invitation.objects.create(author=other, user=self.user, group=team)
+        outgoing = Invitation.objects.create(author=self.user, user=other, group=team)
+
+        remove_user(self.user, None)
+
+        self.assertFalse(Invitation.objects.filter(pk=incoming.pk).exists())
+        outgoing.refresh_from_db()
 
     def test_other_removal_activity_does_not_retain_email(self) -> None:
         remove_user(self.user, None, activity="token-removed", project="Test")

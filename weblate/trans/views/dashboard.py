@@ -227,7 +227,7 @@ def fetch_componentlists(
         componentlists = componentlists.filter(slug=slug)
     componentlists = list(componentlists.distinct().order())
     for componentlist in componentlists:
-        components = componentlist.components.filter_access(user)
+        components = componentlist.components.filter_access(user).prefetch(alerts=False)
         # Force fetching the query now
         list(components)
 

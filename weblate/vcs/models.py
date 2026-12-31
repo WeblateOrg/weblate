@@ -33,15 +33,35 @@ from .defaults import (
     DEFAULT_VCS_PRIVATE_ALLOWLIST,
     DEFAULT_VCS_RESTRICT_PRIVATE,
 )
+from .worktree import Phase
 
 if TYPE_CHECKING:
     from django_stubs_ext import StrOrPromise
+
+
+class GitWorktreeUpdate(models.Model):
+    """Recovery state for a branch update, keyed by its repository lock."""
+
+    lock_name = models.CharField(max_length=100, primary_key=True)
+    operation_id = models.UUIDField()
+    path_fingerprint = models.CharField(max_length=64)
+    branch = models.TextField()
+    original_revision = models.CharField(max_length=64)
+    result_revision = models.CharField(max_length=64, blank=True)
+    legacy_checkout = models.BooleanField(default=False)
+    phase = models.CharField(
+        max_length=10, choices=[(phase.value, phase.name.title()) for phase in Phase]
+    )
+
+    def __str__(self) -> str:
+        return str(self.operation_id)
 
 
 class InstallationProvider(models.TextChoices):
     """Code-hosting providers that can own an :class:`Installation`."""
 
     GITHUB = "github", gettext_lazy("GitHub")
+    GITLAB = "gitlab", gettext_lazy("GitLab")
 
 
 class Installation(models.Model):
@@ -100,7 +120,18 @@ class Installation(models.Model):
         required_db_vendor = "postgresql"
         verbose_name = gettext_lazy("code-hosting installation")
         verbose_name_plural = gettext_lazy("code-hosting installations")
-        unique_together = (("provider", "hostname", "installation_id", "workspace"),)
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=("provider", "hostname", "installation_id", "workspace"),
+                condition=~models.Q(provider=InstallationProvider.GITLAB),
+                name="vcs_unique_installation",
+            ),
+            models.UniqueConstraint(
+                fields=("hostname", "target_type", "installation_id", "workspace"),
+                condition=models.Q(provider=InstallationProvider.GITLAB),
+                name="vcs_unique_gitlab_namespace",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.target_login} ({self.hostname}/{self.installation_id})"
@@ -151,6 +182,7 @@ class PendingInstallation(models.Model):
 # during app loading, regardless of backend-registry import order.  Placed after
 # Installation so github.py can import it back without a circular-import failure.
 import_module("weblate.vcs.github")
+import_module("weblate.vcs.gitlab")
 
 
 class VCSConf(AppConf):

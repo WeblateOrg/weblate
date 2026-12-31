@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
-{% load crispy_forms_tags i18n translations %}
+{% load crispy_forms_tags i18n static translations %}
+
+{% block extra_script %}
+  {% if workspace %}
+    <script defer src="{% static 'js/workspace-name.js' %}"></script>
+  {% endif %}
+{% endblock extra_script %}
 
 {% block breadcrumbs %}
   {% path_object_breadcrumbs object %}
@@ -10,6 +16,9 @@
 {% endblock breadcrumbs %}
 
 {% block content %}
+  {% if workspace.name_managed %}
+    <p>{% blocktranslate with name=title %}Current automatic name: {{ name }}{% endblocktranslate %}</p>
+  {% endif %}
   <form action="{% url 'settings' path=object.get_url_path %}"
         method="post"
         enctype="multipart/form-data">

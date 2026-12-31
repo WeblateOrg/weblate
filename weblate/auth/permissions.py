@@ -451,6 +451,7 @@ def get_repository_permission_components(
         .select_related("project")
         .only(
             "id",
+            "linked_component_id",
             "restricted",
             "project_id",
             "project__id",
@@ -509,7 +510,9 @@ def _check_repository_permission(
     components: Iterable[Component],
 ) -> bool:
     return all(
-        check_permission(user, permission, component) for component in components
+        component.linked_component_id is None
+        and check_permission(user, permission, component)
+        for component in components
     )
 
 
@@ -1044,6 +1047,14 @@ def check_unit_add(
         return Denied(gettext("The file format does not support this."))
 
     if component.is_glossary:
+        if (
+            component.glossary_term_review
+            and translation.is_source
+            and not user.has_perm("glossary.terminology", translation)
+        ):
+            return Denied(
+                gettext("Propose this source term for review before adding it.")
+            )
         permission = "glossary.add"
 
     return check_can_edit(user, permission, translation)
@@ -1485,7 +1496,9 @@ def check_repository_view(user: User, permission: str, obj: Component) -> bool:
         return False
     source = obj.linked_component
     return source is None or (
-        user.can_access_component(source) and check_permission(user, "vcs.view", source)
+        source.linked_component_id is None
+        and user.can_access_component(source)
+        and check_permission(user, "vcs.view", source)
     )
 
 

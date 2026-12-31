@@ -73,6 +73,7 @@ class GitSquashAddon(
         repository: GitRepository,
         remote: str,
         author: str | None = None,
+        author_identity: tuple[str, str] | None = None,
     ) -> None:
         self.ensure_repository_clean(component, repository)
         message = self.get_squash_commit_message(repository, "%B", remote)
@@ -80,7 +81,11 @@ class GitSquashAddon(
         self.ensure_repository_clean(component, repository)
         # Can happen for added and removed translation
         component.commit_files(
-            author=author, message=message, signals=False, skip_push=True
+            author=author,
+            author_identity=author_identity,
+            message=message,
+            signals=False,
+            skip_push=True,
         )
 
     def squash_all(self, component: Component, repository: GitRepository) -> None:
@@ -245,7 +250,7 @@ class GitSquashAddon(
         self,
         component: Component,
         repository: GitRepository,
-        commits: list[tuple[str, str, tuple[str, str]]],
+        commits: list[tuple[str, tuple[str, str], tuple[str, str]]],
         remote: str,
         tmp: str,
         gpg_sign: list[str],
@@ -297,7 +302,7 @@ class GitSquashAddon(
             for i in reversed(handled):
                 del commits[i]
             # Squash all current commits from one author, keeping the author metadata.
-            self.squash_repo(component, repository, base, author)
+            self.squash_repo(component, repository, base, author_identity=author)
 
         # Reordering commits must not change content of the committed files,
         # a commit partially undoing a skipped one is picked without a conflict.
@@ -339,22 +344,28 @@ class GitSquashAddon(
                 for filename in filenames:
                     filename_languages[filename] = code
         # Get list of pending commits with authors
-        commits: list[tuple[str, str, tuple[str, str]]] = []
-        log_lines = reversed(
-            repository.execute(
-                ["log", "--no-merges", "--format=%H %aE", f"{remote}..HEAD"],
-                remote_op="none",
-            ).splitlines()
+        commits: list[tuple[str, tuple[str, str], tuple[str, str]]] = []
+        log_fields = repository.execute(
+            [
+                "log",
+                "-z",
+                "--no-merges",
+                "--format=%H%x00%an%x00%ae",
+                f"{remote}..HEAD",
+            ],
+            remote_op="none",
         )
-        for line in log_lines:
-            commit, author = line.split(None, 1)
+        fields = iter(log_fields.split("\0")[:-1])
+        for commit, name, email in reversed(
+            list(zip(fields, fields, fields, strict=True))
+        ):
             if include_language:
                 language = self.get_commit_language(
                     repository, commit, filename_languages
                 )
             else:
                 language = ""
-            commits.append((commit, author, (author, language)))
+            commits.append((commit, (name, email), (email, language)))
         gpg_sign = repository.get_gpg_sign_args()
 
         tmp = "weblate-squash-tmp"

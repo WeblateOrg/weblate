@@ -15,6 +15,7 @@ from weblate.checks.flags import FlagsValidator
 from weblate.lang.models import Language
 from weblate.trans.defines import LANGUAGE_CODE_LENGTH
 from weblate.utils.params import validate_params
+from weblate.utils.validators import validate_re_nonempty
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -28,6 +29,64 @@ MAX_TRANSLATION_TOTAL_LENGTH = 100000
 MAX_AUTOFIX_TEXT_GROWTH = 2
 # Applied to text that cannot be matched to an existing unit and its limits.
 MAX_NEW_TEXT_LENGTH = 10 * (DEFAULT_TRANSLATION_MAX_LENGTH + 100)
+VARIANT_REGEX_SPECIAL = frozenset(r"\.*+?{}[]^$")
+
+
+def is_supported_variant_regex(value: str) -> bool:
+    """Accept unambiguous literal alternatives and edge anchors for PostgreSQL."""
+    pattern = value.removeprefix("^").removesuffix("$")
+    if not pattern:
+        return False
+    alternatives: list[str] | None = None
+    current = ""
+    for character in pattern:
+        if character == "(":
+            if alternatives is not None:
+                return False
+            alternatives = []
+            current = ""
+        elif character == "|":
+            if alternatives is None or not current:
+                return False
+            alternatives.append(current)
+            current = ""
+        elif character == ")":
+            if alternatives is None or not current:
+                return False
+            alternatives.append(current)
+            if any(
+                left.startswith(right) or right.startswith(left)
+                for index, left in enumerate(alternatives)
+                for right in alternatives[index + 1 :]
+            ):
+                return False
+            alternatives = None
+            current = ""
+        elif character in VARIANT_REGEX_SPECIAL or not character.isprintable():
+            return False
+        else:
+            current += character
+    if alternatives is not None:
+        return False
+    try:
+        validate_re_nonempty(value)
+    except ValidationError:
+        return False
+    return True
+
+
+def validate_variant_regex(value: str) -> None:
+    """Restrict new variant regexes to literal alternatives and edge anchors."""
+    if not value:
+        return
+    if not is_supported_variant_regex(value):
+        raise ValidationError(
+            gettext(
+                "Variant regular expressions support only literal text, "
+                "non-overlapping parenthesized alternatives, and optional "
+                "start or end anchors."
+            )
+        )
 
 
 class TranslationTextTooLongError(ValidationError):

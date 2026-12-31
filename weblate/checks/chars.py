@@ -572,8 +572,11 @@ class MaxLengthCheck(TargetCheckParametrized):
     def check_target_params(
         self, sources: list[str], targets: list[str], unit: Unit, value: int
     ) -> bool:
-        replace = self.get_replacement_function(unit)
-        return any(len(replace(target)) > value for target in targets)
+        try:
+            replace = self.get_replacement_function(unit)
+            return any(len(replace(target)) > value for target in targets)
+        except ValueError:
+            return True
 
 
 class MaxLinesCheck(TargetCheckParametrized):
@@ -601,8 +604,11 @@ class MaxLinesCheck(TargetCheckParametrized):
     def check_target_params(
         self, sources: list[str], targets: list[str], unit: Unit, value: int
     ) -> bool:
-        replace = self.get_replacement_function(unit)
-        return any(replace(target).count("\n") + 1 > value for target in targets)
+        try:
+            replace = self.get_replacement_function(unit)
+            return any(replace(target).count("\n") + 1 > value for target in targets)
+        except ValueError:
+            return True
 
 
 class EndSemicolonCheck(TargetCheck):
@@ -619,7 +625,7 @@ class EndSemicolonCheck(TargetCheck):
             # Complement to question mark check
             return False
         return self.check_chars(
-            strip_entities(source), strip_entities(target), -1, {";"}
+            strip_entities(source), strip_entities(target), -1, {";", "؛"}
         )
 
 

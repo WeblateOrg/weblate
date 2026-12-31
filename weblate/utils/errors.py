@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from weblate.auth.models import AuthenticatedHttpRequest
 
 ERROR_LOGGER = "weblate.errors"
+LOCAL_DIAGNOSTICS_LOGGER = "weblate.local_diagnostics"
 SENTRY_SECRET_DENYLIST = (
     # Keep the SDK 2 event scrubber's credential coverage on serialized data.
     "password",
@@ -175,6 +176,25 @@ def get_rollbar():
         raise ImproperlyConfigured(msg) from error
 
 
+def scrub_repository_operation_event(event: Event, _hint: Hint) -> Event:
+    """Keep the operation's stack without attaching raw command data."""
+    for exception in event.get("exception", {}).get("values", []):
+        for frame in exception.get("stacktrace", {}).get("frames", []):
+            frame.pop("vars", None)
+    breadcrumbs = event.get("breadcrumbs")
+    if isinstance(breadcrumbs, dict):
+        breadcrumbs["values"] = [
+            crumb
+            for crumb in breadcrumbs.get("values", [])
+            if crumb.get("category") not in {"vcs", "subprocess", ERROR_LOGGER}
+        ]
+    return event
+
+
+def log_local_diagnostics(message: str, *args: object) -> None:
+    logging.getLogger(LOCAL_DIAGNOSTICS_LOGGER).warning(message, *args)
+
+
 def report_error(
     cause: str,
     *,
@@ -186,6 +206,7 @@ def report_error(
     extra_log: str | None = None,
     project=None,
     exception: BaseException | None = None,
+    sentry_context: dict[str, Any] | None = None,
 ) -> None:
     """Report an active or explicitly supplied exception."""
     # pylint: disable-next=unused-variable
@@ -210,7 +231,13 @@ def report_error(
                 sentry_sdk.set_tag("project", project.slug)
             sentry_sdk.set_tag("user.locale", locale)
             sentry_sdk.set_level(level)
-            sentry_sdk.capture_exception(error)
+            if sentry_context is None:
+                sentry_sdk.capture_exception(error)
+            else:
+                with sentry_sdk.new_scope() as scope:
+                    scope.set_context("repository_operation", sentry_context)
+                    scope.add_event_processor(scrub_repository_operation_event)
+                    sentry_sdk.capture_exception(error)
 
         google_client = _STATE["google_cloud_error_reporting_client"]
         if google_client is not None:
@@ -628,6 +655,7 @@ def init_sentry() -> None:
     # ruff: ignore[import-outside-top-level]
     from sentry_sdk.integrations.logging import (
         LoggingIntegration,
+        ignore_logger,
         ignore_logger_for_events,
     )
 
@@ -729,6 +757,8 @@ def init_sentry() -> None:
     # Ignore Weblate logging, those should trigger proper errors
     ignore_logger_for_events("weblate")
     ignore_logger_for_events("weblate.*")
+    ignore_logger_for_events(LOCAL_DIAGNOSTICS_LOGGER)
+    ignore_logger(LOCAL_DIAGNOSTICS_LOGGER)
     # Python Social Auth logs provider failures before Weblate classifies them.
     ignore_logger_for_events("social")
     ignore_logger_for_events("social.*")

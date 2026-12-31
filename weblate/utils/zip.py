@@ -7,7 +7,6 @@ from __future__ import annotations
 import stat
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
-from shutil import copyfileobj
 from typing import TYPE_CHECKING
 
 from django.template.defaultfilters import filesizeformat
@@ -31,6 +30,18 @@ class ZipSafetyLimits:
     min_compressed_ratio_size: int = 1 * 1024 * 1024
     max_compressed_entry_ratio: int | None = 250
     max_total_uncompressed_size: int | None = None
+
+
+@dataclass(slots=True)
+class ZipExtractionBudget:
+    max_bytes: int | None
+    copied_bytes: int = 0
+
+    def account(self, size: int) -> None:
+        self.copied_bytes += size
+        if self.max_bytes is not None and self.copied_bytes > self.max_bytes:
+            msg = gettext("The ZIP file contains too much data after unpacking.")
+            raise ZipSafetyError(msg)
 
 
 def _normalize_zip_member_path(filename: str) -> str:
@@ -180,11 +191,23 @@ def iter_safe_zip_members(
         )
 
 
-def extract_zip_member(zipfile: ZipFile, info: ZipInfo, target: Path) -> None:
+def extract_zip_member(
+    zipfile: ZipFile, info: ZipInfo, target: Path, *, budget: ZipExtractionBudget
+) -> None:
     validate_zip_member_type(info)
     if info.is_dir():
         target.mkdir(parents=True, exist_ok=True)
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.open(info) as source, target.open("wb") as destination:
-        copyfileobj(source, destination)
+    try:
+        with zipfile.open(info) as source, target.open("wb") as destination:
+            while chunk := source.read(
+                min(64 * 1024, budget.max_bytes - budget.copied_bytes + 1)
+                if budget.max_bytes is not None
+                else 64 * 1024
+            ):
+                budget.account(len(chunk))
+                destination.write(chunk)
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise

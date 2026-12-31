@@ -1,5 +1,6 @@
 {% load i18n %}
 
+<input type="hidden" name="preset_exclusions" value="{{ preset_exclusions }}" />
 <div class="mb-4">
   {% if discovery_truncated %}
     {% include "trans/discovery-warning.html" %}

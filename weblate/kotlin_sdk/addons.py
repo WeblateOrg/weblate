@@ -64,7 +64,7 @@ class KotlinSDKForm(BaseAddonForm):
         ),
     )
 
-    def __init__(self, *args, **kwargs) -> None:  # ruff: ignore[missing-type-args, missing-type-kwargs]
+    def __init__(self, *args, **kwargs) -> None:  # ruff: ignore[unannotated-args, unannotated-kwargs]
         super().__init__(*args, **kwargs)
         self.helper = FormHelper(self)
         self.helper.layout = Layout(Field("maximum_age"), Field("maximum_versions"))

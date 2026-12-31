@@ -184,7 +184,7 @@ class TBXExporter(XMLExporter):
     storage_class = tbxfile
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def supports(translation: Translation) -> bool:
         return True
 
@@ -325,7 +325,8 @@ class TBXExporter(XMLExporter):
             )
             node.text = "No"
             output.xmlelement.insert(0, node)
-        self.store_flags(output, flags)
+        explicit = native_flags["explicit"] if native_flags is not None else None
+        self.store_flags(output, self.get_export_flags(unit, flags, explicit))
         self.store_unit_state(output, unit)
 
     def add(self, unit, word) -> None:

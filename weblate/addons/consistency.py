@@ -102,12 +102,12 @@ class LanguageConsistencyAddon(BaseAddon):
     user_verbose = "Languages add-on"
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def can_install(cls, *, component=None, category=None, project=None) -> bool:
         return component is None
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def can_process(cls, *, component=None, category=None, project=None) -> bool:
         return True
 

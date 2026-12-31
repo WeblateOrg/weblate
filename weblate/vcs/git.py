@@ -19,6 +19,7 @@ import tempfile
 import urllib.parse
 from configparser import NoOptionError, NoSectionError, RawConfigParser
 from contextlib import contextmanager, suppress
+from contextvars import ContextVar
 from dataclasses import dataclass
 from ipaddress import ip_address
 from json import dumps
@@ -74,6 +75,7 @@ from weblate.utils.tracing import start_span
 from weblate.utils.validators import validate_filename
 from weblate.utils.xml import parse_xml
 from weblate.utils.zip import (
+    ZipExtractionBudget,
     ZipSafetyError,
     ZipSafetyLimits,
     extract_zip_member,
@@ -299,6 +301,28 @@ def _repository_url_from_probe_redirect(
     return _copy_url_credentials(source_url, result)
 
 
+def _redirect_probe_environment(
+    environment: dict[str, str] | None, source: str, target: str
+) -> dict[str, str] | None:
+    """Retarget URL-scoped headers only for a validated same-origin probe."""
+    if not environment:
+        return environment
+    original = urlparse(source)
+    redirected = urlparse(target)
+    if (original.scheme, original.hostname, original.port) != (
+        redirected.scheme,
+        redirected.hostname,
+        redirected.port,
+    ):
+        return environment
+    return {
+        key: f"http.{target}.extraHeader"
+        if key.startswith("GIT_CONFIG_KEY_") and value == f"http.{source}.extraHeader"
+        else value
+        for key, value in environment.items()
+    }
+
+
 def _get_git_probe_headers(
     repository_url: str,
     environment: dict[str, str] | None,
@@ -321,7 +345,10 @@ def _get_git_probe_headers(
     except ValueError:
         config_count = 0
     for index in range(config_count):
-        if environment.get(f"GIT_CONFIG_KEY_{index}") != "http.extraHeader":
+        if environment.get(f"GIT_CONFIG_KEY_{index}") not in {
+            "http.extraHeader",
+            f"http.{repository_url}.extraHeader",
+        }:
             continue
         value = environment.get(f"GIT_CONFIG_VALUE_{index}", "")
         name, separator, header_value = value.partition(":")
@@ -439,6 +466,10 @@ class GitAPIRequestError(RepositoryInternalError):
 class GitRepository(Repository):
     isolates_branch_updates: ClassVar[bool] = True
     """Repository implementation for Git."""
+
+    _deferred_reset_lock: ClassVar[ContextVar[str | None]] = ContextVar(
+        "deferred_git_worktree_reset_lock", default=None
+    )
 
     metadata_dir_name: ClassVar[str] = ".git"
     _repo_temp_cleanup_excludes: ClassVar[frozenset[str]] = frozenset(
@@ -920,7 +951,7 @@ class GitRepository(Repository):
                 status_code, location, content_type = cls.probe_remote_redirect(
                     current_url,
                     current_target,
-                    environment,
+                    _redirect_probe_environment(environment, original_url, current_url),
                 )
                 continue
 
@@ -1213,21 +1244,30 @@ class GitRepository(Repository):
         self.clean_revision_cache()
 
     def read_needs_recovery(self) -> bool:
-        return super().read_needs_recovery() or (
-            self.is_valid()
-            and (
-                self.get_interrupted_operation() is not None
-                or self.get_current_branch() in TEMPORARY_BRANCHES
+        return (
+            GitUpdateWorktree(self).pending()
+            or super().read_needs_recovery()
+            or (
+                self.is_valid()
+                and (
+                    self.get_interrupted_operation() is not None
+                    or self.get_current_branch() in TEMPORARY_BRANCHES
+                )
             )
         )
 
-    def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
+    def check_storage_move(self) -> None:
         worktree = GitUpdateWorktree(self)
-        recovery_events = []
-        if worktree.directory.exists() or worktree.directory.is_symlink():
-            if event := worktree.recover_publication():
-                recovery_events.append(event)
-            worktree.remove()
+        if worktree.pending() or (
+            (worktree.directory.exists() or worktree.directory.is_symlink())
+            and worktree.legacy_present()
+        ):
+            raise worktree.recovery_error()
+
+    def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
+        # A pending cleanup can coexist with a usable live checkout. Branch
+        # updates and storage moves check for pending state before proceeding.
+        recovery_events = GitUpdateWorktree(self).recover()
         recovery_events.extend(super().recover_lock_session())
         if not self.is_valid():
             return recovery_events
@@ -1492,6 +1532,17 @@ class GitRepository(Repository):
             with suppress(OSError):
                 self.get_git_file_path(filename).unlink()
 
+    @contextmanager
+    def defer_worktree_reset(self) -> Generator[None]:
+        token = self._deferred_reset_lock.set(self.lock.name)
+        try:
+            yield
+        finally:
+            self._deferred_reset_lock.reset(token)
+
+    def supersede_worktree_publication_on_commit(self) -> None:
+        GitUpdateWorktree(self).supersede_publication_on_commit()
+
     def reset(self) -> None:
         """Reset working copy to match remote branch."""
         self.clear_interrupted_operation()
@@ -1508,10 +1559,11 @@ class GitRepository(Repository):
         )
         self.clear_interrupted_operation()
         self.clean_revision_cache()
-        worktree = GitUpdateWorktree(self)
-        if worktree.directory.exists() or worktree.directory.is_symlink():
-            worktree.complete_publication()
-            worktree.remove()
+        if self._deferred_reset_lock.get() != self.lock.name:
+            self.finish_worktree_reset()
+
+    def finish_worktree_reset(self) -> None:
+        GitUpdateWorktree(self).recover(reset=True)
 
     def reset_to_revision(self, revision: str) -> None:
         """Reset working copy to a local revision."""
@@ -1748,6 +1800,8 @@ class GitRepository(Repository):
         author: str | None = None,
         timestamp: datetime | None = None,
         files: list[str] | None = None,
+        *,
+        author_identity: tuple[str, str] | None = None,
     ) -> bool:
         """Create new revision."""
         if files == []:
@@ -1774,14 +1828,22 @@ class GitRepository(Repository):
 
         # Build the commit command
         cmd = ["commit", "--file", "-"]
-        if author:
+        if author and author_identity is None:
             cmd.extend(["--author", author])
         if timestamp is not None:
             cmd.extend(["--date", timestamp.isoformat()])
         cmd.extend(self.get_gpg_sign_args())
 
         # Execute it
-        self.execute(cmd, remote_op="none", stdin=message)
+        environment = (
+            {
+                "GIT_AUTHOR_NAME": author_identity[0],
+                "GIT_AUTHOR_EMAIL": author_identity[1],
+            }
+            if author_identity is not None
+            else None
+        )
+        self.execute(cmd, remote_op="none", stdin=message, environment=environment)
         # Clean cache
         self.clean_revision_cache()
 
@@ -4400,7 +4462,7 @@ class LocalRepository(GitRepository):
         return
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_remote_branch(cls, repo: str):
         return cls.default_branch
 
@@ -4504,10 +4566,16 @@ class LocalRepository(GitRepository):
                 raise RepositoryError(1, str(error)) from error
 
             with cls.build_local_repo(target, "ZIP file uploaded into Weblate") as repo:
+                budget = ZipExtractionBudget(
+                    max_bytes=cls.ZIP_IMPORT_LIMITS.max_total_uncompressed_size
+                )
                 for info, destination in iter_safe_zip_members(
                     zipobj, target, skip_member=skip_member
                 ):
-                    extract_zip_member(zipobj, info, destination)
+                    try:
+                        extract_zip_member(zipobj, info, destination, budget=budget)
+                    except ZipSafetyError as error:
+                        raise RepositoryError(1, str(error)) from error
                 return repo
 
     @classmethod
@@ -4908,6 +4976,8 @@ class BitbucketServerRepository(GitMergeRequestBase):
     name: ClassVar[StrOrPromise] = gettext_lazy("Bitbucket Data Center pull request")
     api_service_name: ClassVar[str] = "Bitbucket Data Center"
     identifier: ClassVar[str] = "bitbucketserver"
+    # Reconfigure remotes saved before fork ownership was checked.
+    fork_configuration_version: ClassVar[int | None] = 1
     API_TEMPLATE: ClassVar[str] = (
         "{scheme}://{host}/rest/api/1.0/projects/{owner}/repos/{slug}"
     )
@@ -4939,11 +5009,21 @@ class BitbucketServerRepository(GitMergeRequestBase):
         headers["Authorization"] = f"Bearer {credentials['token']}"
         return headers
 
+    @staticmethod
+    def is_owned_fork(fork: dict, credentials: GitCredentials) -> bool:
+        """Bitbucket personal projects use ``~userSlug`` as their project key."""
+        project = fork.get("project")
+        return (
+            isinstance(project, dict)
+            and isinstance(project.get("key"), str)
+            and project["key"].casefold() == f"~{credentials['username']}".casefold()
+        )
+
     def create_fork(self, credentials: GitCredentials) -> None:
         bb_fork, response, error_message = self.request(
             "post", credentials, credentials["url"], json={}
         )
-        self.bb_fork = bb_fork
+        self.bb_fork = bb_fork if self.is_owned_fork(bb_fork, credentials) else {}
 
         # If A fork already exists, get forks from origin and find the user's fork.
         # Since Bitbucket uses projectKey which can be any string (that is not
@@ -4964,6 +5044,7 @@ class BitbucketServerRepository(GitMergeRequestBase):
                     if (
                         fork_slug == credentials["slug"]
                         and fork_project_key.upper() == credentials["owner"].upper()
+                        and self.is_owned_fork(fork, credentials)
                     ):
                         self.bb_fork = fork
                         break
@@ -4971,7 +5052,14 @@ class BitbucketServerRepository(GitMergeRequestBase):
                 if self.bb_fork or forks.get("isLastPage", True) or not values:
                     break
 
-                page += 1
+                next_page = forks.get("nextPageStart")
+                if (
+                    not isinstance(next_page, int)
+                    or isinstance(next_page, bool)
+                    or next_page <= page
+                ):
+                    break
+                page = next_page
 
         ssh_url = http_url = None
         if "links" in self.bb_fork:

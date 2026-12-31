@@ -11,10 +11,18 @@ from unittest.mock import patch
 import pytest
 
 from weblate.accounts import avatar
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.version import VERSION_BASE, Release
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+
+
+@pytest.fixture(scope="session", autouse=True)  # ruff: ignore[pytest-fixture-autouse]
+def offline_placeholder_dns() -> Iterator[None]:
+    """Keep the placeholder project and repository host unresolvable."""
+    with mock_dns(unresolved_hosts=("nonexisting.weblate.org",)):
+        yield
 
 
 @pytest.fixture(scope="session", autouse=True)  # ruff: ignore[pytest-fixture-autouse]

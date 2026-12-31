@@ -106,6 +106,13 @@ because a branch was skipped. Preview can follow result
 scopes created by select actions when their selections are known. Other result
 scopes are conditional because earlier actions have not run.
 
+For runs with a change ID, approving a translation in the ``trigger`` scope
+requires its content to still match the triggering change. This also applies
+to selections passed through ``result:ID`` scopes. When an earlier action in
+the same run rewrites the translation, its result scope is bound to the text
+that action wrote. AI quality results retain their own evaluated-content
+binding. Manual runs without a change ID have no trigger string to bind.
+
 Selections are kept only while the run is active. The activity log records
 affected counts and scoped unit counts (before the ``q`` filter), but does not
 store the full unit ID lists.
@@ -188,6 +195,17 @@ Timestamps are strings, not CEL timestamp objects.
    * - ``trigger.source_unit_ids``
      - list of integers or null
      - Source-unit IDs corresponding to ``trigger.unit_ids``; otherwise null.
+   * - ``trigger.unit_fingerprints``
+     - list of strings or null
+     - Content fingerprints for target-string change events, including manual
+       runs with a change ID. An item
+       is null if the event's content was replaced before scheduling. Null for
+       source-string events and manual runs without a change ID.
+   * - ``trigger.source_target_fingerprints``
+     - object or null
+     - Content fingerprints keyed by target-string ID for source
+       events. An item is null if the source or target changed after the event.
+       Null for target-string events and manual runs without a change ID.
    * - ``results``
      - object
      - Initially empty; maps action IDs to successful operation outputs.
@@ -1182,9 +1200,10 @@ Clearing cannot be combined with replacement.
 
 The visual editor offers the same search-type choices, replacement fields, and
 Empty state as the add-on. Automated runs process the full eligible scope without
-interactive preview. Invalid patterns or replacement references are rejected;
-a regex timeout fails the operation and rolls back changes to the current
-component. Earlier component changes in a project-wide add-on run remain applied.
+interactive preview. Invalid patterns or replacement references are rejected.
+Strings are processed in batches. A regex timeout fails the operation and rolls
+back the current batch. Changes from completed batches remain applied,
+including those in earlier components of a project-wide add-on run.
 
 Regex replacement uses the fixed :ref:`bulk-edit` resource limits. Workflow
 validation shares one helper across action settings; execution shares the regex

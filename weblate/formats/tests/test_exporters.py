@@ -20,6 +20,7 @@ from lxml import etree
 from translate.storage.jsonl10n import JsonNestedFile
 from translate.storage.properties import stringsfile, stringsutf8file
 
+from weblate.checks.flags import Flags
 from weblate.formats.base import EmptyFormat
 from weblate.formats.exporters import (
     AndroidResourceExporter,
@@ -101,14 +102,17 @@ class ExporterTestMixin(ExporterTestBase):
         source_info=None,
         file_format="xliff",
         file_format_params=None,
+        project_flags="",
+        component_flags="",
         **kwargs,
     ):
         formula = "n==0 ? 0 : n==1 ? 1 : 2" if nplurals == 3 else "0"
         lang = Language.objects.create(code="zz")
         plural = Plural.objects.create(language=lang, number=nplurals, formula=formula)
-        project = Project(slug="test")
+        project = Project(slug="test", check_flags=project_flags)
         component = Component(
             slug="comp",
+            check_flags=component_flags,
             project=project,
             file_format=file_format,
             file_format_params=file_format_params or {},
@@ -250,6 +254,24 @@ class PoXliffExporterTest(ExporterTestMixin, BaseTestCase):
     _class = PoXliffExporter
     _has_context = True
 
+    def test_inherited_flags_round_trip(self) -> None:
+        project = "placeholders" + ":word" * 600
+        component = "replacements" + ":old:new" * 300
+        result = self.check_unit(
+            source="source",
+            target="target",
+            project_flags=project,
+            component_flags=component,
+            flags="c-format",
+            extra_flags="ignore-same",
+        )
+        (element,) = etree.fromstring(result).xpath("//*[@weblate-flags]")
+        imported = Flags(element).format_for_storage()
+        self.assertEqual(
+            Flags(project, component, imported),
+            Flags(project, component, "c-format, ignore-same"),
+        )
+
     def test_flags_control_characters(self) -> None:
         result = self.check_unit(
             source="source",
@@ -310,6 +332,17 @@ class XliffExporterTest(PoXliffExporterTest):
 class TBXExporterTest(ExporterTestMixin, BaseTestCase):
     _class = TBXExporter
     _has_context = True
+
+    def test_native_flags_round_trip_at_limit(self) -> None:
+        explicit = "placeholders" + ":word" * 1024
+        result = self.check_unit(
+            source="source",
+            target="target",
+            details={"tbx_flags": {"explicit": explicit, "read_only": False}},
+            extra_flags="ignore-same",
+        )
+        (element,) = etree.fromstring(result).xpath("//*[@weblate-flags]")
+        self.assertEqual(Flags(element).format_for_storage(), explicit)
 
     def test_flags_control_characters(self) -> None:
         result = self.check_unit(

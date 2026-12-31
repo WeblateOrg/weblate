@@ -698,6 +698,9 @@ Weblate's shared HTTP client limits response bodies before buffering them.
 The limits count decoded bytes, including decompression, and apply even when
 the server omits or misstates ``Content-Length``. An oversized response fails
 as an HTTP download error; it is not truncated or returned as partial data.
+Responses declaring multiple content encodings are rejected before the body is
+read, because layered decompression can consume substantial CPU before producing
+any output to count against the limit.
 
 The following limits apply to each response:
 
@@ -909,6 +912,16 @@ options:
     .. code-block:: python
 
          SESSION_ENGINE = "django.contrib.sessions.backends.cache"
+
+    Weblate tracks :ref:`active-sessions` separately in its database with
+    any Django session engine. The registry stores a random identifier for
+    each authenticated session. It does not store Django session keys.
+    Apply migrations and restart all application workers together so every
+    request checks the registry.
+
+    With signed-cookie sessions, different versions of a cookie issued
+    before the upgrade can appear as separate sessions. Use
+    :guilabel:`Sign out all other sessions` to revoke all older versions.
 
     .. seealso::
 
@@ -1576,12 +1589,16 @@ Configuration for uWSGI (:file:`weblate/examples/weblate.uwsgi.ini` in the sourc
 
 Set ``py-executable`` to the absolute path of :file:`bin/python` inside the
 environment configured by ``virtualenv``. Weblate uses Python's
-``sys.executable`` to launch helper processes, including the SSH connection
-proxy used for Git repositories. uWSGI can otherwise set this value to its own
-executable, causing repository operations to fail with an error such as
-``/usr/bin/uwsgi-core: invalid option -- 'I'``. Setting ``virtualenv`` alone does
-not ensure that ``sys.executable`` points to Python. Restart uWSGI after updating
-the configuration.
+``sys.executable`` to launch helper processes, including the regular expression
+worker and the SSH connection proxy used for Git repositories. With only
+``virtualenv`` configured, uWSGI can still set ``sys.executable`` to its own
+executable. The helpers can then fail with an error such as
+``/usr/bin/uwsgi-core: invalid option -- 'I'``. Restart uWSGI after updating the
+configuration.
+
+Open the :ref:`manage-performance` to check for warning ``weblate.W055`` in the
+running web process. Running :command:`weblate check --deploy` from a shell
+checks the command-line process's interpreter.
 
 .. seealso::
 

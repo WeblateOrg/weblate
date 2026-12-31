@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from time import time
+
 from diff_match_patch import diff_match_patch
 from django.utils.html import format_html
 
@@ -22,9 +24,12 @@ class Differ:
     def __init__(self) -> None:
         self.dmp = diff_match_patch()
         self.dmp.Diff_Timeout = DIFF_TIMEOUT
+        self.deadline: float | None = None
 
     def compare(self, new: str, old: str) -> list[tuple[str, str]] | None:
         """Return None when the changed content is too large to diff safely."""
+        if self.deadline is not None and time() >= self.deadline:
+            return None
         dmp = self.dmp
         prefix = dmp.diff_commonPrefix(old, new)
         suffix = dmp.diff_commonSuffix(old[prefix:], new[prefix:])
@@ -35,7 +40,9 @@ class Differ:
             or old_length * new_length > MAX_DIFF_PAIRS
         ):
             return None
-        diffs = dmp.diff_main(old, new)
+        if self.deadline is None:
+            self.deadline = time() + DIFF_TIMEOUT
+        diffs = dmp.diff_main(old, new, deadline=self.deadline)
         dmp.diff_cleanupSemantic(diffs)
         dmp.diff_cleanupEfficiency(diffs)
         self.cleanup_unicode(diffs)

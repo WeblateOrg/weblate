@@ -77,6 +77,33 @@ class RateLimitTest(SimpleTestCase):
 
         self.assertFalse(check_rate_limit("test", request))
 
+    @override_settings(RATELIMIT_LOCKOUT=600)
+    def test_editor_rate_limits(self) -> None:
+        request = self.get_request()
+        for scope, attempts in (("machinery", 120), ("translate", 60)):
+            with self.subTest(scope=scope), controlled_cache_clock() as advance:
+                reset_rate_limit(scope, request)
+                self.addCleanup(reset_rate_limit, scope, request)
+                for _ in range(attempts):
+                    self.assertTrue(check_rate_limit(scope, request))
+                advance(59)
+                self.assertFalse(check_rate_limit(scope, request))
+                advance(60)
+                self.assertTrue(check_rate_limit(scope, request))
+
+    @override_settings(RATELIMIT_TRANSLATE_ATTEMPTS=1, RATELIMIT_TRANSLATE_LOCKOUT=90)
+    def test_translate_lockout_override(self) -> None:
+        request = self.get_request()
+        reset_rate_limit("translate", request)
+        self.addCleanup(reset_rate_limit, "translate", request)
+        with controlled_cache_clock() as advance:
+            self.assertTrue(check_rate_limit("translate", request))
+            self.assertFalse(check_rate_limit("translate", request))
+            advance(60)
+            self.assertFalse(check_rate_limit("translate", request))
+            advance(90)
+            self.assertTrue(check_rate_limit("translate", request))
+
     @override_settings(RATELIMIT_ATTEMPTS=5, RATELIMIT_WINDOW=60, RATELIMIT_LOCKOUT=60)
     def test_concurrent_limit(self) -> None:
         scope = "concurrent-test"
@@ -155,7 +182,7 @@ class RateLimitTest(SimpleTestCase):
         request = self.get_request()
 
         limiter = session_ratelimit_post("test")(
-            # ruff: ignore[unused-lambda-argument]
+            # ruff: ignore[unused-lambda-parameter]
             lambda request: "RESPONSE"
         )
 
