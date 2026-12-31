@@ -213,7 +213,7 @@ from weblate.trans.autotranslate import check_auto_translate_permission
 from weblate.trans.backups import list_backups
 from weblate.trans.defines import CATEGORY_DEPTH
 from weblate.trans.exceptions import FileParseError
-from weblate.trans.forms import AutoForm
+from weblate.trans.forms import AutoForm, validate_restricted_project_move
 from weblate.trans.mixins import RepositoryStorageMoveError
 from weblate.trans.models import (
     Announcement,
@@ -6102,6 +6102,13 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
                     self.request, "Can not manage categories in this project"
                 )
             try:
+                validate_restricted_project_move(
+                    serializer.instance,
+                    serializer.validated_data.get(
+                        "project", serializer.instance.project
+                    ),
+                    user,
+                )
                 serializer.save()
             except DjangoValidationError as error:
                 # The category tree may have changed since request validation.
