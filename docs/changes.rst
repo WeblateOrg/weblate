@@ -59,6 +59,7 @@ Weblate 2027.1.0
 
 .. rubric:: Bug fixes
 
+* Ignored resolved comments when sorting :ref:`search results <search-strings>` by number of comments.
 * Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 * Fixed :ref:`connecting a GitHub account <code-hosting-github-app-connect>` from an organization that has an installation of a deleted GitHub App.
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
@@ -160,7 +161,6 @@ Weblate 2026.12.2
 
 .. rubric:: Bug fixes
 
-* Ignored resolved comments when sorting :ref:`search results <search-strings>` by number of comments.
 * Linked to :ref:`component settings <component>` when configuration errors block a rename or move. Handled regular expression worker failures when saving component settings and warned about incorrect Python helper configuration under :ref:`uWSGI <uwsgi>`.
 * Recovered broken Git update worktrees and coordinated :ref:`repository recovery <repository-maintenance>` across workers using PostgreSQL. Extended :ref:`recovery <manage-vcs-reset-reapply>` to local checkouts with only Weblate's recreated Git metadata.
 * Fixed :ref:`repository pulls <repository-maintenance>` that skipped translation updates in linked components.
