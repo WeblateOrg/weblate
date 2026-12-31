@@ -52,6 +52,7 @@ Weblate 2027.1.0
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
+* Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 * Bounded component discovery matching work across paths, masks, and templates.
 * Block removal of languages used as component source or secondary settings to preserve team scope.
 
