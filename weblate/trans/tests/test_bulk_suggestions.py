@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 from django.contrib.messages import get_messages
 from django.core.cache import cache
+from django.db.models.query import QuerySet
 from django.test import override_settings
 from django.urls import reverse
 
@@ -306,9 +307,20 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
                 user=user,
             )
         return_url = f"{self.unit.get_absolute_url()}#suggestions"
+        original_first = QuerySet.first
+
+        def first_with_large_total(queryset: QuerySet) -> object:
+            match = original_first(queryset)
+            if (
+                queryset.model is Suggestion
+                and isinstance(match, dict)
+                and match.get("user_id") == user.id
+            ):
+                return {**match, "total": 1001}
+            return match
 
         with (
-            patch.object(type(Suggestion.objects.filter()), "count", return_value=1001),
+            patch.object(QuerySet, "first", first_with_large_total),
             patch(
                 "weblate.trans.views.bulk_suggestions."
                 "bulk_accept_user_suggestions_task.delay",
@@ -430,7 +442,7 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
         def has_perm(_user: User, permission: str, _obj: object) -> bool:
             return permission in {"suggestion.accept", "contribution.view_author"}
 
-        with patch("weblate.trans.views.bulk_suggestions.User.has_perm", has_perm):
+        with patch("weblate.auth.models.User.has_perm", has_perm):
             response = self.client.post(
                 reverse(
                     "bulk-accept-user-suggestions",
@@ -490,7 +502,7 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
 
     def test_bulk_accept_confirmed_when_suggestions_already_gone(self) -> None:
         """A later Zen confirm should finish when another reviewer already accepted."""
-        user = User.objects.create_user(username="user1", password="test")
+        user = User.objects.create_user(username="user", password="test")
         other_user = User.objects.create_user(
             username="other_user", email="other_user@example.org", password="test"
         )
@@ -546,6 +558,41 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
         self.assertTrue(data["completed"])
         self.assertEqual(data["message"], "No suggestions found.")
         self.assertNotIn("task_url", data)
+
+    def test_bulk_accept_survives_rename_after_grouped_lookup(self) -> None:
+        """The author ID from the count query still accepts after a rename."""
+        suggester = User.objects.create_user(username="suggester", password="test")
+        Suggestion.objects.create(
+            unit=self.unit, target="Rename race suggestion!\n", user=suggester
+        )
+        original_first = QuerySet.first
+
+        def first_then_rename(queryset: QuerySet) -> object:
+            match = original_first(queryset)
+            if (
+                queryset.model is Suggestion
+                and isinstance(match, dict)
+                and match.get("user_id") == suggester.id
+            ):
+                User.objects.filter(pk=suggester.pk).update(
+                    username="renamed-suggester"
+                )
+            return match
+
+        url = reverse(
+            "bulk-accept-user-suggestions",
+            kwargs={"path": self.translation.get_url_path()},
+        )
+        with patch.object(QuerySet, "first", first_then_rename):
+            accept = self.client.post(url, {"username": "suggester", "confirmed": "1"})
+
+        self.assertEqual(accept.status_code, 200)
+        self.assertEqual(accept.json()["accepted"], 1)
+        self.assertFalse(
+            Suggestion.objects.filter(
+                unit__translation=self.translation, user=suggester
+            ).exists()
+        )
 
     def test_bulk_accept_partial_permission_failure(self) -> None:
         """Test that some suggestions fail if user lacks per-unit permissions."""
