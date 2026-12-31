@@ -21,6 +21,7 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Removing a component no longer schedules a full check run for every remaining component with translation propagation enabled; only the propagated checks are rebuilt, once per propagation boundary.
 * The :ref:`check-rst-references` check now detects missing captions in Sphinx ``:ref:`` roles.
 
 * Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
