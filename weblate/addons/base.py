@@ -29,7 +29,7 @@ from weblate.addons.events import (
     AddonEventOutcome,
     AddonEventResult,
 )
-from weblate.trans.actions import ACTIONS_CONTENT
+from weblate.trans.actions import ACTIONS_CONTENT, ActionEvents
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.models import Component
 from weblate.utils import messages
@@ -93,6 +93,21 @@ CHANGE_EVENT_FILTERS = frozenset(
         CHANGE_EVENT_FILTER_CUSTOM,
     )
 )
+
+
+def is_private_repository_conflict_change(change: Change) -> bool:
+    """Keep repository conflict alerts out of recipient-less add-on events."""
+    return change.action in {
+        ActionEvents.ALERT,
+        ActionEvents.ALERT_REOPENED,
+        ActionEvents.ALERT_DISMISSED,
+    } and (
+        change.details.get("alert") == "ConflictingRepositorySetup"
+        or (
+            change.alert_id is not None
+            and change.alert.name == "ConflictingRepositorySetup"
+        )
+    )
 
 
 def build_addon_change_details(
@@ -1193,6 +1208,10 @@ class ChangeBaseAddon(BaseAddon):
         return get_change_event_filter(self.instance.configuration)
 
     def check_change_action(self, change: Change) -> bool:
+        # Change-event add-ons have no recipient whose peer visibility can be
+        # checked. Never publish a private repository-conflict signal.
+        if is_private_repository_conflict_change(change):
+            return False
         if self.configured_change_event_filter == CHANGE_EVENT_FILTER_ALL:
             return True
         if self.configured_change_event_filter == CHANGE_EVENT_FILTER_CONTENT:

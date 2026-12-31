@@ -14,14 +14,15 @@
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # Andi Chandler <andibing@users.noreply.hosted.weblate.org>, 2026.
 # Stuart Swales <skswales@users.noreply.hosted.weblate.org>, 2026.
+# ags816710 <ags@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-17 18:11-0600\n"
-"PO-Revision-Date: 2026-12-16 17:51+0000\n"
-"Last-Translator: Andi Chandler <andibing@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"PO-Revision-Date: 2026-12-29 14:38+0000\n"
+"Last-Translator: Stuart Swales <skswales@users.noreply.hosted.weblate.org>\n"
 "Language-Team: English (United Kingdom) <https://hosted.weblate.org/projects/"
 "weblate/application/en_GB/>\n"
 "Language: en_GB\n"
@@ -1081,6 +1082,7 @@ msgstr "Instant delivery can be suppressed by: %(notification)s."
 msgid ""
 "Language-specific events require one of the user’s notification languages."
 msgstr ""
+"Language-specific events require one of the user's notification languages."
 
 msgid ""
 "This scope is too large to check. Choose a smaller category, a component, or "
@@ -1168,6 +1170,8 @@ msgid ""
 "Source-string comments ignore notification languages; other comments require "
 "a matching language."
 msgstr ""
+"Source-string comments ignore notification languages; other comments require "
+"a matching language."
 
 msgctxt "Notification name"
 msgid "Comment was added"
@@ -1178,7 +1182,7 @@ msgid "Comments were added"
 msgstr "Comments were added"
 
 msgid "The comment must mention this user."
-msgstr ""
+msgstr "The comment must mention the user."
 
 msgctxt "Notification name"
 msgid "You were mentioned in a comment"
@@ -1192,6 +1196,8 @@ msgid ""
 "The user must have contributed to the string or previously participated in "
 "its discussion."
 msgstr ""
+"The user must have contributed to the string or previously participated in "
+"its discussion."
 
 msgctxt "Notification name"
 msgid "String you contributed to received a comment"
@@ -1245,6 +1251,8 @@ msgid ""
 "The announcement must enable notifications. If it specifies a language, that "
 "language must match the user’s notification languages."
 msgstr ""
+"The announcement must enable notifications. If it specifies a language, that "
+"language must match the users notification languages."
 
 msgctxt "Notification name"
 msgid "Announcement was published"
@@ -1258,6 +1266,8 @@ msgid ""
 "The alert must be at least a warning and the user must be able to act on it. "
 "Linked-component and project-wide alerts can be deduplicated."
 msgstr ""
+"The alert must be at least a warning and the user must be able to act on it. "
+"Linked-component and project-wide alerts can be deduplicated."
 
 msgctxt "Notification name"
 msgid "New alert emerged in a component"
@@ -1287,6 +1297,8 @@ msgid ""
 "This sign-in request has expired or changed. Start signing in again from the "
 "application."
 msgstr ""
+"This sign-in request has expired or changed. Start signing in again from the "
+"application."
 
 msgid "This password consists of only whitespace."
 msgstr "This password consists of only whitespace."
@@ -1316,10 +1328,8 @@ msgstr[1] "Your password must contain at most %(max_length)d characters."
 msgid "Can not reuse previously used password."
 msgstr "Can not reuse previously used password."
 
-#, fuzzy
-#| msgid "Your password can't match a password you have used in the past."
 msgid "Your password can't match one of your recent passwords."
-msgstr "Your password cannot match a password you have used in the past."
+msgstr "Your password can't match one of your recent passwords."
 
 msgid "The registration link has been invalidated."
 msgstr "The registration link has been invalidated."
@@ -1442,7 +1452,7 @@ msgid "User profile"
 msgstr "User profile"
 
 msgid "An account e-mail address is required to confirm account removal."
-msgstr ""
+msgstr "An account e-mail address is required to confirm account removal."
 
 msgid "Your account has been removed."
 msgstr "Your account has been removed."
@@ -1524,13 +1534,11 @@ msgstr "Set password"
 msgid "Password reset has been already completed."
 msgstr "Password reset has been already completed."
 
-#, fuzzy
-#| msgid "Too many search queries, please try again later."
 msgid "Too many password reset attempts. Please try again later."
-msgstr "Too many search queries, please try again later."
+msgstr "Too many password reset attempts. Please try again later."
 
 msgid "Request the export again after verification."
-msgstr ""
+msgstr "Request the export again after verification."
 
 #, python-format
 msgid " and %s more"
@@ -1573,7 +1581,7 @@ msgid "The authentication response has expired. Please try signing in again."
 msgstr "The authentication response has expired. Please try signing in again."
 
 msgid "The authorization code was rejected. Please try signing in again."
-msgstr ""
+msgstr "The authorisation code was rejected. Please try signing in again."
 
 msgid ""
 "Authentication could not be completed. Please try signing in again. If the "
@@ -1686,13 +1694,13 @@ msgid "Evaluation service"
 msgstr "Evaluation service"
 
 msgid "Evaluation frequency"
-msgstr ""
+msgstr "Evaluation frequency"
 
 msgid "Disabled"
 msgstr "Disabled"
 
 msgid "Daily"
-msgstr ""
+msgstr "Daily"
 
 msgid "Weekly"
 msgstr "Weekly"
@@ -1758,7 +1766,7 @@ msgid "Publishes translation files into a content delivery network."
 msgstr "Publishes translation files into a content delivery network."
 
 msgid "The filename can not contain reference to a parent directory."
-msgstr ""
+msgstr "The filename can not contain reference to a parent directory."
 
 msgid "The translation files CDN add-on cannot publish weblate.js."
 msgstr "The translation files CDN add-on cannot publish weblate.js."
@@ -1801,16 +1809,22 @@ msgid ""
 "This add-on affects the whole project and may create translation files "
 "across many components or repositories."
 msgstr ""
+"This add-on affects the whole project and may create translation files "
+"across many components or repositories."
 
 msgid ""
 "This add-on affects the whole category and may create translation files "
 "across many components or repositories."
 msgstr ""
+"This add-on affects the whole category and may create translation files "
+"across many components or repositories."
 
 msgid ""
 "This add-on affects all projects and may create translation files across "
 "many components or repositories."
 msgstr ""
+"This add-on affects all projects and may create translation files across "
+"many components or repositories."
 
 msgid ""
 "The given language maps to a different language. Check language aliases "
@@ -1845,7 +1859,7 @@ msgid "Success"
 msgstr "Success"
 
 msgid "Error"
-msgstr ""
+msgstr "Error"
 
 msgid "Skipped"
 msgstr "Skipped"
@@ -1854,13 +1868,13 @@ msgid "The add-on is not compatible with this component."
 msgstr "The add-on is not compatible with this component."
 
 msgid "There are no compatible components to process."
-msgstr ""
+msgstr "There are no compatible components to process."
 
 msgid "The add-on is not scheduled to run yet."
 msgstr "The add-on is not scheduled to run yet."
 
 msgid "There are no relevant changes to process."
-msgstr ""
+msgstr "There are no relevant changes to process."
 
 msgid "Background processing is disabled."
 msgstr "Background processing is disabled."
@@ -1912,13 +1926,15 @@ msgstr "Sends notifications to a Fedora Messaging compatible AMQP exchange."
 
 #, python-format
 msgid "Message ID: %(message_id)s"
-msgstr ""
+msgstr "Message ID: %(message_id)s"
 
 #, python-format
 msgid ""
 "Fedora Messaging publish timed out; the broker connection or delivery "
 "confirmation did not complete: %(error)s"
 msgstr ""
+"Fedora Messaging publish timed out; the broker connection or delivery "
+"confirmation did not complete: %(error)s"
 
 #, python-format
 msgid "Fedora Messaging broker returned the message: %(error)s"
@@ -1926,31 +1942,32 @@ msgstr "Fedora Messaging broker returned the message: %(error)s"
 
 #, python-format
 msgid "Fedora Messaging broker rejected the message: %(error)s"
-msgstr ""
+msgstr "Fedora Messaging broker rejected the message: %(error)s"
 
 #, python-format
 msgid "Fedora Messaging publish failed: %(error)s"
-msgstr ""
+msgstr "Fedora Messaging publish failed: %(error)s"
 
 msgid "configured"
 msgstr "configured"
 
 msgid "The SSL certificates have to be provided for SSL connection."
-msgstr ""
+msgstr "The SSL certificates have to be provided for SSL connection."
 
 msgid "CA certificates must be valid PEM encoded X.509 certificates."
-msgstr ""
+msgstr "CA certificates must be valid PEM encoded X.509 certificates."
 
 msgid "Client SSL key must be an unencrypted PEM encoded private key."
 msgstr "Client SSL key must be an unencrypted PEM encoded private key."
 
 msgid "Client SSL certificates must be valid PEM encoded X.509 certificates."
-msgstr ""
+msgstr "Client SSL certificates must be valid PEM encoded X.509 certificates."
 
 #, python-format
 msgid ""
 "Could not verify TLS connection to the Fedora Messaging broker: %(error)s"
 msgstr ""
+"Could not verify TLS connection to the Fedora Messaging broker: %(error)s"
 
 msgid "Flag new source strings as \"Needs checking\""
 msgstr "Flag new source strings as \"Needs checking\""
@@ -2023,7 +2040,7 @@ msgstr ""
 "translations."
 
 msgid "Update frequency"
-msgstr ""
+msgstr "Update frequency"
 
 msgid ""
 "How often the add-on should update the POT file when the component is "
@@ -2064,6 +2081,8 @@ msgid ""
 "Choose how extraction writes source locations to the POT file. Use this to "
 "keep locations in the template while omitting them from translated PO files."
 msgstr ""
+"Choose how extraction writes source locations to the POT file. Use this to "
+"keep locations in the template while omitting them from translated PO files."
 
 msgid "Keyword entries have to be strings."
 msgstr "Keyword entries have to be strings."
@@ -2076,6 +2095,9 @@ msgid ""
 "subdirectory, for example po for po/its. Earlier directories override later "
 "directories and bundled rules."
 msgstr ""
+"Newline-separated repository-relative directories containing an its "
+"subdirectory, for example po for po/its. Earlier directories override later "
+"directories and bundled rules."
 
 msgid "Do not extract comments"
 msgstr "Do not extract comments"
@@ -2084,7 +2106,7 @@ msgid "Extract all comments"
 msgstr "Extract all comments"
 
 msgid "Extract comments with tag"
-msgstr ""
+msgstr "Extract comments with tag"
 
 msgid "Code comments"
 msgstr "Code comments"
@@ -2102,12 +2124,14 @@ msgstr "Comment tag"
 msgid ""
 "Tag passed to xgettext for comment extraction when using tagged comment mode."
 msgstr ""
+"Tag passed to xgettext for comment extraction when using tagged comment mode."
 
 msgid "xgettext checks"
 msgstr "xgettext checks"
 
 msgid "Additional xgettext validation checks to enable for extracted messages."
 msgstr ""
+"Additional xgettext validation checks to enable for extracted messages."
 
 msgid "Additional keywords"
 msgstr "Additional keywords"
@@ -2116,13 +2140,16 @@ msgid "Newline-separated extra keywords passed to xgettext using --keyword."
 msgstr "Newline-separated extra keywords passed to xgettext using --keyword."
 
 msgid "Use keywords exclusively"
-msgstr ""
+msgstr "Use keywords exclusively"
 
 msgid ""
 "When enabled, passes --keyword without a value to xgettext before the "
 "additional keyword, disabling all default keywords so that only the keyword "
 "specified above is recognized."
 msgstr ""
+"When enabled, passes --keyword without a value to xgettext before the "
+"additional keyword, disabling all default keywords so that only the keyword "
+"specified above is recognised."
 
 msgid "Comment extraction"
 msgstr "Comment extraction"
@@ -2131,7 +2158,7 @@ msgid "Keywords"
 msgstr "Keywords"
 
 msgid "Checks and ITS data"
-msgstr ""
+msgstr "Checks and ITS data"
 
 msgid "Update behavior"
 msgstr "Update behavior"
@@ -2149,12 +2176,14 @@ msgid "Source file patterns"
 msgstr "Source file patterns"
 
 msgid "POTFILES manifest"
-msgstr ""
+msgstr "POTFILES manifest"
 
 msgid ""
 "Choose whether xgettext should read source files from glob patterns or from "
 "a POTFILES/POTFILES.in manifest."
 msgstr ""
+"Choose whether xgettext should read source files from glob patterns or from "
+"a POTFILES/POTFILES.in manifest."
 
 msgid "xgettext language"
 msgstr "xgettext language"
@@ -2174,34 +2203,40 @@ msgstr ""
 "with xgettext."
 
 msgid "POTFILES path"
-msgstr ""
+msgstr "POTFILES path"
 
 msgid ""
 "Repository-relative path to POTFILES or POTFILES.in. Entries are resolved "
 "relative to the repository root. If present next to the manifest, "
 "POTFILES.skip excludes listed files from extraction."
 msgstr ""
+"Repository-relative path to POTFILES or POTFILES.in. Entries are resolved "
+"relative to the repository root. If present next to the manifest, "
+"POTFILES.skip excludes listed files from extraction."
 
 msgid "Input files"
 msgstr "Input files"
 
 msgid "Invalid symbolic link in a repository."
-msgstr ""
+msgstr "Invalid symbolic link in a repository."
 
 msgid "POTFILES path has to point to a file."
-msgstr ""
+msgstr "POTFILES path has to point to a file."
 
 msgid "Meson preset"
 msgstr "Meson preset"
 
 msgid "GLib"
-msgstr ""
+msgstr "GLib"
 
 msgid ""
 "Built-in xgettext argument preset matching Meson gettext integration. The "
 "GLib preset adds the keyword and format-flag options used by Meson's gettext "
 "helper."
 msgstr ""
+"Built-in xgettext argument preset matching Meson gettext integration. The "
+"GLib preset adds the keyword and format-flag options used by Meson's gettext "
+"helper."
 
 msgid ""
 "The Meson add-on expects a Meson gettext directory with meson.build and "
@@ -2216,9 +2251,10 @@ msgstr "Excluded source directories"
 msgid ""
 "Repository-relative directories to skip during extraction, one per line."
 msgstr ""
+"Repository-relative directories to skip during extraction, one per line."
 
 msgid "Enter a repository-relative directory path."
-msgstr ""
+msgstr "Enter a repository-relative directory path."
 
 msgid "The component has to define a gettext template for new translations."
 msgstr "The component has to define a gettext template for new translations."
@@ -2265,7 +2301,7 @@ msgid "Could not determine Sphinx source directory."
 msgstr "Could not determine Sphinx source directory."
 
 msgid "Output scope"
-msgstr ""
+msgstr "Output scope"
 
 msgid "One file per translation"
 msgstr "One file per translation"
@@ -2338,10 +2374,8 @@ msgstr "I confirm the above actions look correct"
 msgid "Please review and confirm the missing language changes."
 msgstr "Please review and confirm the missing language changes."
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgid "Discovery method"
-msgstr "Discover Weblate"
+msgstr "Discovery method"
 
 msgid "Regular expression"
 msgstr "Regular expression"
@@ -2353,26 +2387,28 @@ msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
 
-#, fuzzy
-#| msgid "Download user data"
 msgid "Included paths"
-msgstr "Download user data"
+msgstr "Included paths"
 
 msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
 
-#, fuzzy
-#| msgid "Author name"
 msgid "Excluded paths"
-msgstr "Author name"
+msgstr "Excluded paths"
 
 msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
 
 msgid "Regular expression to match translation files against"
 msgstr "Regular expression to match translation files against"
@@ -2396,6 +2432,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Define the monolingual base filename"
@@ -2473,15 +2512,13 @@ msgstr "Component lifecycle"
 
 #, python-format
 msgid "Generic preset: %(name)s [%(details)s]"
-msgstr ""
+msgstr "Generic preset: %(name)s [%(details)s]"
 
 msgid "format not preset"
 msgstr "format not preset"
 
-#, fuzzy
-#| msgid "Automatically add language file"
 msgid "Automatically detect file masks and base files."
-msgstr "Automatically add language file"
+msgstr "Automatically detect file masks and base files."
 
 #, python-format
 msgid "monolingual base: %(base)s"
@@ -2492,44 +2529,40 @@ msgstr "no monolingual base"
 
 #, python-format
 msgid "%(format)s; %(base)s"
-msgstr ""
+msgstr "%(format)s; %(base)s"
 
 msgid "One folder per language"
 msgstr "One folder per language"
 
 msgid "Matches files like cs/application.po."
-msgstr ""
+msgstr "Matches files like cs/application.po."
 
 msgid "Gettext locales layout"
-msgstr ""
+msgstr "Gettext locales layout"
 
 msgid "Matches files like locale/cs/LC_MESSAGES/application.po."
-msgstr ""
+msgstr "Matches files like locale/cs/LC_MESSAGES/application.po."
 
-#, fuzzy
-#| msgid "Component filename match"
 msgid "Complex filenames"
-msgstr "Component filename match"
+msgstr "Complex filenames"
 
 msgid "Matches files like src/locale/application.cs.po."
-msgstr ""
+msgstr "Matches files like src/locale/application.cs.po."
 
 msgid "Filename-based language variants"
-msgstr ""
+msgstr "Filename-based language variants"
 
 msgid "Matches files like news_en.md."
-msgstr ""
+msgstr "Matches files like news_en.md."
 
 msgid "Repeated language code"
 msgstr "Repeated language code"
 
 msgid "Matches files like locale/cs/application/cs.po."
-msgstr ""
+msgstr "Matches files like locale/cs/application/cs.po."
 
-#, fuzzy
-#| msgid "Approved strings"
 msgid "Split Android strings"
-msgstr "Approved strings"
+msgstr "Split Android strings"
 
 msgid "Matches files like res/values-cs/strings-about.xml."
 msgstr ""
@@ -2542,13 +2575,11 @@ msgid ""
 "template."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "%(count)s recovery code available."
-#| msgid_plural "%(count)s recovery codes available."
+#, python-format
 msgid "%(count)s detected source file"
 msgid_plural "%(count)s detected source files"
-msgstr[0] "%(count)s recovery code available."
-msgstr[1] "%(count)s recovery codes available."
+msgstr[0] "%(count)s detected source file"
+msgstr[1] "%(count)s detected source files"
 
 msgid "Also matches new source files with this layout."
 msgstr ""
@@ -2556,17 +2587,14 @@ msgstr ""
 msgid "Matches the source files found during detection."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Restricted component"
+#, python-format
 msgid "%d detected component"
 msgid_plural "%d detected components"
-msgstr[0] "Restricted component"
-msgstr[1] "Restricted component"
+msgstr[0] "%d detected component"
+msgstr[1] "%d detected components"
 
-#, fuzzy
-#| msgid "Automatic assignments"
 msgid "Automatically discover new components of this file format."
-msgstr "Automatic assignments"
+msgstr "Automatically discover new components of this file format."
 
 #, python-format
 msgid "%d excluded path"
@@ -2578,10 +2606,8 @@ msgstr[1] ""
 msgid "Detected: %(pattern)s [%(details)s]"
 msgstr ""
 
-#, fuzzy
-#| msgid "Merged repository"
 msgid "Detected from repository"
-msgstr "Merged repository"
+msgstr "Detected from repository"
 
 msgid "Generic presets"
 msgstr "Generic presets"
@@ -2599,13 +2625,12 @@ msgstr ""
 "Define the base file for new translations when creating components from a "
 "template."
 
-#, fuzzy
-#| msgid ""
-#| "Please add a monolingual base language file in the component settings."
 msgid ""
 "Define a monolingual base or new base filename when creating components from "
 "a template."
-msgstr "Please add a monolingual base language file in the component settings."
+msgstr ""
+"Define a monolingual base or new base filename when creating components from "
+"a template."
 
 msgid "The file mask must include a language wildcard (*)."
 msgstr ""
@@ -2679,20 +2704,14 @@ msgstr ""
 msgid "Appended variable text"
 msgstr ""
 
-#, fuzzy
-#| msgid "Variable part multiplier"
 msgid "Variable text multiplier"
-msgstr "Variable part multiplier"
+msgstr "Variable text multiplier"
 
-#, fuzzy
-#| msgid ""
-#| "How many times to repeat the variable part depending on the length of the "
-#| "source string."
 msgid ""
 "How many times to repeat the variable text depending on the length of the "
 "source string."
 msgstr ""
-"How many times to repeat the variable part depending on the length of the "
+"How many times to repeat the variable text depending on the length of the "
 "source string."
 
 msgid "Include read-only strings"
@@ -2707,10 +2726,8 @@ msgstr ""
 msgid "Appended text"
 msgstr ""
 
-#, fuzzy
-#| msgid "Text direction"
 msgid "Text expansion"
-msgstr "Text direction"
+msgstr "Text expansion"
 
 msgid "Ensure this value has at most 100 characters."
 msgstr ""
@@ -2724,23 +2741,17 @@ msgstr "The source and target have to be different languages."
 msgid "Enable case-sensitive key sorting"
 msgstr "Enable case-sensitive key sorting"
 
-#, fuzzy
-#| msgid "Changed license"
 msgid "Change events to trigger"
-msgstr "Changed licence"
+msgstr "Change events to trigger"
 
 msgid "Translation content events"
 msgstr "Translation content events"
 
-#, fuzzy
-#| msgid "Changed license"
 msgid "All change events"
-msgstr "Changed licence"
+msgstr "All change events"
 
-#, fuzzy
-#| msgid "Changed license"
 msgid "Selected change events"
-msgstr "Changed licence"
+msgstr "Selected change events"
 
 msgid "Choose which change events should trigger this add-on."
 msgstr ""
@@ -2816,10 +2827,8 @@ msgstr "Retry delay"
 msgid "How many seconds to wait between connection attempts."
 msgstr ""
 
-#, fuzzy
-#| msgid "Hosting translations"
 msgid "Broker connection"
-msgstr "Hosting translations"
+msgstr "Broker connection"
 
 msgid "Timeouts and retries"
 msgstr ""
@@ -2827,10 +2836,8 @@ msgstr ""
 msgid "TLS credentials"
 msgstr ""
 
-#, fuzzy
-#| msgid "Project selection"
 msgid "Event selection"
-msgstr "Project selection"
+msgstr "Event selection"
 
 msgid "Topic prefix can contain only ASCII characters."
 msgstr "Topic prefix can contain only ASCII characters."
@@ -2886,16 +2893,12 @@ msgstr "Updates the LINGUAS file when a translation is added or removed."
 msgid "Update ALL_LINGUAS variable in the \"configure\" file"
 msgstr "Update ALL_LINGUAS variable in the ‘configure’ file"
 
-#, fuzzy
-#| msgid ""
-#| "Updates the ALL_LINGUAS variable in \"configure\", \"configure.in\" or "
-#| "\"configure.ac\" files, when a new translation is added."
 msgid ""
 "Updates the ALL_LINGUAS variable in \"configure\", \"configure.in\" or "
 "\"configure.ac\" files, when a translation is added or removed."
 msgstr ""
-"Updates the ALL_LINGUAS variable in ‘configure’, ‘configure.in’ or "
-"‘configure.ac’ files, when a new translation is added."
+"Updates the ALL_LINGUAS variable in \"configure\", \"configure.in\" or "
+"\"configure.ac\" files, when a translation is added or removed."
 
 msgid "Update PO files to match POT (msgmerge)"
 msgstr "Update PO files to match POT (msgmerge)"
@@ -2948,6 +2951,17 @@ msgstr "ITS rule file contains too many XPath expressions."
 msgid "ITS XPath expression is too long."
 msgstr ""
 
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ITS rule file contains too many namespace declarations."
+
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS rule namespace URI is too long."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS rule file contains too many elements."
+
 msgid "Too many ITS rule files."
 msgstr ""
 
@@ -2998,10 +3012,8 @@ msgstr ""
 msgid "ITS target is missing or is a symbolic link."
 msgstr ""
 
-#, fuzzy
-#| msgid "Whether component is locked for translation updates."
 msgid "ITS directories must not contain symbolic links."
-msgstr "Whether component is locked for translation updates."
+msgstr "ITS directories must not contain symbolic links."
 
 #, python-format
 msgid "ITS directory does not exist: %(path)s"
@@ -3083,11 +3095,9 @@ msgctxt "Add-on scope"
 msgid "Component"
 msgstr "Component"
 
-#, fuzzy
-#| msgid "Category"
 msgctxt "Add-on scope"
 msgid "Parent category"
-msgstr "Category"
+msgstr "Parent category"
 
 msgctxt "Add-on scope"
 msgid "Category"
@@ -3211,10 +3221,8 @@ msgstr ""
 msgid "List changes at or before this ISO 8601 timestamp."
 msgstr ""
 
-#, fuzzy
-#| msgid "Triggered by {username}."
 msgid "Filter by username."
-msgstr "Triggered by {username}."
+msgstr "Filter by username."
 
 msgid "Allowed number of requests to perform"
 msgstr "Allowed number of requests to perform"
@@ -3308,10 +3316,8 @@ msgstr "Cannot change this on an existing team."
 msgid "Choose either a project or a workspace."
 msgstr ""
 
-#, fuzzy
-#| msgid "A user with that username already exists."
 msgid "A team with this name already exists in this workspace."
-msgstr "A user with that username already exists."
+msgstr "A team with this name already exists in this workspace."
 
 msgid "Cannot change this on a scoped team."
 msgstr "Cannot change this on a scoped team."
@@ -3389,12 +3395,12 @@ msgstr ""
 msgid "Weblate's REST API"
 msgstr "Weblate's REST API"
 
-#, fuzzy
-#| msgid "Failed to lock the repository, another operation in progress."
 msgid ""
 "Could not remove the string because another background operation is in "
 "progress. Please try again later."
-msgstr "Failed to lock the repository, another operation in progress."
+msgstr ""
+"Could not remove the string because another background operation is in "
+"progress. Please try again later."
 
 msgid "Could not obtain the lock to perform the operation."
 msgstr "Could not obtain the lock to perform the operation."
@@ -3720,10 +3726,8 @@ msgid "Manage workspace access"
 msgstr "Manage workspace access"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Browse all language changes"
 msgid "Browse users"
-msgstr "Browse all language changes"
+msgstr "Browse users"
 
 #. Translators: Permission name
 msgid "Search resource contributors"
@@ -3738,10 +3742,8 @@ msgid "Use management interface"
 msgstr "Use management interface"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "Weblate configuration"
 msgid "Manage site configuration"
-msgstr "Weblate configuration"
+msgstr "Manage site configuration"
 
 #. Translators: Permission name
 msgid "Add new projects"
@@ -3764,10 +3766,8 @@ msgid "Manage teams"
 msgstr "Manage teams"
 
 #. Translators: Permission name
-#, fuzzy
-#| msgid "View billing info"
 msgid "View team info"
-msgstr "View billing info"
+msgstr "View team info"
 
 #. Translators: Permission name
 msgid "Manage users"
@@ -3972,10 +3972,8 @@ msgstr ""
 msgid "Local password setup is only available for new accounts."
 msgstr ""
 
-#, fuzzy
-#| msgid "Email addresses"
 msgid "E-mail addresses"
-msgstr "Email addresses"
+msgstr "E-mail addresses"
 
 msgid "Enter one or more e-mail addresses separated by whitespace."
 msgstr ""
@@ -4111,15 +4109,11 @@ msgstr "Requires users to have two-factor authentication configured."
 msgid "Team can be scoped either to a project or to a workspace."
 msgstr ""
 
-#, fuzzy
-#| msgid "A user with that username already exists."
 msgid "A team with this name already exists in this project."
-msgstr "A user with that username already exists."
+msgstr "A team with this name already exists in this project."
 
-#, fuzzy
-#| msgid "Bihari languages"
 msgid "Limit languages"
-msgstr "Bihari languages"
+msgstr "Limit languages"
 
 msgid ""
 "Limit permissions from this team to these languages. Project-wide, component-"
@@ -4236,16 +4230,12 @@ msgstr ""
 msgid "This translation is currently locked."
 msgstr "This translation is currently locked."
 
-#, fuzzy
-#| msgid ""
-#| "Contributing to this translation requires agreeing to its contributor "
-#| "agreement."
 msgid ""
 "Contributing to this translation requires agreeing to its contributor "
 "license agreement."
 msgstr ""
 "Contributing to this translation requires agreeing to its contributor "
-"agreement."
+"license agreement."
 
 #, fuzzy
 #| msgid "Sign in to save the translation."
@@ -4289,10 +4279,8 @@ msgstr "Pay the bills to unlock this project."
 msgid "The translation is read-only."
 msgstr "The translation is read-only."
 
-#, fuzzy
-#| msgid "Source string reviews are not enabled."
 msgid "Source-string reviews are turned off."
-msgstr "Source string reviews are not enabled."
+msgstr "Source-string reviews are turned off."
 
 msgid "Translation reviews are turned off."
 msgstr "Translation reviews are turned off."
@@ -4331,10 +4319,8 @@ msgstr "Only reviewers can change approved strings."
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Editing source strings is disabled in the component configuration."
 
-#, fuzzy
-#| msgid "File format does not support this."
 msgid "The file format does not support this."
-msgstr "File format does not support this."
+msgstr "The file format does not support this."
 
 msgid "You do not have permission to edit this glossary."
 msgstr "You do not have permission to edit this glossary."
@@ -4398,10 +4384,8 @@ msgstr ""
 msgid "Project tokens can not be assigned to teams here."
 msgstr ""
 
-#, fuzzy
-#| msgid "Audit log"
 msgid "Team audit log"
-msgstr "Audit log"
+msgstr "Team audit log"
 
 msgid "Team audit entry"
 msgstr "Team audit entry"
@@ -4412,10 +4396,8 @@ msgstr "Cannot remove built-in team!"
 msgid "User invitation was removed."
 msgstr "User invitation was removed."
 
-#, fuzzy
-#| msgid "User invitation was removed."
 msgid "This invitation was already accepted or removed."
-msgstr "User invitation was removed."
+msgstr "This invitation was already accepted or removed."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
@@ -4440,10 +4422,8 @@ msgstr ""
 msgid "Select a component for this automation."
 msgstr "Select a component for this automation."
 
-#, fuzzy
-#| msgid "This component is set up incorrectly."
 msgid "The component is outside this add-on's scope or is incompatible."
-msgstr "This component is set up incorrectly."
+msgstr "The component is outside this add-on's scope or is incompatible."
 
 msgid "Select a change for this automation."
 msgstr "Select a change for this automation."
@@ -4534,10 +4514,8 @@ msgstr "Change ID"
 msgid "Required for workflows using only change triggers."
 msgstr ""
 
-#, fuzzy
-#| msgid "Recent changes"
 msgid "Preview without changes"
-msgstr "Recent changes"
+msgstr "Preview without changes"
 
 #, fuzzy
 #| msgid "Changed license"
@@ -4564,10 +4542,8 @@ msgstr ""
 msgid "Language code"
 msgstr "Language code"
 
-#, fuzzy
-#| msgid "Changed license"
 msgid "Change event"
-msgstr "Changed licence"
+msgstr "Change event"
 
 msgid "String state"
 msgstr "String state"
@@ -4624,10 +4600,8 @@ msgstr "Expression"
 msgid "Component category"
 msgstr "Component category"
 
-#, fuzzy
-#| msgid "Target strings"
 msgid "Matching strings"
-msgstr "Target strings"
+msgstr "Matching strings"
 
 msgid "All of"
 msgstr ""
@@ -4678,11 +4652,8 @@ msgstr ""
 msgid "Add branch"
 msgstr "Add branch"
 
-#, fuzzy
-#| msgctxt "Plural form description"
-#| msgid "Other"
 msgid "Otherwise"
-msgstr "Other"
+msgstr "Otherwise"
 
 msgid "Add action to run otherwise"
 msgstr ""
@@ -4818,10 +4789,8 @@ msgstr ""
 msgid "Missing license"
 msgstr "Missing license"
 
-#, fuzzy
-#| msgid "Approved strings"
 msgid "Not a libre license"
-msgstr "Approved strings"
+msgstr "Not a libre license"
 
 msgid "Billing"
 msgstr "Billing"
@@ -4845,10 +4814,8 @@ msgstr ""
 msgid "unknown period"
 msgstr "unknown period"
 
-#, fuzzy
-#| msgid "E-mail changed from {old} to {new}."
 msgid "Changed from \"{}\" to \"{}\"."
-msgstr "E-mail changed from {old} to {new}."
+msgstr "Changed from \"{}\" to \"{}\"."
 
 msgid "Payment \"{}\" initiated for \"{}\" ({})."
 msgstr ""
@@ -4931,10 +4898,8 @@ msgstr ""
 msgid "The evaluation detected a style or instruction mismatch."
 msgstr "The evaluation detected a style or instruction mismatch."
 
-#, fuzzy
-#| msgid "Vue I18n formatting"
 msgid "AI: Formatting"
-msgstr "Vue I18n formatting"
+msgstr "AI: Formatting"
 
 msgid "The evaluation detected a formatting or placeholder issue."
 msgstr "The evaluation detected a formatting or placeholder issue."
@@ -5251,11 +5216,8 @@ msgstr "Wrong parameters for translation flag: ‘%s’"
 msgid "Missing parameters for translation flag: \"%s\""
 msgstr "Missing parameters for translation flag: ‘%s’"
 
-#, fuzzy
-#| msgctxt "Automatic suggestion service configuration"
-#| msgid "Formality"
 msgid "Format"
-msgstr "Formality"
+msgstr "Format"
 
 #, fuzzy
 #| msgid "Translation memory"
@@ -5279,9 +5241,6 @@ msgstr "Failing checks"
 msgid "Automatic detection"
 msgstr "Automatic detection"
 
-#, fuzzy
-#| msgctxt "Plural form description"
-#| msgid "Other"
 msgid "Other"
 msgstr "Other"
 
@@ -5323,11 +5282,7 @@ msgstr ""
 "The sequence {sequence} begins with an HTML tag, but the name is not valid. "
 "If you do not want to begin an HTML tag, use {suggestion}."
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "The sequence {sequence} begins with a HTML tag, but the tag is never "
-#| "closed by {close}. If you do not want to begin a HTML tag, use "
-#| "{suggestion}."
+#, python-brace-format
 msgid ""
 "The sequence {sequence} begins with an HTML tag, but the tag is never closed "
 "by {close}. If you do not want to begin an HTML tag, use {suggestion}."
@@ -5420,10 +5375,7 @@ msgstr "Fluent source should be valid inner HTML."
 msgid "Fluent value is missing an HTML {tag} tag."
 msgstr "Fluent value is missing an HTML {tag} tag."
 
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Fluent value is missing a HTML {tag} tag for the following variants: "
-#| "{variant_list}."
+#, python-brace-format
 msgid ""
 "Fluent value is missing an HTML {tag} tag for the following variants: "
 "{variant_list}."
@@ -5734,10 +5686,8 @@ msgstr "Vue I18n formatting"
 msgid "The Vue I18n formatting does not match source."
 msgstr "The Vue I18n formatting does not match source."
 
-#, fuzzy
-#| msgid "Automatic assignments"
 msgid "Automattic components formatting"
-msgstr "Automatic assignments"
+msgstr "Automattic components formatting"
 
 msgid "The Automattic components' placeholders do not match the source."
 msgstr "The Automattic components' placeholders do not match the source."
@@ -5877,11 +5827,8 @@ msgstr "The translation uses unsafe HTML markup."
 msgid "Inconsistent reStructuredText"
 msgstr "reStructuredText"
 
-#, fuzzy
-#| msgid "%(count)s string is not being translated here."
-#| msgid_plural "%(count)s strings are not being translated here."
 msgid "Inconsistent reStructuredText markup in the translated message."
-msgstr "%(count)s string is not being translated here."
+msgstr "Inconsistent reStructuredText markup in the translated message."
 
 msgid "The following reStructuredText markup is missing: {}"
 msgstr "The following reStructuredText markup is missing: {}"
@@ -5896,10 +5843,8 @@ msgstr "The following format strings are extra: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "The source string needs review."
 
-#, fuzzy
-#| msgid "The source string needs review."
 msgid "The reStructuredText is too complex to check."
-msgstr "The source string needs review."
+msgstr "The reStructuredText is too complex to check."
 
 #, fuzzy
 #| msgid "reStructuredText"
@@ -5917,7 +5862,7 @@ msgid "The translation should not start with a list marker."
 msgstr "The translation should not start with a list marker."
 
 msgid "AsciiDoc markup"
-msgstr ""
+msgstr "AsciiDoc markup"
 
 msgid "AsciiDoc markup does not match source."
 msgstr "AsciiDoc markup does not match source."
@@ -5987,10 +5932,8 @@ msgstr "Unchanged translation"
 msgid "Source and translation are identical."
 msgstr "Source and translation are identical."
 
-#, fuzzy
-#| msgid "Failing file"
 msgid "Saving string failed"
-msgstr "Failing file"
+msgstr "Saving string failed"
 
 msgid "The string could not be written to the translation file."
 msgstr "The string could not be written to the translation file."
@@ -6094,6 +6037,9 @@ msgstr ""
 msgid "Font has to be in the same project as the font group."
 msgstr ""
 
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr ""
+
 msgid "Unsupported file format."
 msgstr "Unsupported file format."
 
@@ -6183,10 +6129,8 @@ msgstr "XLIFF 1.1 with gettext extensions"
 msgid "XLIFF 1.1"
 msgstr "XLIFF 1.1"
 
-#, fuzzy
-#| msgid "XLIFF 1.2 translation file"
 msgid "XLIFF 1.1 (plain text)"
-msgstr "XLIFF 1.2 translation file"
+msgstr "XLIFF 1.1 (plain text)"
 
 msgid "TBX"
 msgstr "TBX"
@@ -6248,10 +6192,8 @@ msgstr ""
 msgid "Translation file exceeds the maximum allowed count of %d strings."
 msgstr ""
 
-#, fuzzy
-#| msgid "Multivalue CSV file (UTF-8)"
 msgid "Multivalue CSV file"
-msgstr "Multivalue CSV file (UTF-8)"
+msgstr "Multivalue CSV file"
 
 msgid "Editing Fluent messages with attributes or selectors is not supported."
 msgstr ""
@@ -6285,10 +6227,9 @@ msgid ""
 "%(maximum)s)"
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Invalid translation flag: \"%s\""
+#, python-format
 msgid "Invalid id_hash metadata in CSV file: %s"
-msgstr "Invalid translation flag: ‘%s’"
+msgstr "Invalid id_hash metadata in CSV file: %s"
 
 msgid "Plural form metadata in CSV file requires id_hash."
 msgstr ""
@@ -6627,10 +6568,8 @@ msgstr "Translation"
 msgid "Suggested translation"
 msgstr "Suggested translations"
 
-#, fuzzy
-#| msgid "Search in source strings"
 msgid "Select an existing term in this glossary."
-msgstr "Search in source strings"
+msgstr "Select an existing term in this glossary."
 
 msgid ""
 "This term already exists. Use an existing entry or provide a different "
@@ -6671,10 +6610,8 @@ msgstr "The translation has come to an end."
 msgid "Glossary term proposal rejected."
 msgstr ""
 
-#, fuzzy
-#| msgid "Glossary added"
 msgid "Glossary term approved."
-msgstr "Glossary added"
+msgstr "Glossary term approved."
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -10655,6 +10592,14 @@ msgstr "Awaiting payment"
 msgid "Current plan"
 msgstr "Current plan"
 
+msgid "Manage subscription on the Weblate website"
+msgstr "Manage subscription on the Weblate website"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Service is currently not available."
+
 msgid "Extend trial"
 msgstr ""
 
@@ -11822,12 +11767,8 @@ msgctxt "between keyboard shortcuts"
 msgid "to"
 msgstr ""
 
-#, fuzzy
-#| msgid ""
-#| "This translation is being used as source strings within this component."
 msgid "Copies placeable of a given number from source string."
-msgstr ""
-"This translation is being used as source strings within this component."
+msgstr "Copies placeable of a given number from source string."
 
 #, fuzzy
 #| msgid "Uploaded by"
@@ -13203,10 +13144,8 @@ msgstr ""
 msgid "Configured value"
 msgstr "Configure columns"
 
-#, fuzzy
-#| msgid "IP address"
 msgid "Client IP address"
-msgstr "IP address"
+msgstr "Client IP address"
 
 #, fuzzy
 #| msgid "Bad request"
@@ -13701,10 +13640,9 @@ msgstr "Displayed languages"
 msgid "Translation memory status"
 msgstr "Translation memory status"
 
-#, fuzzy, python-format
-#| msgid "Number of entries for %(workspace)s"
+#, python-format
 msgid "Number of entries for %(workspace_name)s"
-msgstr "Number of entries for %(workspace)s"
+msgstr "Number of entries for %(workspace_name)s"
 
 #, python-format
 msgid "Number of entries for %(project)s"
@@ -13796,10 +13734,8 @@ msgstr "Save translation history"
 msgid "Use workspace translation memory"
 msgstr "Use this translation"
 
-#, fuzzy
-#| msgid "Use this translation"
 msgid "Contribute to workspace translation memory"
-msgstr "Use this translation"
+msgstr "Contribute to workspace translation memory"
 
 #, fuzzy
 #| msgid "Number of source strings"
@@ -14395,10 +14331,8 @@ msgstr ""
 msgid "The operation is applied to the strings selected in the list above."
 msgstr ""
 
-#, fuzzy
-#| msgid "Translation file"
 msgid "Translation quality filter"
-msgstr "Translation file"
+msgstr "Translation quality filter"
 
 msgid ""
 "Approval is required before this translation can be written to the "
@@ -14529,10 +14463,9 @@ msgstr "Target strings"
 msgid "Loading results…"
 msgstr "Loading results…"
 
-#, fuzzy, python-format
-#| msgid "Translation services"
+#, python-format
 msgid "Translate “%(source)s”"
-msgstr "Translation services"
+msgstr "Translate “%(source)s”"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -14559,10 +14492,8 @@ msgstr "Linked component"
 msgid "Repository branch"
 msgstr "Repository branch"
 
-#, fuzzy
-#| msgid "Gitea pull request"
 msgid "Pull request"
-msgstr "Gitea pull request"
+msgstr "Pull request"
 
 #, fuzzy
 #| msgid "Repository URL copied to clipboard."
@@ -16481,10 +16412,8 @@ msgstr "Viewers"
 msgid "Older"
 msgstr ""
 
-#, fuzzy
-#| msgid "Version control"
 msgid "From version control"
-msgstr "Version control"
+msgstr "From version control"
 
 #, fuzzy
 #| msgid "From component list"
@@ -16500,10 +16429,8 @@ msgid "Upload translations files"
 msgstr "Upload translation"
 
 #. Translators: Create a component using document upload
-#, fuzzy
-#| msgid "Translation comment"
 msgid "Translate document"
-msgstr "Translation comment"
+msgstr "Translate document"
 
 msgid "Start from scratch"
 msgstr ""
@@ -17605,10 +17532,9 @@ msgstr ""
 msgid "Connect GitHub account"
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "Connect a GitHub account to %(workspace)s"
+#, python-format
 msgid "Connect a GitHub account to %(workspace_name)s"
-msgstr "Connect a GitHub account to %(workspace)s"
+msgstr "Connect a GitHub account to %(workspace_name)s"
 
 msgid ""
 "Choose an existing installation to give this workspace access to its "
@@ -18144,10 +18070,8 @@ msgstr "A comment was added to a string."
 msgid "Comment added"
 msgstr "Comment added"
 
-#, fuzzy
-#| msgid "Translations can be made directly."
 msgid "A translation suggestion was added."
-msgstr "Translations can be made directly."
+msgstr "A translation suggestion was added."
 
 msgid "A previously untranslated string was translated by a user."
 msgstr ""
@@ -18293,10 +18217,8 @@ msgid ""
 "instead of Translation changed."
 msgstr ""
 
-#, fuzzy
-#| msgid "Translation uploaded"
 msgid "Translation replaced"
-msgstr "Translation uploaded"
+msgstr "Translation replaced"
 
 msgid "Pushing repository changes upstream failed."
 msgstr "Pushing repository changes upstream failed."
@@ -18494,10 +18416,8 @@ msgstr "Repository maintenance"
 msgid "A translation file was replaced by an uploaded file."
 msgstr "A translation file was replaced by an uploaded file."
 
-#, fuzzy
-#| msgid "Translation uploaded"
 msgid "Translation replaced file by upload"
-msgstr "Translation uploaded"
+msgstr "Translation replaced file by upload"
 
 msgid "Project or component license information changed."
 msgstr ""
@@ -18588,12 +18508,8 @@ msgctxt "Name of event in the history"
 msgid "Comment resolved"
 msgstr "Comment resolved"
 
-#, fuzzy
-#| msgid ""
-#| "This translation is being used as source strings within this component."
 msgid "The explanation for a source string was updated."
-msgstr ""
-"This translation is being used as source strings within this component."
+msgstr "The explanation for a source string was updated."
 
 #, fuzzy
 #| msgid "Translation"
@@ -18666,10 +18582,8 @@ msgstr "Failed to update repository: %s"
 msgid "A translation was synchronized after uploading a source file."
 msgstr ""
 
-#, fuzzy
-#| msgid "Translation uploaded"
 msgid "Translation updated by source upload"
-msgstr "Translation uploaded"
+msgstr "Translation updated by source upload"
 
 msgid ""
 "All language translations in a component became fully translated after an "
@@ -19687,10 +19601,9 @@ msgstr ""
 msgid "Enter at most %d exclusion expressions."
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "%(path)s: %(error)s"
+#, python-format
 msgid "Line %(line)d: %(error)s"
-msgstr "%(path)s: %(error)s"
+msgstr "Line %(line)d: %(error)s"
 
 #, fuzzy
 #| msgid "Good configuration"
@@ -19743,10 +19656,8 @@ msgstr "Regular expression used to match user e-mail."
 msgid "Could not detect translation files in the repository."
 msgstr "Imported from translation files in the repository."
 
-#, fuzzy
-#| msgid "Translation uploaded"
 msgid "Translation discovery reached a resource limit."
-msgstr "Translation uploaded"
+msgstr "Translation discovery reached a resource limit."
 
 msgid "Multiple detected components use the same file mask."
 msgstr ""
@@ -20785,6 +20696,11 @@ msgid "You do not have permission to edit this project."
 msgstr "You do not have permission to edit this project."
 
 #, fuzzy
+#| msgid "The billing plan does not allow private access control."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "The billing plan does not allow private access control."
+
+#, fuzzy
 #| msgid "New translation"
 msgid "ZIP file containing translations"
 msgstr "New translation"
@@ -21287,11 +21203,8 @@ msgid ""
 "shared regardless of this setting."
 msgstr ""
 
-#, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Operations were performed in the repository"
 msgid "Finish repository recovery before moving the repository."
-msgstr "Operations were performed in the repository"
+msgstr "Finish repository recovery before moving the repository."
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -21334,10 +21247,8 @@ msgstr ""
 msgid "Send notification to subscribed users."
 msgstr ""
 
-#, fuzzy
-#| msgid "Do not specify both component and project!"
 msgid "Do not specify both component and category!"
-msgstr "Do not specify both component and project!"
+msgstr "Do not specify both component and category!"
 
 msgid "Do not specify both component and project!"
 msgstr "Do not specify both component and project!"
@@ -21428,10 +21339,8 @@ msgstr ""
 "Use the adding new translations setting configured in the parent category or "
 "project."
 
-#, fuzzy
-#| msgid "Language code"
 msgid "Language code style"
-msgstr "Language code"
+msgstr "Language code style"
 
 msgid ""
 "Customize language code used to generate the filename for translations "
@@ -22572,10 +22481,8 @@ msgstr "Use this translation"
 msgid "Uses the pool of shared translations between projects."
 msgstr "Uses the pool of shared translations between projects."
 
-#, fuzzy
-#| msgid "Use this translation"
 msgid "Contribute to shared translation memory"
-msgstr "Use this translation"
+msgstr "Contribute to shared translation memory"
 
 msgid ""
 "Publishes source strings, translations, and project and component origin to "
@@ -22819,10 +22726,9 @@ msgstr "Plural form %d in the uploaded file is missing."
 msgid "The uploaded file contains a string that is too long: %s"
 msgstr "The uploaded file contains a string that is too long: %s"
 
-#, fuzzy, python-format
-#| msgid "The uploaded file is not valid user data: %s"
+#, python-format
 msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
-msgstr "The uploaded file is not valid user data: %s"
+msgstr "The uploaded file contains an invalid key %(key)s: %(error)s"
 
 #, python-format
 msgid "%d string could not be propagated to all components."
@@ -23246,12 +23152,8 @@ msgstr "Needs editing"
 msgid "string ID %s"
 msgstr "string ID %s"
 
-#, fuzzy
-#| msgid ""
-#| "This translation is being used as source strings within this component."
 msgid "This language is used for source strings."
-msgstr ""
-"This translation is being used as source strings within this component."
+msgstr "This language is used for source strings."
 
 #, python-format
 msgid "This component is linked to the %(target)s repository."
@@ -25830,10 +25732,8 @@ msgid ""
 "discards upstream commits which are not present in Weblate."
 msgstr ""
 
-#, fuzzy
-#| msgid "Pagure merge request"
 msgid "Create merge requests"
-msgstr "Pagure merge request"
+msgstr "Create merge requests"
 
 msgid ""
 "Open a pull or merge request for the translation changes. When turned off, "
@@ -25841,10 +25741,8 @@ msgid ""
 "access to it."
 msgstr ""
 
-#, fuzzy
-#| msgid "Gitea pull request"
 msgid "Pull request assignee"
-msgstr "Gitea pull request"
+msgstr "Pull request assignee"
 
 msgid "GitHub username to assign to pull requests created by Weblate."
 msgstr ""
@@ -25857,10 +25755,8 @@ msgid ""
 "push, when available."
 msgstr ""
 
-#, fuzzy
-#| msgid "Gitea pull request"
 msgid "Pull request labels"
-msgstr "Gitea pull request"
+msgstr "Pull request labels"
 
 msgid ""
 "Comma-separated names of labels to add to pull requests created by Weblate. "
@@ -28326,11 +28222,6 @@ msgstr "The workspace has been removed."
 
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Push changes to the remote repository"
-
-#, fuzzy
-#~| msgid "There are some new commits in the local repository."
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "There are some new commits in the local repository."
 
 #, fuzzy
 #~| msgid "Pull changes from the remote repository"

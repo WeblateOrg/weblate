@@ -1,0 +1,7 @@
+{% load i18n %}
+
+{% if connections_url %}
+  <p><a class="btn btn-primary" href="{{ connections_url }}">{% translate "Manage GitLab connections" %}</a></p>
+{% else %}
+  <p>{% translate "Ask a workspace administrator to check the GitLab connection, renew access, and refresh the repository list." %}</p>
+{% endif %}

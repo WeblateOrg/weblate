@@ -19,13 +19,14 @@
 # Watchman89 <rplatte@hotmail.nl>, 2026.
 # Harsha  Kanaparthi <harsha.kanaparthi20062@gmail.com>, 2026.
 # Watchman89 <watchman89@users.noreply.hosted.weblate.org>, 2026.
+# Bovi887 <bovi887@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "documentation/\n"
-"POT-Creation-Date: 2026-12-18 01:13+0100\n"
-"PO-Revision-Date: 2026-12-09 14:23+0000\n"
+"POT-Creation-Date: 2026-12-25 01:35+0100\n"
+"PO-Revision-Date: 2026-12-29 21:54+0000\n"
 "Last-Translator: Watchman89 <watchman89@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/weblate/"
 "documentation/nl/>\n"
@@ -34,7 +35,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Generated-By: Babel 2.8.0\n"
 
 msgid "Access control"
@@ -7991,7 +7992,9 @@ msgid ""
 "replacements. Configurations or text exceeding these budgets fail the check "
 "with a rendering-limit message instead of being measured at a different "
 "threshold. New previews are clipped to 2,048 × 2,048 pixels. Existing cached "
-"previews can still be served."
+"previews can still be served. Negative character spacing can make the width "
+"of successive wrap candidates nonmonotonic; these are checked individually "
+"under a 512-measurement budget."
 msgstr ""
 
 msgid ""
@@ -15651,7 +15654,9 @@ msgid ""
 "The limits count decoded bytes, including decompression, and apply even when "
 "the server omits or misstates ``Content-Length``. An oversized response "
 "fails as an HTTP download error; it is not truncated or returned as partial "
-"data."
+"data. Responses declaring multiple content encodings are rejected before the "
+"body is read, because layered decompression can consume substantial CPU "
+"before producing any output to count against the limit."
 msgstr ""
 
 #, fuzzy
@@ -24050,6 +24055,38 @@ msgid ""
 "billings."
 msgstr ""
 
+msgid "Commercial billing policy"
+msgstr ""
+
+msgid ""
+"Leave ``BILLING_POLICY`` unset for the built-in billing workflow. An "
+"integration can set it to the dotted path of a trusted Python module "
+"implementing policy version 1, advertised by "
+"``weblate.billing.models.BILLING_POLICY_VERSION``."
+msgstr ""
+
+msgid ""
+"``allows_local(billing)`` must return ``True`` to permit local commercial "
+"changes. Weblate rechecks this decision under the billing lock before "
+"changes, merges, administrative writes and recurring cancellation."
+msgstr ""
+
+msgid ""
+"``authority(billing)`` returns ``local``, ``reserved``, ``external`` or "
+"``inconsistent``. For reserved and external billing, ``checkout_url(billing, "
+"user)`` returns an authorized management URL or ``None``. The integration "
+"must check workspace permissions and use a trusted destination."
+msgstr ""
+
+msgid ""
+"Protected billings retain invoices and recurring references. Weblate "
+"suppresses local payment prompts and renewal automation while continuing to "
+"enforce trial expiry, plan limits, grace and scheduled removal. Configure "
+"the provider on all web and worker processes before protecting a billing. "
+"Keep it configured during checkout pauses. The integration owns payment "
+"processing and entitlement updates."
+msgstr ""
+
 msgid ""
 "After installation you can control billing in the admin interface. Users "
 "with billing enabled will get new :guilabel:`Billing` tab in "
@@ -27347,10 +27384,8 @@ msgstr ""
 "Aanbevolen wordt om :ref:`component-manage_units` in te schakelen voor "
 "woordenlijsten, om het toevoegen van nieuwe woorden eraan mogelijk te maken."
 
-#, fuzzy
-#| msgid "License terms"
 msgid "Review new source terms"
-msgstr "Bepalingen licentie"
+msgstr "Beoordeel nieuwe brontermen"
 
 msgid ""
 "When enabled on a glossary component, contributors with the :guilabel:`Add "
@@ -29040,10 +29075,8 @@ msgid ""
 "to display the workspace UUID."
 msgstr ""
 
-#, fuzzy
-#| msgid "Label new strings automatically"
 msgid "Name workspace automatically"
-msgstr "Nieuwe tekenreeksen automatisch labelen"
+msgstr "Geef de werkruimte automatisch een naam"
 
 msgid ""
 "Automatic naming is enabled by default for new workspaces. Weblate uses the "
@@ -30026,6 +30059,11 @@ msgstr "*Nog niet uitgegeven.*"
 msgid "New features"
 msgstr "Nieuwe mogelijkheden"
 
+msgid ""
+"Added an optional :ref:`commercial billing policy <billing-policy>` for "
+"integrations that manage payments externally."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Fixed :ref:`component discovery <addon-weblate.discovery.discovery>` with "
@@ -30124,6 +30162,54 @@ msgstr ""
 
 msgid "Security fixes"
 msgstr "Reparaties voor beveiliging"
+
+msgid "Bounded Fluent HTML check work on repeated nested elements."
+msgstr ""
+
+msgid ""
+"Rejected HTTP responses with multiple content encodings before decoding."
+msgstr ""
+
+msgid "Bounded line wrapping work in multi-line :ref:`font checks <fonts>`."
+msgstr ""
+
+msgid "Scoped user edit reverts to the project that currently owns the string."
+msgstr ""
+
+msgid ""
+"Shared one diff-rendering time budget across all forms of a translation."
+msgstr ""
+
+msgid ""
+"Bounded replacement expansion in maximum length and line quality checks."
+msgstr ""
+
+msgid ""
+"Hide contributor names from shared background task logs while retaining "
+"actor attribution in history."
+msgstr ""
+
+msgid ""
+"Bounded ITS rule namespace and attribute processing during add-on validation."
+msgstr ""
+
+msgid ""
+"Bounded :ref:`reused translation check <check-reused>` work on projects and "
+"workspaces with repeated strings."
+msgstr ""
+
+msgid ""
+"Prevent moving restricted components into projects with public-only billing "
+"plans."
+msgstr ""
+
+msgid ""
+"Hide inaccessible project and component names from personal data exports."
+msgstr ""
+
+msgid ""
+"Require recent identity verification to view or generate recovery codes."
+msgstr ""
 
 msgid "Bug fixes"
 msgstr "Gerepareerde bugs"
@@ -72206,15 +72292,15 @@ msgstr "Onderdelenverkenning"
 msgid "**File matching**"
 msgstr "Bestandsversleuteling"
 
-#, fuzzy
-#| msgid "Discover Weblate"
 msgid "Discovery method"
-msgstr "Ontdek Weblate"
+msgstr "Verkenningsmethode"
 
 msgid ""
 "Discover components using a regular expression or automatically detect files "
 "of the selected format."
 msgstr ""
+"Ontdek onderdelen door gebruik te maken van een reguliere uitdrukking of "
+"detecteer automatisch bestanden van de geselecteerde indeling."
 
 msgid ""
 "The regular expression must define a named group for component. Also define "
@@ -72229,22 +72315,26 @@ msgstr ""
 "bestand overeenkomen."
 
 msgid "Included paths"
-msgstr ""
+msgstr "Opgenomen paden"
 
 msgid ""
 "Optional regular expression matching the entire repository-relative base "
 "path or file mask in file format mode."
 msgstr ""
+"Optioneel matchen met reguliere uitdrukking die overeenkomt met het hele "
+"basispad relatief aan de opslagruimte of een bestandsmasker in "
+"bestandsindeling modus."
 
-#, fuzzy
-#| msgid "Exclude languages"
 msgid "Excluded paths"
-msgstr "Talen uitsluiten"
+msgstr "Uitgesloten paden"
 
 msgid ""
 "Enter one regular expression per line. Each matches a complete repository-"
 "relative path. Excluding a path keeps existing components."
 msgstr ""
+"Voer één reguliere uitdrukking per regel in. Elke regel komt overeen met een "
+"volledig pad relatief aan de opslagruimte. Een pad uitsluiten behoudt "
+"bestaande onderdelen."
 
 msgid ""
 "Regular expression to filter translation files against when scanning for "
@@ -72261,6 +72351,9 @@ msgid ""
 "use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
 "{{ path }}."
 msgstr ""
+"In reguliere uitdrukking-modus voegt u {{ onderdeel }} toe. In "
+"bestandsindeling-modus gebruikt u {{ onderdeel }}, {{ bestandsnaam }}, {{ "
+"stam }}, {{ map }} of {{ pad }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Enkeltalige basisbestandsnaam opgeven"
@@ -74151,7 +74244,7 @@ msgstr ""
 "commit`"
 
 msgid "Squash Git commits prior to pushing changes."
-msgstr "Voeg git-commits samen vóór het pushen van wijzigingen."
+msgstr "Voeg Git-commits samen vóór het doorvoeren van wijzigingen."
 
 msgid ""
 "To avoid unnecessary conflicts, it is recommended to configure automatic "
@@ -76076,8 +76169,12 @@ msgid "Laravel format string does not match source."
 msgstr ""
 "De opmaak van de tekenreeks voor Laravel komt niet overeen met de bron."
 
+#, fuzzy
+#| msgid ""
+#| "`Laravel translation formatting <https://laravel.com/framework/docs/"
+#| "localization#replacing-parameters-in-translation-strings>`_"
 msgid ""
-"`Laravel translation formatting <https://laravel.com/framework/docs/"
+"`Laravel translation formatting <https://laravel.com/php/docs/"
 "localization#replacing-parameters-in-translation-strings>`_"
 msgstr ""
 "`Laravel opmaak vertaling <https://laravel.com/framework/docs/"
@@ -76113,9 +76210,13 @@ msgstr ""
 "manual/html_node/"
 "object_002dpascal_002dformat.html#object_002dpascal_002dformat>`_"
 
+#, fuzzy
+#| msgid ""
+#| "`Free Pascal formatting strings <https://www.freepascal.org/docs-html/rtl/"
+#| "sysutils/format.html>`_"
 msgid ""
-"`Free Pascal formatting strings <https://www.freepascal.org/docs-html/rtl/"
-"sysutils/format.html>`_"
+"`Free Pascal formatting strings <https://www.freepascal.org/docs-html/"
+"current/rtl/sysutils/format.html>`_"
 msgstr ""
 "`Free Pascal tekenreeksen opmaken <https://www.freepascal.org/docs-html/rtl/"
 "sysutils/format.html>`_"
@@ -76900,7 +77001,7 @@ msgid "You can also have case insensitive placeholders:"
 msgstr "U mag ook niet hoofdlettergevoelige plaatsvervangers hebben:"
 
 msgid "Prohibited initial character"
-msgstr "Verboden initiële teken"
+msgstr "Verboden eerste teken"
 
 msgid "The string starts with a prohibited character in CSV."
 msgstr "De tekenreeks begint met een verboden teken in CSV."
@@ -76986,15 +77087,11 @@ msgstr ""
 msgid "`regex documentation <https://github.com/mrabarnett/mrab-regex>`_"
 msgstr "`regex documentatie <https://github.com/mrabarnett/mrab-regex>`_"
 
-#, fuzzy
-#| msgid "Reporting security issues"
 msgid "Reported source issue"
-msgstr "Veiligheidsproblemen melden"
+msgstr "Bronprobleem gemeld"
 
-#, fuzzy
-#| msgid "Search in unresolved source string comments."
 msgid "Review the unresolved source issue in the comments."
-msgstr "Zoeken in niet-opgeloste opmerkingen van brontekenreeksen."
+msgstr "Beoordeel het onopgeloste bronprobleem in de opmerkingen."
 
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText fout in syntaxis"
@@ -79823,7 +79920,7 @@ msgid ":guilabel:`Manage glossary`"
 msgstr ":guilabel:`Woordenlijst beheren`"
 
 msgid "Add glossary terminology"
-msgstr "Term woordenlijst toevoegen"
+msgstr "Woordenlijstterminologie toevoegen"
 
 msgid "Edit glossary entry"
 msgstr "Item woordenlijst bewerken"

@@ -25,7 +25,7 @@ if ! valkey-cli -h 127.0.0.1 ping > /dev/null 2>&1; then
         --pidfile "$valkey_data/server.pid" --save '' --appendonly no
 fi
 for attempt in {1..60}; do
-    if valkey-cli -h 127.0.0.1 ping | grep -qx PONG; then
+    if valkey-cli -h 127.0.0.1 ping | grep -x PONG > /dev/null; then
         break
     fi
     if [ "$attempt" -eq 60 ]; then
@@ -36,10 +36,10 @@ for attempt in {1..60}; do
 done
 
 export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres
-if ! psql -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'weblate'" | grep -qx 1; then
+if ! psql -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'weblate'" | grep -x 1 > /dev/null; then
     createuser --createdb weblate
 fi
 psql -d postgres -v ON_ERROR_STOP=1 -c "ALTER ROLE weblate SET timezone = 'UTC'"
-if ! psql -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'weblate'" | grep -qx 1; then
+if ! psql -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'weblate'" | grep -x 1 > /dev/null; then
     createdb --owner=weblate weblate
 fi

@@ -12038,6 +12038,12 @@ class ViewsTest(FixtureTestCase):
         existing_url = reverse(
             "machinery-edit", kwargs={"machinery": str(installation.pk)}
         )
+        for url in (
+            list_url,
+            existing_url,
+            reverse("machinery-logs", kwargs={"machinery": installation.pk}),
+        ):
+            self.assertContains(self.client.get(url), 'id="management-menu"')
         self.client.post(existing_url, {"delete": "1"})
         self.assertFalse(
             MachineryInstallation.objects.filter(
@@ -12159,6 +12165,8 @@ class ViewsTest(FixtureTestCase):
             "machinery-edit",
             kwargs={"project": self.project.slug, "machinery": str(installation.pk)},
         )
+        self.assertNotContains(response, 'id="management-menu"')
+        self.assertNotContains(self.client.get(inherited_url), 'id="management-menu"')
         self.client.post(inherited_url, {"delete": "1"})
         self.assertTrue(
             MachineryInstallation.objects.filter(pk=installation.pk).exists()

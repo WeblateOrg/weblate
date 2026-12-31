@@ -12,28 +12,36 @@
   <div class="card mb-3">
     <div class="card-header">
       <h4 class="card-title">
-        {% blocktranslate with login=installation.target_login %}Connected GitHub account: {{ login }}{% endblocktranslate %}
-        {% if github_app_install_url %}
-          <a href="{{ github_app_install_url }}"
-             class="btn btn-primary btn-sm float-end ms-2">{% translate "Add or configure account" %}</a>
+        {% if gitlab %}
+          {% blocktranslate with login=installation.target_login %}Connected GitLab account: {{ login }}{% endblocktranslate %}
+        {% else %}
+          {% blocktranslate with login=installation.target_login %}Connected GitHub account: {{ login }}{% endblocktranslate %}
+          {% if github_app_install_url %}
+            <a href="{{ github_app_install_url }}"
+               class="btn btn-primary btn-sm float-end ms-2">{% translate "Add or configure account" %}</a>
+          {% endif %}
+          <form method="post"
+                action="{% url 'manage-github-account-refresh' installation.pk %}"
+                class="d-inline float-end ms-2">
+            {% csrf_token %}
+            <input type="hidden"
+                   name="next"
+                   value="{% url 'manage-github-account-detail' installation.pk %}" />
+            <button type="submit"
+                    class="btn btn-outline-primary btn-sm"
+                    id="refresh-repos">{% translate "Refresh repositories" %}</button>
+          </form>
+          <button type="button"
+                  class="btn btn-outline-danger btn-sm float-end"
+                  data-bs-toggle="modal"
+                  data-bs-target="#remove-github-account-{{ installation.pk }}">{% translate "Remove" %}</button>
         {% endif %}
-        <form method="post"
-              action="{% url 'manage-github-account-refresh' installation.pk %}"
-              class="d-inline float-end ms-2">
-          {% csrf_token %}
-          <input type="hidden"
-                 name="next"
-                 value="{% url 'manage-github-account-detail' installation.pk %}" />
-          <button type="submit"
-                  class="btn btn-outline-primary btn-sm"
-                  id="refresh-repos">{% translate "Refresh repositories" %}</button>
-        </form>
-        <button type="button"
-                class="btn btn-outline-danger btn-sm float-end"
-                data-bs-toggle="modal"
-                data-bs-target="#remove-github-account-{{ installation.pk }}">{% translate "Remove" %}</button>
       </h4>
-      {% include "vcs/snippets/github_account_remove_modal.html" with installation=installation csrf_token=csrf_token only %}
+      {% if gitlab %}
+        {% include "vcs/snippets/account_actions.html" with detail=True %}
+      {% else %}
+        {% include "vcs/snippets/github_account_remove_modal.html" with installation=installation csrf_token=csrf_token only %}
+      {% endif %}
     </div>
     <div class="card-body">
       {% if not app_configured %}
@@ -45,7 +53,13 @@
         {% include "vcs/github_install_help.html" %}
       {% endif %}
       <dl class="row">
-        <dt class="col-sm-3">{% translate "GitHub installation ID" %}</dt>
+        <dt class="col-sm-3">
+          {% if gitlab %}
+            {% translate "Provider ID" %}
+          {% else %}
+            {% translate "GitHub installation ID" %}
+          {% endif %}
+        </dt>
         <dd class="col-sm-9">
           {{ installation.installation_id }}
         </dd>
@@ -63,12 +77,14 @@
         </dd>
         <dt class="col-sm-3">{% translate "Status" %}</dt>
         <dd class="col-sm-9">
-          {% if installation.enabled %}
-            <span class="badge text-bg-success">{% translate "Active" %}</span>
-          {% else %}
-            <span class="badge text-bg-warning">{% translate "Disabled" %}</span>
-          {% endif %}
+          {% include "vcs/snippets/account_status.html" %}
         </dd>
+        {% if gitlab %}
+          <dt class="col-sm-3">{% translate "Access" %}</dt>
+          <dd class="col-sm-9">
+            {{ installation.gitlab_credential.access_label }}
+          </dd>
+        {% endif %}
         {% if installation.repositories_updated %}
           <dt class="col-sm-3">{% translate "Repositories updated" %}</dt>
           <dd class="col-sm-9">
@@ -108,27 +124,18 @@
                   {% endif %}
                 </td>
                 <td>{{ repo.default_branch }}</td>
-                <td>
-                  {% if repo.private %}
-                    <span class="badge text-bg-warning">{% translate "Private" %}</span>
-                  {% else %}
-                    <span class="badge text-bg-success">{% translate "Public" %}</span>
-                  {% endif %}
-                </td>
-                <td>
-                  {% if repo.import_url %}
-                    <a href="{{ repo.import_url }}" class="btn btn-outline-primary btn-sm">{% translate "Import" %}</a>
-                  {% else %}
-                    <span class="text-body-secondary">{% translate "Unavailable" %}</span>
-                  {% endif %}
-                </td>
+                {% include "vcs/snippets/repository_actions.html" %}
               </tr>
             {% endfor %}
           </tbody>
         </table>
       {% else %}
         <p class="text-body-secondary">
-          {% translate "No repositories found. Click 'Refresh repositories' to fetch the list from GitHub." %}
+          {% if gitlab %}
+            {% translate "No repositories found. Refresh the repository list to fetch projects from GitLab." %}
+          {% else %}
+            {% translate "No repositories found. Click 'Refresh repositories' to fetch the list from GitHub." %}
+          {% endif %}
         </p>
       {% endif %}
     </div>

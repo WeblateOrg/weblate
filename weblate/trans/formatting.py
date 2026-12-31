@@ -48,7 +48,7 @@ GLOSSARY_TEMPLATE = """<span class="glossary-term" title="{}">"""
 MAX_GLOSSARY_HIGHLIGHT_COVERAGE = 200_000
 MAX_GLOSSARY_TOOLTIP_SIZE = 2_000_000
 
-# This should match whitespace_regex in weblate/static/loader-bootstrap.js
+# This should match whitespace_regex in weblate/static/editor/highlight.js
 WHITESPACE_REGEX = (
     r"(\t|\u00A0|\u00AD|\u1680|\u2000|\u2001|\u2002|\u2003|"
     r"\u2004|\u2005|\u2006|\u2007|\u2008|\u2009|\u200A|"
@@ -56,7 +56,7 @@ WHITESPACE_REGEX = (
 )
 WHITESPACE_RE = re.compile(WHITESPACE_REGEX, re.MULTILINE)
 # Whitespace characters rendered with a dedicated marker, others use space-space.
-# This should match the hlspace inside tokens in weblate/static/loader-bootstrap.js
+# This should match the hlspace inside tokens in weblate/static/editor/highlight.js
 WHITESPACE_CLASSES = {
     "\t": "space-tab",
     "\u00a0": "space-nbsp",

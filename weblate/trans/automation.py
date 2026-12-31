@@ -33,6 +33,9 @@ class UnitSelection:
     # Non-None marks an AI-derived scope. Each entry binds an evaluated target
     # to the exact target and source content that may later be approved.
     unit_snapshots: dict[int, EvaluatedUnitSnapshot] | None = None
+    # None means no event binding (for example a manual run). A null value for
+    # an individual unit means its event text was replaced before scheduling.
+    event_fingerprints: dict[int, str | None] | None = None
 
     def queryset(self, component: Component) -> UnitQuerySet:
         units = Unit.objects.filter(translation__component=component)
@@ -101,6 +104,13 @@ def automatic_translation(
                 if settings["mode"] == "suggest"
                 else {}
             )
+        if selection is not None and selection.event_fingerprints is not None:
+            affected.event_fingerprints = {
+                unit_id: auto.affected_unit_fingerprints.get(
+                    unit_id, selection.event_fingerprints.get(unit_id)
+                )
+                for unit_id in auto.affected_unit_ids
+            }
     return {
         "component": component.pk,
         "updated": auto.updated,
@@ -121,6 +131,7 @@ def bulk_edit(
         selection = UnitSelection()
     affected_ids: set[int] = set()
     affected_sources: set[int] = set()
+    rewritten_fingerprints: dict[int, str] = {}
     too_long: set[int] = set()
     updated = bulk_perform(
         user,
@@ -143,6 +154,10 @@ def bulk_edit(
         affected_unit_ids=affected_ids,
         affected_source_unit_ids=affected_sources,
         expected_unit_snapshots=selection.unit_snapshots,
+        expected_unit_fingerprints=(
+            selection.event_fingerprints if selection.unit_snapshots is None else None
+        ),
+        affected_unit_fingerprints=rewritten_fingerprints,
         too_long_unit_ids=too_long,
     )
     if affected is not None:
@@ -154,6 +169,13 @@ def bulk_edit(
                 unit_id: selection.unit_snapshots[unit_id]
                 for unit_id in affected_ids
                 if unit_id in selection.unit_snapshots
+            }
+        if selection.event_fingerprints is not None:
+            affected.event_fingerprints = {
+                unit_id: rewritten_fingerprints.get(
+                    unit_id, selection.event_fingerprints.get(unit_id)
+                )
+                for unit_id in affected_ids
             }
     result: dict[str, Any] = {"component": component.pk, "updated": updated}
     if too_long:

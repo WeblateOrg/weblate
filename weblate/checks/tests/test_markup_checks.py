@@ -1258,6 +1258,37 @@ class RSTReferencesCheckTest(CheckTestCase):
             """,
         )
 
+    def test_missing_ref_caption(self) -> None:
+        source_ref = ":ref:`site-wide user management <site-wide-user-management>`"
+        target_ref = ":ref:`site-wide-user-management`"
+        unit = make_unit(
+            source=f"See :ref:`site-wide-team-management` and {source_ref} for details.",
+            target=f"Consultez :ref:`site-wide-team-management` et {target_ref}.",
+            flags="rst-text",
+        )
+        self.assertEqual(
+            self.check.check_single(unit.source, unit.target, unit),
+            {"missing": [source_ref], "extra": [target_ref], "errors": []},
+        )
+
+    def test_ref_captions(self) -> None:
+        explicit = ":ref:`Title <foo>`"
+        translated = ":ref:`Titre <foo>`"
+        implicit = ":ref:`foo`"
+        for source, target, fails in (
+            (explicit, translated, False),
+            (implicit, translated, False),
+            (explicit, ":ref:`Titre <bar>`", True),
+            ("`Title <foo>`:ref:", "`foo`:ref:", True),
+            (":doc:`Title <foo>`", ":doc:`foo`", False),
+            (f"{explicit} {implicit}", f"{implicit} {translated}", False),
+            (f"{explicit} {implicit}", f"{translated} {translated}", False),
+            (f"{explicit} {explicit}", f"{implicit} {translated}", True),
+            (f"{explicit} :ref:`bar`", f"{implicit} :ref:`Titre <bar>`", True),
+        ):
+            with self.subTest(source=source, target=target):
+                self.do_test(fails, (source, target, "rst-text"))
+
     def test_roles(self) -> None:
         self.do_test(
             False,

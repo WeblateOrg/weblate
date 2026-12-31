@@ -183,7 +183,7 @@ class TranslationCoordinationIntegrationTest(ReusableViewTestCase):
                 user=self.user.username,
             )
 
-    def test_busy_synchronous_api_preserves_error_response(self) -> None:
+    def test_busy_eager_api_preserves_error_response(self) -> None:
         self.user.is_superuser = True
         self.user.save(update_fields=["is_superuser"])
         self.client.force_login(self.user)
@@ -373,6 +373,7 @@ class TranslationContinuationTest(SimpleTestCase):
             failure_message=None,
             affected_unit_ids=set(),
             affected_source_unit_ids=set(),
+            affected_unit_fingerprints={},
             get_errors=list,
             get_error_details=list,
             get_warning_details=list,

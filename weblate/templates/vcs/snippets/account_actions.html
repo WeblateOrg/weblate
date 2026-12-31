@@ -1,0 +1,30 @@
+{% load i18n %}
+
+{% if can_manage %}
+  {% if gitlab and installation.gitlab_credential.status != "active" %}
+    <form class="d-inline"
+          method="post"
+          action="{% url 'gitlab-connect' installation.workspace_id app.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-primary btn-sm">{% translate "Reconnect" %}</button>
+    </form>
+  {% else %}
+    <form method="post"
+          action="{% if gitlab %}{% url 'gitlab-manage' installation.pk %}{% else %}{% url 'manage-github-account-refresh' installation.pk %}{% endif %}"
+          class="d-inline">
+      {% csrf_token %}
+      {% if gitlab %}<input type="hidden" name="action" value="refresh" />{% endif %}
+      <input type="hidden" name="next" value="{{ next_url }}" />
+      <button type="submit" class="btn btn-outline-primary btn-sm">{% translate "Refresh" %}</button>
+    </form>
+  {% endif %}
+  <button type="button"
+          class="btn btn-outline-danger btn-sm"
+          data-bs-toggle="modal"
+          data-bs-target="#remove-{{ installation.provider }}-account-{{ installation.pk }}">{% translate "Remove" %}</button>
+  {% if detail %}
+    {% include "vcs/snippets/github_account_remove_modal.html" with gitlab=gitlab installation=installation csrf_token=csrf_token only %}
+  {% else %}
+    {% include "vcs/snippets/github_account_remove_modal.html" with gitlab=gitlab installation=installation next_url=next_url csrf_token=csrf_token only %}
+  {% endif %}
+{% endif %}
