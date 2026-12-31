@@ -327,9 +327,9 @@ class RemovalAlertTest(RepoTestCase):
         Project.objects.filter(
             pk__in=[self.project.pk, self.survivor.project.pk]
         ).update(workspace=workspace)
-        Component.objects.filter(
-            pk__in=[self.component.pk, self.survivor.pk]
-        ).update(allow_translation_propagation=True)
+        Component.objects.filter(pk__in=[self.component.pk, self.survivor.pk]).update(
+            allow_translation_propagation=True
+        )
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
