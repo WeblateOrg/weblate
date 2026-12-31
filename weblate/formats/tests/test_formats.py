@@ -4985,6 +4985,72 @@ class MonolingualCopiedFlagsTest(FormatTestCase):
         self.assertFalse(created)
         self.assertIn(self.FLAG, unit.flags.format())
 
+    def test_plural_clone_keeps_template_flags(self) -> None:
+        template = Path(self.tempdir, "en.poxliff")
+        translation = Path(self.tempdir, "cs.poxliff")
+        template.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">\n'
+            '  <file original="messages" source-language="en" datatype="plaintext">\n'
+            "    <body>\n"
+            '      <group restype="x-gettext-plurals" id="hello">\n'
+            f'        <trans-unit id="hello[0]" weblate-flags="{self.FLAG}">\n'
+            "          <source>one</source>\n"
+            "          <target>one</target>\n"
+            "        </trans-unit>\n"
+            '        <trans-unit id="hello[1]" weblate-flags="max-length:40">\n'
+            "          <source>many</source>\n"
+            "          <target>many</target>\n"
+            "        </trans-unit>\n"
+            "      </group>\n"
+            "    </body>\n"
+            "  </file>\n"
+            "</xliff>\n",
+            encoding="utf-8",
+        )
+        translation.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">\n'
+            '  <file original="messages" source-language="en" target-language="cs" datatype="plaintext">\n'
+            "    <body></body>\n"
+            "  </file>\n"
+            "</xliff>\n",
+            encoding="utf-8",
+        )
+        template_store = PoXliffFormat(template, is_template=True)
+        store = PoXliffFormat(translation, template_store=template_store)
+        unit = store.all_units[0]
+        unit.clone_template()
+        template_store.save()
+
+        saved_template = template.read_text(encoding="utf-8")
+        self.assertIn(self.FLAG, saved_template)
+        self.assertIn("max-length:40", saved_template)
+        self.assertEqual(
+            [nested.xmlelement.get("weblate-flags") for nested in unit.unit.units],
+            [None, None],
+        )
+
+    def test_xml_clone_without_flags_keeps_shared_element(self) -> None:
+        template = Path(self.tempdir, "strings.xml")
+        translation = Path(self.tempdir, "strings-cs.xml")
+        template.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            "<resources>\n"
+            '    <string name="hello">Hello</string>\n'
+            "</resources>\n",
+            encoding="utf-8",
+        )
+        AndroidFormat.add_language(translation, Language.objects.get(code="cs"), "")
+        store = AndroidFormat(
+            translation,
+            template_store=AndroidFormat(template, is_template=True),
+        )
+        unit, created = store.find_unit("hello", "Hello")
+        self.assertTrue(created)
+        unit.clone_template()
+        self.assertIs(unit.unit.xmlelement, unit.template.xmlelement)
+
     def test_bilingual_new_language_keeps_flags(self) -> None:
         base = Path(self.tempdir, "messages.po")
         translation = Path(self.tempdir, "cs.po")

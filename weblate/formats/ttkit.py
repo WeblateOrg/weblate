@@ -334,6 +334,43 @@ def _get_csv_target_plural_form(row: WeblateCSVUnit) -> int:
 _STORED_FLAG_ATTRIBUTES = ("weblate-flags", "maxwidth", "size-unit", "font")
 
 
+def _has_stored_flags(unit: object) -> bool:
+    """Return whether a translate-toolkit unit stores flags."""
+    if getattr(unit, "typecomments", None):
+        return True
+    element = getattr(unit, "xmlelement", None)
+    if element is not None:
+        for node in (element, *element.iterdescendants()):
+            if any(attr in node.attrib for attr in _STORED_FLAG_ATTRIBUTES):
+                return True
+    for nested in getattr(unit, "units", ()) or ():
+        if nested is not unit and _has_stored_flags(nested):
+            return True
+    return False
+
+
+def _detach_flag_storage(unit: object, template: object) -> None:
+    """Give a cloned unit its own flag storage before flags are removed."""
+    unit_xml = getattr(unit, "xmlelement", None)
+    template_xml = getattr(template, "xmlelement", None)
+    if unit_xml is not None and unit_xml is template_xml:
+        cast("Any", unit).xmlelement = deepcopy(unit_xml)
+    unit_comments = getattr(unit, "typecomments", None)
+    template_comments = getattr(template, "typecomments", None)
+    if unit_comments is not None and unit_comments is template_comments:
+        cast("Any", unit).typecomments = list(unit_comments)
+    nested = getattr(unit, "units", None)
+    template_nested = getattr(template, "units", None)
+    if not nested or not template_nested:
+        return
+    if nested is template_nested:
+        nested = [copy(item) for item in nested]
+        cast("Any", unit).units = nested
+    for child, template_child in zip(nested, template_nested, strict=False):
+        if child is not unit:
+            _detach_flag_storage(child, template_child)
+
+
 def _clear_stored_flags(unit: object) -> bool:
     """Remove flags stored on a translate-toolkit unit."""
     changed = False
@@ -484,16 +521,9 @@ class TTKitUnit[U: TranslateToolkitUnit, F: "BaseTTKitFormat"](TranslationUnit[U
         """Give the cloned unit its own flag storage before flags are removed."""
         if self.template is None or not self.has_unit():
             return
-        unit = self.unit
-        template = self.template
-        unit_xml = getattr(unit, "xmlelement", None)
-        template_xml = getattr(template, "xmlelement", None)
-        if unit_xml is not None and unit_xml is template_xml:
-            unit.xmlelement = deepcopy(unit_xml)
-        unit_comments = getattr(unit, "typecomments", None)
-        template_comments = getattr(template, "typecomments", None)
-        if unit_comments is not None and unit_comments is template_comments:
-            unit.typecomments = list(unit_comments)
+        if not _has_stored_flags(self.unit) and not _has_stored_flags(self.template):
+            return
+        _detach_flag_storage(self.unit, self.template)
 
     def clone_template(self) -> None:
         super().clone_template()

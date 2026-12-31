@@ -7705,6 +7705,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         store = self.file_format_cls(
             filename,
             file_format_params=self.file_format_params,
+            file_validator=self.check_file_is_valid,
         )
         if store.drop_stored_unit_flags():
             store.save()
