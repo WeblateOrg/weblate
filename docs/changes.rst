@@ -54,6 +54,7 @@ Weblate 2027.1.0
 * Require recent identity verification to view or generate recovery codes.
 * Bounded component discovery matching work across paths, masks, and templates.
 * Block removal of languages used as component source or secondary settings to preserve team scope.
+* Bound complete :ref:`IDML <idml>` and :ref:`OpenDocument <odf>` archive expansion during import and save.
 
 .. rubric:: Bug fixes
 
