@@ -229,6 +229,60 @@ class RemovalAlertTest(RepoTestCase):
         self.assertIsNot(refresh.call_args.args[0], billing)
         self.assertTrue(self.survivor.alert_set.filter(name="BillingLimit").exists())
 
+    def test_component_removal_queues_one_propagation_rebuild(self) -> None:
+        other = self.create_link_existing(name="Other", slug="other")
+        third = self.create_link_existing(name="Third", slug="third")
+        Component.objects.filter(
+            pk__in=[self.component.pk, other.pk, third.pk]
+        ).update(allow_translation_propagation=True)
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as update_checks,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component_removal(self.component.pk, self.user.pk)
+        self.assertEqual(
+            [
+                call.args[0].pk
+                for call in update_checks.call_args_list
+                if call.args[0].pk in {other.pk, third.pk}
+            ],
+            [],
+        )
+        schedule.assert_called_once_with(
+            other.pk, [], ["inconsistent", "reused"], batch_mode=True
+        )
+
+    def test_category_removal_queues_one_propagation_rebuild(self) -> None:
+        second = self.create_link_existing(
+            name="Second", slug="second", category=self.category
+        )
+        remaining = self.create_link_existing(name="Remaining", slug="remaining")
+        Component.objects.filter(
+            pk__in=[self.component.pk, second.pk, remaining.pk]
+        ).update(allow_translation_propagation=True)
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as update_checks,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            category_removal(self.category.pk, self.user.pk)
+        self.assertEqual(
+            [
+                call.args[0].pk
+                for call in update_checks.call_args_list
+                if call.args[0].pk == remaining.pk
+            ],
+            [],
+        )
+        schedule.assert_called_once_with(
+            remaining.pk, [], ["inconsistent", "reused"], batch_mode=True
+        )
+
     def test_screenshot_deletion_outside_removal_recalculates_alerts(self) -> None:
         screenshot = Screenshot.objects.create(
             name="Standalone", translation=self.component.source_translation
