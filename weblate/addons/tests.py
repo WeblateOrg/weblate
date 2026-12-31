@@ -1176,6 +1176,28 @@ class DjangoExtractPotFormTest(SimpleTestCase):
                 self.assertIn("excluded_source_directories", form.errors)
 
     @override_settings(LOCALE_FILTER_FILES=False)
+    def test_template_intermediate_cannot_replace_existing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "page.html").touch()
+            (source / "page.html.py").touch()
+            command = WeblateDjangoMakemessagesCommand()
+            command.domain = "django"
+            command.source_prefix = "."
+            command.excluded_directories = []
+            command.symlinks = False
+            command.ignore_patterns = []
+            command.extensions = {".html"}
+            command.settings_available = False
+            command.locale_paths = [directory]
+            command.default_locale_path = directory
+            command.verbosity = 0
+            with self.assertRaisesRegex(
+                CommandError, "preprocessing path already exists"
+            ):
+                command.find_files(directory)
+
+    @override_settings(LOCALE_FILTER_FILES=False)
     def test_rejects_newline_source_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory)
@@ -1184,6 +1206,7 @@ class DjangoExtractPotFormTest(SimpleTestCase):
             for exclusions in ([], [str(source / "excluded")]):
                 with self.subTest(exclusions=exclusions):
                     command = WeblateDjangoMakemessagesCommand()
+                    command.domain = "django"
                     command.source_prefix = "."
                     command.excluded_directories = exclusions
                     command.symlinks = False
@@ -1556,6 +1579,47 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
                 "The Meson add-on expects a Meson gettext directory with meson.build and POTFILES or POTFILES.in."
             ],
         )
+
+    def test_django_validates_excluded_file_links(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "page.html.py").symlink_to(root.parent / "outside")
+            component = self.build_fake_component(
+                directory, new_base="locale/django.pot"
+            )
+            addon = self.build_fake_addon(DjangoAddon, component)
+            self.assertFalse(
+                addon.validate_repository_tree(
+                    component, root, excluded_directories=frozenset({"page.html.py"})
+                )
+            )
+
+    def test_django_directory_alias_does_not_hide_unexcluded_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "real" / "nested").mkdir(parents=True)
+            (root / "alias").symlink_to(root / "real")
+            (root / "real" / "nested" / "source.py").symlink_to(root.parent / "outside")
+            component = self.build_fake_component(
+                directory, new_base="locale/django.pot"
+            )
+            addon = self.build_fake_addon(DjangoAddon, component)
+            iterdir = Path.iterdir
+
+            def ordered_entries(path: Path):
+                if path == root:
+                    return iter([root / "real", root / "alias"])
+                return iterdir(path)
+
+            with (
+                patch.object(Path, "iterdir", ordered_entries),
+                patch.object(
+                    addon,
+                    "get_excluded_source_directories",
+                    return_value=["alias/nested"],
+                ),
+            ):
+                self.assertFalse(addon.validate_django_repository_tree(component, root))
 
     def test_django_execute_update_rejects_source_symlink_outside_repository(
         self,
