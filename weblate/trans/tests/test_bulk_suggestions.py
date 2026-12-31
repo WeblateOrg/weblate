@@ -488,6 +488,65 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
             1,
         )
 
+    def test_bulk_accept_confirmed_when_suggestions_already_gone(self) -> None:
+        """A later Zen confirm should finish when another reviewer already accepted."""
+        user = User.objects.create_user(username="user1", password="test")
+        other_user = User.objects.create_user(
+            username="other_user", email="other_user@example.org", password="test"
+        )
+        self.project.add_user(other_user, "Administration")
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        Suggestion.objects.create(
+            unit=self.unit, target="Test suggestion!\n", user=user
+        )
+
+        url = reverse(
+            "bulk-accept-user-suggestions",
+            kwargs={"path": self.translation.get_url_path()},
+        )
+        other_client = self.client_class()
+        self.assertTrue(other_client.login(username="other_user", password="test"))
+
+        first_preview = self.client.post(
+            url, {"username": user.username, "preview": "1"}
+        )
+        second_preview = other_client.post(
+            url, {"username": user.username, "preview": "1"}
+        )
+        self.assertTrue(first_preview.status_code == second_preview.status_code == 200)
+        self.assertTrue(
+            first_preview.json()["total"] == second_preview.json()["total"] == 1
+        )
+
+        second_accept = other_client.post(
+            url,
+            {"username": user.username, "confirmed": "1", "approve": "1"},
+        )
+        self.assertEqual(second_accept.status_code, 200)
+        self.assertEqual(second_accept.json()["accepted"], 1)
+        self.assertFalse(
+            Suggestion.objects.filter(
+                unit__translation=self.translation, user=user
+            ).exists()
+        )
+
+        first_accept = self.client.post(
+            url,
+            {
+                "username": user.username,
+                "confirmed": "1",
+                "approve": "1",
+                "zen": "1",
+            },
+        )
+        self.assertEqual(first_accept.status_code, 200)
+        data = first_accept.json()
+        self.assertTrue(data["success"])
+        self.assertTrue(data["completed"])
+        self.assertEqual(data["message"], "No suggestions found.")
+        self.assertNotIn("task_url", data)
+
     def test_bulk_accept_partial_permission_failure(self) -> None:
         """Test that some suggestions fail if user lacks per-unit permissions."""
         # Create a user WITHOUT project permissions (no add_user call)

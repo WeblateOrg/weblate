@@ -108,6 +108,12 @@ def bulk_accept_user_suggestions(
         }
         if "preview" in request.POST:
             payload["preview"] = True
+        elif "confirmed" in request.POST:
+            message = gettext("No suggestions found.")
+            payload["completed"] = True
+            payload["message"] = message
+            if "zen" not in request.POST:
+                messages.info(request, message)
         return JsonResponse(payload)
 
     target_user = User.objects.get(username=username)
