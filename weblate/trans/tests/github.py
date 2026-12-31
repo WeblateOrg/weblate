@@ -62,13 +62,18 @@ def github_fixture_repositories() -> Generator[dict[str, Path], None, None]:
         original = config.read_bytes() if config.exists() else None
 
         def resolve_fixture_hostname(
-            hostname: str, *, allow_private_targets: bool = True
+            hostname: str,
+            *,
+            allow_private_targets: bool = True,
+            timeout: float | None = None,
         ) -> tuple[str, ...]:
             if hostname == "github.com":
                 # Git never connects here: insteadOf routes the request locally.
                 return ("192.0.2.1",)
             return resolve_runtime_hostname(
-                hostname, allow_private_targets=allow_private_targets
+                hostname,
+                allow_private_targets=allow_private_targets,
+                timeout=timeout,
             )
 
         try:

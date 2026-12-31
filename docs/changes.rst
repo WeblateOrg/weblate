@@ -43,6 +43,7 @@ Weblate 2027.1.0
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
 * Scoped user edit reverts to the project that currently owns the string.
 * Shared one diff-rendering time budget across all forms of a translation.
+* Applied repository validation deadlines to hostname resolution.
 * Bounded replacement expansion in maximum length and line quality checks.
 * Hide contributor names from shared background task logs while retaining actor attribution in history.
 * Bounded ITS rule namespace and attribute processing during add-on validation.
