@@ -42,6 +42,7 @@ Weblate 2027.1.0
 * Rejected HTTP responses with multiple content encodings before decoding.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
 * Scoped user edit reverts to the project that currently owns the string.
+* Limited nesting and grouping in search queries to bound parsing work.
 * Shared one diff-rendering time budget across all forms of a translation.
 * Bounded replacement expansion in maximum length and line quality checks.
 * Hide contributor names from shared background task logs while retaining actor attribution in history.

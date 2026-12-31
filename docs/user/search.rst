@@ -36,7 +36,8 @@ Advanced searches support boolean operations, parentheses, field-specific
 lookup, field operators, exact match, date values, and regular expressions.
 The available fields depend on what kind of object is being searched.
 Queries can contain up to 2,048 characters and 128 search terms. Quoted text
-counts as one term.
+counts as one term. Use up to 64 parenthesized groups, nested at most
+10 levels deep, and up to 16 consecutive ``NOT`` operators.
 
 .. _search-boolean:
 
