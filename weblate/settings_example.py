@@ -341,6 +341,9 @@ SOCIAL_AUTH_DISCONNECT_PIPELINE = (
 # Custom authentication strategy
 SOCIAL_AUTH_STRATEGY = "weblate.accounts.strategy.WeblateStrategy"
 
+# To allow IdP-initiated OpenID Connect login, set this to ["idp_launch"].
+SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES = []
+
 # Raise exceptions so that we can handle them later
 SOCIAL_AUTH_RAISE_EXCEPTIONS = True
 

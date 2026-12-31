@@ -370,6 +370,18 @@ Confirmation links can expire sooner if the
 In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD`.
 
 
+.. setting:: SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES
+
+SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES
+---------------------------------
+
+.. versionadded:: 2027.1
+
+Set to ``["idp_launch"]`` to allow users to :ref:`sign in from an identity
+provider <idp-launch>`. The default is an empty list.
+
+In Docker, use :envvar:`WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES`.
+
 .. setting:: SOCIAL_AUTH_SYNC_USERNAME
 
 SOCIAL_AUTH_SYNC_USERNAME

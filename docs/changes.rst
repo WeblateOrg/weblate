@@ -6,6 +6,8 @@ Weblate 2027.1.0
 .. rubric:: New features
 
 * Added :ref:`GitLab workspace connections <gitlab-integration>` for importing repositories, receiving signed push notifications, and opening merge requests.
+* Added optional :ref:`IdP-initiated sign-in <idp-launch>` for OpenID Connect.
+
 * Added an optional :ref:`commercial billing policy <billing-policy>` for integrations that manage payments externally.
 * Added :ref:`active session management <active-sessions>` to the user profile.
 

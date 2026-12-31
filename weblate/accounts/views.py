@@ -96,7 +96,14 @@ from social_core.exceptions import (
     SocialAuthBaseException,
 )
 from social_core.utils import PARTIAL_TOKEN_SESSION_NAME, partial_pipeline_result
-from social_django.utils import Storage, load_backend, load_strategy
+from social_django.constants import IDP_LAUNCH_FIELD, LaunchBridge
+from social_django.utils import (
+    Storage,
+    is_launch_bridge_enabled,
+    load_backend,
+    load_strategy,
+)
+from social_django.views import auth as social_django_auth
 from social_django.views import complete, disconnect
 
 from weblate.accounts.auth import WeblateUserBackend
@@ -153,6 +160,7 @@ from weblate.accounts.forms import (
     UserSettingsForm,
     WebAuthnTokenForm,
 )
+from weblate.accounts.idp_launch import IDP_LAUNCH_SESSION
 from weblate.accounts.import_data import import_user_settings
 from weblate.accounts.inactivity import account_expiry_days
 from weblate.accounts.models import AuditLog, Subscription, VerifiedEmail
@@ -2350,6 +2358,12 @@ def social_auth(request: AuthenticatedHttpRequest, backend: str):
     - Stores current user in session (to avoid CSRF upon completion)
     - Stores session ID in the request URL if needed
     """
+    if IDP_LAUNCH_FIELD in request.POST and is_launch_bridge_enabled(LaunchBridge.IDP):
+        request.session.pop(IDP_LAUNCH_SESSION, None)
+        if request.user.is_authenticated:
+            # Let the bridge validate the redirect without starting association.
+            return social_django_auth(request, backend)
+
     pending_proof = request.session.get(SESSION_FIRST_FACTOR_SSO)
     provider_proof = valid_first_factor_sso_intent(request, pending_proof, backend)
     if (
