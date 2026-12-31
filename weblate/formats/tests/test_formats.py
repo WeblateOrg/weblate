@@ -5089,6 +5089,37 @@ class MonolingualCopiedFlagsTest(FormatTestCase):
         )
         self.assertEqual(reparsed.all_units[0].target, "jedna\x1e\x1emnoho")
 
+    def test_xliff_edit_keeps_extension_namespace(self) -> None:
+        extension_ns = "urn:example:xliff-extension"
+        translation = Path(self.tempdir, "cs.poxliff")
+        translation.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">\n'
+            '  <file original="messages" source-language="en" target-language="cs" datatype="plaintext">\n'
+            "    <body>\n"
+            '      <trans-unit id="hello">\n'
+            "        <source>Hello</source>\n"
+            "        <target>Hello</target>\n"
+            f'        <ext:meta xmlns:ext="{extension_ns}">keep-me</ext:meta>\n'
+            "      </trans-unit>\n"
+            "    </body>\n"
+            "  </file>\n"
+            "</xliff>\n",
+            encoding="utf-8",
+        )
+        store = PoXliffFormat(translation)
+        unit = store.all_units[0]
+        unit.set_target("Ahoj")
+        store.save()
+
+        saved = etree.parse(translation.as_posix())
+        meta = saved.xpath("//*[local-name()='meta']")[0]
+        self.assertEqual(etree.QName(meta).namespace, extension_ns)
+        self.assertEqual(meta.text, "keep-me")
+
+        reparsed = PoXliffFormat(translation)
+        self.assertEqual(reparsed.all_units[0].target, "Ahoj")
+
     def test_xml_clone_without_flags_keeps_shared_element(self) -> None:
         template = Path(self.tempdir, "strings.xml")
         translation = Path(self.tempdir, "strings-cs.xml")

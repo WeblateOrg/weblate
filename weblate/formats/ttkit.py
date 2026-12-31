@@ -333,6 +333,16 @@ def _get_csv_target_plural_form(row: WeblateCSVUnit) -> int:
 
 
 _STORED_FLAG_ATTRIBUTES = ("weblate-flags", "maxwidth", "size-unit", "font")
+# Toolkit XLIFF units default to the 1.1 namespace. Extension elements keep
+# their own namespace and must not be rewritten into the store namespace.
+_XLIFF_DOCUMENT_NAMESPACES = frozenset(
+    {
+        "urn:oasis:names:tc:xliff:document:1.0",
+        "urn:oasis:names:tc:xliff:document:1.1",
+        "urn:oasis:names:tc:xliff:document:1.2",
+        "urn:oasis:names:tc:xliff:document:2.0",
+    }
+)
 
 
 def _has_stored_flags(unit: object) -> bool:
@@ -360,7 +370,11 @@ def _sync_xliff_unit_namespace(unit: object, namespace: str) -> None:
         if not isinstance(node.tag, str):
             continue
         qname = etree.QName(node)
-        if qname.namespace and qname.namespace != namespace:
+        if (
+            qname.namespace
+            and qname.namespace != namespace
+            and qname.namespace in _XLIFF_DOCUMENT_NAMESPACES
+        ):
             node.tag = namespaced(namespace, qname.localname)
     for child in getattr(unit, "units", ()) or ():
         if child is not unit:
