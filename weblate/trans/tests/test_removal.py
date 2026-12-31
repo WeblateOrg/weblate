@@ -326,9 +326,9 @@ class RemovalAlertTest(RepoTestCase):
 
         other = self.create_po(name="Other", project=self.project)
         third = self.create_po(name="Third", project=self.project)
-        Component.objects.filter(
-            pk__in=[self.component.pk, other.pk, third.pk]
-        ).update(allow_translation_propagation=True)
+        Component.objects.filter(pk__in=[self.component.pk, other.pk, third.pk]).update(
+            allow_translation_propagation=True
+        )
         custom = CustomCheck()
         with (
             patch.dict(CHECKS.data, {custom.check_id: custom}),

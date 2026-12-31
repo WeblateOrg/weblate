@@ -1495,7 +1495,8 @@ def update_enforced_checks(component: int | Component) -> None:
 def _schedule_removal_propagation_rebuilds(
     batch: RemovalBatch, *, exclude_project_id: int | None = None
 ) -> None:
-    """Queue one propagated-check rebuild per boundary losing a component.
+    """
+    Queue one propagated-check rebuild per boundary losing a component.
 
     Removing a component can only change the propagated checks of the
     remaining components in its boundary, so rebuild those once instead of
