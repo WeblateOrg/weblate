@@ -3723,7 +3723,15 @@ class Translation(
             unit = None
             if (skip_existing or not self.is_source) and is_source:
                 try:
-                    unit = component.get_source(id_hash)
+                    if component.is_glossary and not skip_existing:
+                        # Lock the shared source like the Tools menu does, so
+                        # the flags checked below are the committed ones
+                        unit = translation.unit_set.select_for_update().get(
+                            id_hash=id_hash
+                        )
+                        component._sources[id_hash] = unit  # ruff: ignore[private-member-access]
+                    else:
+                        unit = component.get_source(id_hash)
                 except Unit.DoesNotExist:
                     pass
                 else:
@@ -3763,6 +3771,11 @@ class Translation(
                     new_flags = (
                         flags.format_for_edit() if update_source else unit.extra_flags
                     )
+                    # The merged flags apply to every language of the entry
+                    if update_source and (
+                        error := unit.get_glossary_flags_error(new_flags)
+                    ):
+                        raise ValidationError(error)
                     if update_source and (
                         unit.extra_flags != new_flags
                         or unit.explanation != source_explanation
@@ -3826,7 +3839,10 @@ class Translation(
                         },
                         "tbx_flags": deepcopy(source_unit.details.get("tbx_flags")),
                     }
-                    if source_unit.readonly:
+                    # The source unit of a bilingual file is read-only because
+                    # its language cannot be edited there, not because the term
+                    # itself is untranslatable.
+                    if source_unit.untranslatable:
                         unit_state = STATE_READONLY
                 unit = Unit(
                     details=details,

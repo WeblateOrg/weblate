@@ -745,6 +745,10 @@ SOCIAL_AUTH_DISCONNECT_PIPELINE = (
 # Custom authentication strategy
 SOCIAL_AUTH_STRATEGY = "weblate.accounts.strategy.WeblateStrategy"
 
+SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES = get_env_list(
+    "WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES"
+)
+
 # Raise exceptions so that we can handle them later
 SOCIAL_AUTH_RAISE_EXCEPTIONS = True
 

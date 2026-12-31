@@ -5,6 +5,7 @@
 from django.conf import settings
 from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
+from social_django.views import idp_launch
 
 import weblate.accounts.views
 import weblate.auth.views
@@ -21,6 +22,7 @@ register_weblate_converters()
 social_urls = [
     # user authentication / association
     path("login/<slug:backend>/", weblate.accounts.views.social_auth, name="begin"),
+    path("idp-launch/<slug:backend>/", idp_launch, name="idp_launch"),
     # partial pipeline completion
     path(
         "complete/<slug:backend>/",

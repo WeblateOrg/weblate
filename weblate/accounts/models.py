@@ -1380,6 +1380,11 @@ class Profile(models.Model):
         return self.languages.all()
 
     @property
+    def translation_editor_view(self) -> str:
+        """The URL name for the preferred translation editor."""
+        return "zen" if self.translate_mode == self.TRANSLATE_ZEN else "translate"
+
+    @property
     def full_name(self):
         """User's full name."""
         return self.user.full_name

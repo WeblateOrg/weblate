@@ -6,6 +6,8 @@ Weblate 2027.1.0
 .. rubric:: New features
 
 * Added :ref:`GitLab workspace connections <gitlab-integration>` for importing repositories, receiving signed push notifications, and opening merge requests.
+* Added optional :ref:`IdP-initiated sign-in <idp-launch>` for OpenID Connect.
+
 * Added an optional :ref:`commercial billing policy <billing-policy>` for integrations that manage payments externally.
 * Added :ref:`active session management <active-sessions>` to the user profile.
 
@@ -33,6 +35,7 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Bound :ref:`automation <automation-workflows>` trigger approvals to the triggering text, including chained result scopes.
 * Bounded expanded translation memory text and import batch size for TMX files.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
 * Bounded Fluent HTML check work on repeated nested elements.
@@ -49,16 +52,20 @@ Weblate 2027.1.0
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
+* Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 * Bounded component discovery matching work across paths, masks, and templates.
+* Block removal of languages used as component source or secondary settings to preserve team scope.
 
 .. rubric:: Bug fixes
 
+* Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 * Fixed :ref:`connecting a GitHub account <code-hosting-github-app-connect>` from an organization that has an installation of a deleted GitHub App.
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
 * Fixed account removal when :ref:`e-mail authentication is disabled <disable-email-auth>` and hid the password field for users without a password.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
 * Monolingual translation units no longer copy :ref:`flags <custom-checks>` from the source string. The flags stay on the source and are still inherited.
+* Made :ref:`glossary <glossary>` terms imported from TBX entries that contain only the source language translatable in the other languages instead of read-only.
 
 .. rubric:: Compatibility
 

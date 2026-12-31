@@ -759,6 +759,73 @@ class GlossaryTest(ReusableViewTestCase):
         self.assertTrue(unit.readonly)
         self.assertEqual(unit.state, STATE_READONLY)
 
+    def import_tbx_content(self, content: bytes, name: str) -> None:
+        self.make_manager()
+        with BytesIO(content) as handle:
+            handle.name = name
+            response = self.client.post(
+                reverse("upload", kwargs={"path": self.glossary.get_url_path()}),
+                {
+                    "file": handle,
+                    "method": "add",
+                    "author_name": self.user.full_name,
+                    "author_email": self.user.email,
+                },
+            )
+        self.assertRedirects(response, self.glossary.get_absolute_url())
+
+    def get_synced_glossary_translations(self) -> list[Translation]:
+        """Return the glossary translations except the source and the editor one."""
+        source_translation = self.glossary_component.source_translation
+        return list(
+            self.glossary_component.translation_set.exclude(
+                pk__in=[source_translation.pk, self.glossary.pk]
+            )
+        )
+
+    def test_import_tbx_source_only_term_stays_translatable(self) -> None:
+        siblings = self.get_synced_glossary_translations()
+        if not siblings:
+            self.skipTest("The fixture glossary has no third language.")
+        self.import_tbx_content(
+            b"""<martif type="TBX"><text><body>
+<termEntry id="source-only" weblate-flags="terminology">
+<langSet xml:lang="en"><tig><term>Example term</term></tig></langSet>
+</termEntry></body></text></martif>""",
+            "source-only.tbx",
+        )
+        source = self.glossary_component.source_translation.unit_set.get(
+            context="source-only"
+        )
+        # The source language of a bilingual file is read-only because it
+        # cannot be edited there, which must not make the term itself
+        # untranslatable in the other languages.
+        self.assertTrue(source.readonly)
+        self.assertFalse(source.untranslatable)
+        for translation in siblings:
+            synced = translation.unit_set.get(id_hash=source.id_hash)
+            self.assertEqual(synced.state, STATE_EMPTY)
+            self.assertFalse(synced.readonly)
+
+    def test_import_tbx_dnt_term_stays_readonly_in_all_languages(self) -> None:
+        siblings = self.get_synced_glossary_translations()
+        if not siblings:
+            self.skipTest("The fixture glossary has no third language.")
+        self.import_tbx_content(
+            b"""<martif type="TBX"><text><body>
+<termEntry id="brand" weblate-flags="terminology">
+<descrip type="Translation needed">No</descrip>
+<langSet xml:lang="en"><tig><term>Brand</term></tig></langSet>
+</termEntry></body></text></martif>""",
+            "dnt.tbx",
+        )
+        brand = self.glossary_component.source_translation.unit_set.get(context="brand")
+        self.assertTrue(brand.untranslatable)
+        for translation in siblings:
+            self.assertEqual(
+                translation.unit_set.get(id_hash=brand.id_hash).state, STATE_READONLY
+            )
+
     def test_create_source_alternatives(self) -> None:
         sources = ["application", "app"]
         targets = ["aplikace", "program"]
@@ -1137,7 +1204,7 @@ class GlossaryTest(ReusableViewTestCase):
 
     def do_add_unit(
         self, language: str = "cs", expected_status: int = 200, **kwargs
-    ) -> None:
+    ) -> dict:
         unit = self.get_unit("Thank you for using Weblate.", language=language)
         glossary = self.glossary_component.translation_set.get(
             language=unit.translation.language
@@ -1156,6 +1223,7 @@ class GlossaryTest(ReusableViewTestCase):
         )
         content = response.json()
         self.assertEqual(content["responseCode"], expected_status, content)
+        return content
 
     def test_add(self) -> None:
         """Test for adding term from translate page."""
@@ -1353,6 +1421,86 @@ class GlossaryTest(ReusableViewTestCase):
         unit = Unit.objects.get(source="source", translation__language__code="cs")
         self.assertEqual(unit.state, STATE_READONLY)
         self.assertEqual(unit.target, "")
+
+    def test_add_untranslatable_forbidden(self) -> None:
+        content = self.do_add_unit(expected_status=403, read_only=1, forbidden=1)
+        self.assertIn(
+            "cannot be both untranslatable and forbidden", content["responseDetails"]
+        )
+        self.assertFalse(Unit.objects.filter(source="source").exists())
+
+        # The form for adding a string in the glossary rejects it as well
+        self.make_manager()
+        url = reverse("new-unit", kwargs={"path": self.glossary.get_url_path()})
+        response = self.client.post(
+            url,
+            {
+                "context": "context",
+                "source_0": "source",
+                "target_0": "překlad",
+                "read_only": "1",
+                "forbidden": "1",
+            },
+        )
+        self.assertContains(
+            response, "cannot be both untranslatable and forbidden", status_code=400
+        )
+        self.assertFalse(Unit.objects.filter(source="source").exists())
+
+    def test_add_existing_untranslatable_forbidden(self) -> None:
+        self.do_add_unit(language="de", read_only=1)
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        self.make_manager()
+
+        # Flags are shared by all languages of the entry
+        for status, flags in (
+            (400, {"forbidden": 1}),
+            (403, {"read_only": 1, "forbidden": 1}),
+        ):
+            content = self.do_add_unit(
+                language="it",
+                expected_status=status,
+                existing_glossary_source=source.pk,
+                **flags,
+            )
+            self.assertIn(
+                "cannot be both untranslatable and forbidden",
+                content["responseDetails"],
+            )
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "read-only")
+        self.assertFalse(
+            source.unit_set.filter(translation__language__code="it").exists()
+        )
+
+    def test_add_existing_untranslatable_to_forbidden_translation(self) -> None:
+        self.do_add_unit(language="de")
+        source = self.glossary_component.source_translation.unit_set.get(
+            source="source"
+        )
+        source.unit_set.filter(translation__language__code="de").update(
+            extra_flags="forbidden"
+        )
+        self.make_manager()
+
+        content = self.do_add_unit(
+            language="it",
+            expected_status=400,
+            read_only=1,
+            existing_glossary_source=source.pk,
+        )
+        self.assertIn(
+            "cannot be both untranslatable and forbidden", content["responseDetails"]
+        )
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "")
+
+        # Flags that do not conflict can still be added
+        self.do_add_unit(language="it", forbidden=1, existing_glossary_source=source.pk)
+        source.refresh_from_db()
+        self.assertEqual(source.extra_flags, "forbidden")
 
     def test_add_terminology_existing_at_flag_limit(self) -> None:
         self.make_manager()
