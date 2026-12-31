@@ -1160,7 +1160,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         verbose_name=gettext_lazy("Source language"),
         help_text=gettext_lazy("Language used for source strings in all components"),
         default=get_default_lang,
-        on_delete=models.deletion.CASCADE,
+        on_delete=models.deletion.PROTECT,
     )
     language_regex = RegexField(
         verbose_name=gettext_lazy("Language filter"),
@@ -1266,7 +1266,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
         blank=True,
         null=True,
         related_name="component_secondary_languages",
-        on_delete=models.deletion.CASCADE,
+        on_delete=models.deletion.PROTECT,
     )
     inherit_secondary_language = models.BooleanField(
         verbose_name=gettext_lazy("Inherit secondary language"),

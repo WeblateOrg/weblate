@@ -1,0 +1,34 @@
+{% load i18n %}
+
+<td>
+  {% if gitlab and repo.visibility == "internal" %}
+    <span class="badge text-bg-secondary">{% translate "Internal" %}</span>
+  {% elif repo.private %}
+    <span class="badge text-bg-warning">{% translate "Private" %}</span>
+  {% else %}
+    <span class="badge text-bg-success">{% translate "Public" %}</span>
+  {% endif %}
+</td>
+<td>
+  {% if not repo.import_url %}
+    <span class="text-body-secondary">{% translate "Unavailable" %}</span>
+  {% elif gitlab %}
+    <form method="post" action="{{ repo.import_url }}">
+      {% csrf_token %}
+      <input type="hidden" name="project" value="{{ repo.id }}" />
+      <button type="submit"
+              class="btn btn-outline-primary btn-sm"
+              name="action"
+              value="import">{% translate "Import" %}</button>
+    </form>
+    <small class="text-body-secondary">
+      {% if repo.hooked %}
+        {% translate "Webhook registered" %}
+      {% else %}
+        {% translate "No webhook registered" %}
+      {% endif %}
+    </small>
+  {% else %}
+    <a href="{{ repo.import_url }}" class="btn btn-outline-primary btn-sm">{% translate "Import" %}</a>
+  {% endif %}
+</td>

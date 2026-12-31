@@ -25,6 +25,7 @@ from django.contrib.messages import get_messages
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
 from django.core.management import call_command
+from django.db import transaction
 from django.http import HttpResponse
 from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.test.utils import modify_settings, override_settings
@@ -48,7 +49,7 @@ from weblate.accounts.flows import (
     sign_password_reset_scope,
 )
 from weblate.accounts.forms import SetPasswordForm, UniqueEmailMixin
-from weblate.accounts.models import AuditLog, VerifiedEmail
+from weblate.accounts.models import AuditLog, UserSession, VerifiedEmail
 from weblate.accounts.pipeline import (
     ensure_valid,
     handle_invite,
@@ -474,6 +475,14 @@ class BaseRegistrationTest(TestCase, RegistrationTestMixin):
             self.assertRedirects(response, reverse("password"))
         return url
 
+    def request_password_reset(
+        self, email: str | None, *, client: Client | None = None, follow: bool = False
+    ) -> _MonkeyPatchedWSGIResponse:
+        with self.captureOnCommitCallbacks(execute=True):
+            return (client or self.client).post(
+                reverse("password_reset"), {"email": email}, follow=follow
+            )
+
     def do_register(self, data=None):
         if data is None:
             data = REGISTRATION_DATA
@@ -637,7 +646,7 @@ class EmailRecoveryTest(BaseRegistrationTest):
         self.assertNotIn(SESSION_SENSITIVE_FACTOR_GRANT, stale_client.session)
         self.assertNotIn(SESSION_SENSITIVE_FACTOR_GRANT, self.client.session)
 
-        response = self.client.post(reverse("password_reset"), {"email": user.email})
+        response = self.request_password_reset(user.email)
         self.assertRedirects(response, reverse("email-sent"))
         url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
         with self.captureOnCommitCallbacks(execute=True):
@@ -1334,6 +1343,18 @@ class EmailLinkingTest(TestCase, RegistrationTestMixin):
 
 class RegistrationTest(BaseRegistrationTest):
     @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
+    def test_registration_rollback_discards_email(self) -> None:
+        with self.captureOnCommitCallbacks(execute=True), transaction.atomic():
+            response = self.client.post(reverse("register"), REGISTRATION_DATA)
+            self.assertRedirects(
+                response, reverse("email-sent"), fetch_redirect_response=False
+            )
+            self.assertTrue(Code.objects.exists())
+            transaction.set_rollback(True)
+        self.assertFalse(Code.objects.exists())
+        self.assertEqual(mail.outbox, [])
+
+    @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
     def test_activation_token_is_not_logged(self) -> None:
         with (
             self.assertLogs("weblate", level="INFO") as logs,
@@ -1362,7 +1383,8 @@ class RegistrationTest(BaseRegistrationTest):
 
     @override_settings(REGISTRATION_OPEN=True, REGISTRATION_CAPTCHA=False)
     def test_direct_email_completion_does_not_resend_pending_mail(self) -> None:
-        response = self.client.post(reverse("register"), REGISTRATION_DATA)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(reverse("register"), REGISTRATION_DATA)
         self.assertRedirects(
             response, reverse("email-sent"), fetch_redirect_response=False
         )
@@ -1396,9 +1418,7 @@ class RegistrationTest(BaseRegistrationTest):
 
         for address in ("victim@gıthub.com", "victim@github.com"):
             with self.subTest(address=address):
-                response = self.client.post(
-                    reverse("password_reset"), {"email": address}, follow=True
-                )
+                response = self.request_password_reset(address, follow=True)
                 self.assertContains(response, "Password reset almost complete")
                 sent_mail = mail.outbox.pop()
                 self.assertEqual(sent_mail.to, [address])
@@ -1431,11 +1451,7 @@ class RegistrationTest(BaseRegistrationTest):
     @override_settings(REGISTRATION_CAPTCHA=False)
     def test_reset_uses_stored_address_for_ascii_case_match(self) -> None:
         user = User.objects.create_user("victim", "Victim@GitHub.com", "secret")
-        self.client.post(
-            reverse("password_reset"),
-            {"email": "victim@github.com"},
-            follow=True,
-        )
+        self.request_password_reset("victim@github.com", follow=True)
         sent_mail = mail.outbox.pop()
         self.assertEqual(sent_mail.to, [user.email])
         self.assertIn("verification_code=", sent_mail.body)
@@ -2075,9 +2091,7 @@ class RegistrationTest(BaseRegistrationTest):
         self.assertEqual(len(mail.outbox), 0)
 
         for _unused in range(10):
-            response = self.client.post(
-                reverse("password_reset"), {"email": "test@example.com"}, follow=True
-            )
+            response = self.request_password_reset("test@example.com", follow=True)
             self.assertContains(response, "Password reset almost complete")
 
         # Even though we've asked 10 times for reset, user should get only
@@ -2145,11 +2159,7 @@ class RegistrationTest(BaseRegistrationTest):
         )
         self.assertContains(response, "Reset my password")
 
-        response = self.client.post(
-            reverse("password_reset"),
-            {"email": "test@example.com"},
-            follow=True,
-        )
+        response = self.request_password_reset("test@example.com", follow=True)
 
         self.assertContains(response, "Password reset almost complete")
         self.assertEqual(len(mail.outbox), 1)
@@ -2169,14 +2179,15 @@ class RegistrationTest(BaseRegistrationTest):
         """Test scoped password reset copy needs a matching signed token."""
         User.objects.create_user("testuser", "test@example.com")
 
-        response = self.client.post(
-            reverse("password_reset"),
-            {
-                "email": "test@example.com",
-                PASSWORD_RESET_SCOPE_TOKEN_PARAM: PASSWORD_RESET_SCOPE_WEBLATE_SERVICES,
-            },
-            follow=True,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("password_reset"),
+                {
+                    "email": "test@example.com",
+                    PASSWORD_RESET_SCOPE_TOKEN_PARAM: PASSWORD_RESET_SCOPE_WEBLATE_SERVICES,
+                },
+                follow=True,
+            )
 
         self.assertContains(response, "Password reset almost complete")
         self.assertEqual(len(mail.outbox), 1)
@@ -2200,11 +2211,7 @@ class RegistrationTest(BaseRegistrationTest):
             {PASSWORD_RESET_SCOPE_TOKEN_PARAM: scope_token},
         )
         self.assertContains(response, "Reset my password")
-        response = self.client.post(
-            reverse("password_reset"),
-            {"email": "test@example.com"},
-            follow=True,
-        )
+        response = self.request_password_reset("test@example.com", follow=True)
 
         self.assertContains(response, "Password reset almost complete")
         self.assertEqual(len(mail.outbox), 1)
@@ -2228,9 +2235,7 @@ class RegistrationTest(BaseRegistrationTest):
         )
         VerifiedEmail.objects.create(social=social, email="secondary@example.net")
 
-        response = self.client.post(
-            reverse("password_reset"), {"email": "SECONDARY@EXAMPLE.NET"}, follow=True
-        )
+        response = self.request_password_reset("SECONDARY@EXAMPLE.NET", follow=True)
 
         self.assertContains(response, "Password reset almost complete")
         breadcrumbs = BeautifulSoup(response.content, "html.parser").select_one(
@@ -2325,9 +2330,7 @@ class RegistrationTest(BaseRegistrationTest):
         User.objects.create_user("testuser", "test@example.com", "x")
         User.objects.create_user("testuser2", "test2@example.com", "x")
 
-        response = self.client.post(
-            reverse("password_reset"), {"email": "test@example.com"}
-        )
+        response = self.request_password_reset("test@example.com")
         self.assertRedirects(response, reverse("email-sent"))
         self.assert_registration(reset=True)
 
@@ -2341,9 +2344,7 @@ class RegistrationTest(BaseRegistrationTest):
         )
         mail.outbox.clear()
 
-        response = self.client.post(
-            reverse("password_reset"), {"email": "test2@example.com"}
-        )
+        response = self.request_password_reset("test2@example.com")
         self.assertRedirects(response, reverse("email-sent"))
         self.assert_registration(reset=True)
         self.assertEqual({"test2@example.com"}, {i.to[0] for i in mail.outbox})
@@ -2443,18 +2444,14 @@ class RegistrationTest(BaseRegistrationTest):
         User.objects.create_user("testuser", "test@example.com", "x")
         User.objects.create_user("testuser2", "test2@example.com", "x")
 
-        response = self.client.post(
-            reverse("password_reset"), {"email": "test@example.com"}
-        )
+        response = self.request_password_reset("test@example.com")
         self.assertRedirects(response, reverse("email-sent"))
         first_url = self.assert_registration_mailbox(
             "[Weblate] Password reset on Weblate"
         )
         mail.outbox.clear()
 
-        response = self.client.post(
-            reverse("password_reset"), {"email": "test2@example.com"}
-        )
+        response = self.request_password_reset("test2@example.com")
         self.assertRedirects(response, reverse("email-sent"))
         self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
         mail.outbox.clear()
@@ -2472,9 +2469,7 @@ class RegistrationTest(BaseRegistrationTest):
         client2 = Client()
 
         # First reset
-        response = self.client.post(
-            reverse("password_reset"), {"email": "test@example.com"}
-        )
+        response = self.request_password_reset("test@example.com")
         self.assertRedirects(response, reverse("email-sent"))
 
         response = self.confirm_registration_url(
@@ -2486,9 +2481,7 @@ class RegistrationTest(BaseRegistrationTest):
         mail.outbox = []
 
         # Second reset
-        response = client2.post(
-            reverse("password_reset"), {"email": "test@example.com"}
-        )
+        response = self.request_password_reset("test@example.com", client=client2)
         self.assertRedirects(response, reverse("email-sent"))
 
         response = self.confirm_registration_url(
@@ -2523,7 +2516,7 @@ class RegistrationTest(BaseRegistrationTest):
 
     def confirm_password_reset(self, client: Client) -> None:
         mail.outbox = []
-        response = client.post(reverse("password_reset"), {"email": "test@example.com"})
+        response = self.request_password_reset("test@example.com", client=client)
         self.assertRedirects(response, reverse("email-sent"))
         response = self.confirm_registration_url(
             self.assert_registration_mailbox("[Weblate] Password reset on Weblate"),
@@ -2539,8 +2532,10 @@ class RegistrationTest(BaseRegistrationTest):
         user = User.objects.create_user("testuser", "test@example.com", "x")
         client2 = Client()
 
-        # Confirm first reset, but do not complete it
+        Client().force_login(user)
+        self.assertTrue(UserSession.objects.filter(user=user).exists())
         self.confirm_password_reset(self.client)
+        self.assertFalse(UserSession.objects.filter(user=user).exists())
 
         # Complete second reset
         self.confirm_password_reset(client2)
@@ -2761,10 +2756,12 @@ class RegistrationTest(BaseRegistrationTest):
                     "social:disconnect_individual",
                     kwargs={"backend": social.provider, "association_id": social.pk},
                 ),
-                follow=True,
             )
-        self.assertContains(
-            response, "Your e-mail no longer belongs to verified account"
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(
+            "Your e-mail no longer belongs to verified account, "
+            "it has been changed to second@example.net.",
+            [str(message) for message in get_messages(response.wsgi_request)],
         )
         notification = mail.outbox.pop()
         self.assert_notify_mailbox(notification)
@@ -3487,7 +3484,7 @@ class CookieRegistrationTest(BaseRegistrationTest):
     )
     def test_expired_password_reset_code(self) -> None:
         user = User.objects.create_user("testuser", "test@example.com", "old-password")
-        self.client.post(reverse("password_reset"), {"email": user.email}, follow=True)
+        self.request_password_reset(user.email, follow=True)
         url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
         query = parse_qs(urlparse(url).query)
         verification_code = query["verification_code"][0]
@@ -3613,9 +3610,7 @@ class CookieRegistrationTest(BaseRegistrationTest):
         )
         VerifiedEmail.objects.create(social=social, email=user.email)
 
-        response = self.client.post(
-            reverse("password_reset"), {"email": "TEST@example.com"}
-        )
+        response = self.request_password_reset("TEST@example.com")
         self.assertRedirects(response, reverse("email-sent"))
         reset_url = self.assert_registration_mailbox(
             "[Weblate] Password reset on Weblate"
@@ -3677,9 +3672,7 @@ class CookieRegistrationTest(BaseRegistrationTest):
 
         response = self.client.get(reverse("password_reset"))
         self.assertContains(response, "Reset my password")
-        response = self.client.post(
-            reverse("password_reset"), {"email": "test@example.com"}, follow=True
-        )
+        response = self.request_password_reset("test@example.com", follow=True)
         self.assertContains(response, "Password reset almost complete")
 
         self.assert_registration(reset=True)
@@ -3691,9 +3684,7 @@ class CookieRegistrationTest(BaseRegistrationTest):
         user = User.objects.create_user("testuser", "test@example.com", "x")
         old_token = user.auth_token.key
 
-        response = self.client.post(
-            reverse("password_reset"), {"email": "test@example.com"}, follow=True
-        )
+        response = self.request_password_reset("test@example.com", follow=True)
         self.assertContains(response, "Password reset almost complete")
 
         response = self.confirm_registration_url(

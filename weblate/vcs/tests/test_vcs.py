@@ -51,6 +51,7 @@ from weblate.utils.lock import LockScope, WeblateLock, WeblateLockTimeoutError
 from weblate.utils.render import render_template
 from weblate.utils.tests import http_mock
 from weblate.utils.tests.network import mock_dns
+from weblate.utils.validators import ResolvedRepositoryURL
 from weblate.utils.zip import ZipSafetyLimits
 from weblate.vcs import git as git_module
 from weblate.vcs.base import (
@@ -2898,6 +2899,46 @@ class RepositoryRemotePinningTest(SimpleTestCase):
             "https://user:secret@git.example/owner/repo.git"
         )
         self.assertEqual(probe.call_count, 2)
+
+    @http_mock.activate
+    def test_redirect_probe_scoped_auth(self) -> None:
+        source = "https://git.example/group/old.git"
+        target = "https://git.example/group/new.git"
+        suffix = "/info/refs?service=git-upload-pack"
+        http_mock.register(
+            "GET",
+            source + suffix,
+            status_code=301,
+            headers={"Location": target + suffix},
+        )
+        http_mock.register(
+            "GET", target + suffix, headers={"Content-Type": GIT_UPLOAD_PACK_MEDIA_TYPE}
+        )
+        remote = ResolvedRepositoryURL(
+            scheme="https",
+            hostname="git.example",
+            port=None,
+            requires_pinning=True,
+            addresses=("93.184.216.34",),
+            proxy_url=None,
+        )
+        header = "Authorization: Basic dGVzdA=="
+        env = git_module.with_git_config(None, (f"http.{source}.extraHeader", header))
+        with (
+            patch("weblate.utils.requests.get_environment_proxy", return_value=None),
+            patch.object(GitRepository, "validate_remote_url", return_value=remote),
+            self.assertRaises(RepositoryRedirectError),
+        ):
+            GitRepository.handle_remote_command_error(
+                RepositoryCommandError(128, "The requested URL returned error: 301"),
+                source,
+                remote,
+                env,
+            )
+        self.assertEqual(
+            http_mock.calls[-1].request.headers["Authorization"], "Basic dGVzdA=="
+        )
+        self.assertEqual(env["GIT_CONFIG_KEY_0"], f"http.{source}.extraHeader")
 
     def test_permanent_redirect_errors_are_probed(self) -> None:
         for status_code in (301, 308):

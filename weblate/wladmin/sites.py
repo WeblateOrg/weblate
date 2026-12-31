@@ -20,6 +20,8 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 
 if TYPE_CHECKING:
+    from django.http import HttpRequest
+
     from weblate.auth.models import AuthenticatedHttpRequest
 
 
@@ -69,6 +71,15 @@ class WeblateAdminSite(AdminSite):
         from weblate.accounts.forms import AdminLoginForm
 
         return AdminLoginForm
+
+    def password_change(
+        self, request: HttpRequest, extra_context: dict[str, object] | None = None
+    ):
+        # ruff: ignore[import-outside-top-level]
+        from weblate.accounts.sessions import retain_password_session
+
+        with retain_password_session(request):
+            return super().password_change(request, extra_context)
 
     def logout(self, request, extra_context=None):
         # ruff: ignore[import-outside-top-level]

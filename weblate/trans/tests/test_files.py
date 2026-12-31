@@ -59,7 +59,11 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.tests.test_views import ViewTestCase
-from weblate.trans.tests.utils import get_optional_path, get_test_file
+from weblate.trans.tests.utils import (
+    get_optional_path,
+    get_test_file,
+    store_eager_results,
+)
 from weblate.trans.util import check_upload_method_permissions, join_plural
 from weblate.trans.validators import (
     MAX_NEW_TEXT_LENGTH,
@@ -2718,6 +2722,7 @@ class ImportAddHierarchicalTest(ImportBaseTest):
         )
         self.assertFalse(translation.unit_set.filter(context="hello.title").exists())
 
+    @store_eager_results()
     def test_add_conflicting_key_api(self) -> None:
         translation = self.component.source_translation
         response = self.client.post(
@@ -2734,7 +2739,11 @@ class ImportAddHierarchicalTest(ImportBaseTest):
                 "method": "add",
             },
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 202)
+        task = self.client.get(response.json()["task_url"])
+        self.assertEqual(task.status_code, 200)
+        self.assertTrue(task.json()["completed"])
+        self.assertIn("invalid key hello.title", task.json()["result"]["detail"])
         self.assertFalse(translation.unit_set.filter(context="hello.title").exists())
 
 

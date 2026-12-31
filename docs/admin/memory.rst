@@ -263,7 +263,10 @@ before schema validation.
 For TMX, both translation units and source-target pairs count toward the limit,
 including repeated or empty entries and multiple target languages. Limit failures
 are rejected before any entries are written. Accepted imports write database
-changes in batches of 1,000 entries.
+changes in batches of up to 1,000 entries, with a separate batch UTF-8 byte
+target. An individual entry larger than the batch target is written alone.
+TMX imports also limit the combined source, target, and context text of
+expanded source-target pairs to :setting:`TRANSLATION_MAX_SIZE` bytes.
 
 Uploads through the web interface must also satisfy
 :setting:`TRANSLATION_UPLOAD_MAX_SIZE` and share the per-user

@@ -3584,19 +3584,7 @@ class RepositoryOperationSerializer(ReadOnlySerializer):
     task_url = serializers.URLField(required=False)
 
 
-class UploadResultSerializer(BooleanResultSerializer):
-    not_found = serializers.IntegerField()
-    skipped = serializers.IntegerField()
-    accepted = serializers.IntegerField()
-    total = serializers.IntegerField()
-    count = serializers.IntegerField()
-
-
-class BackgroundRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(required=False, default=False)
-
-
-class TranslationCreateSerializer(BackgroundRequestSerializer):
+class TranslationCreateSerializer(ReadOnlySerializer):
     language_code = serializers.CharField()
     from_component = ComponentReferenceListField(required=False)
 
@@ -3677,14 +3665,6 @@ class BinaryUploadField(serializers.FileField):
 
 
 class UploadRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text=(
-            "Process the upload in the background. Temporary option: in 2027.1 "
-            "this field will be removed and only background processing will be supported."
-        ),
-    )
     ignore_language = serializers.BooleanField(
         required=False,
         default=False,
@@ -3832,7 +3812,6 @@ class RepoRequestSerializer(ReadOnlySerializer):
     operation = serializers.ChoiceField(
         choices=RepoOperations.choices,
     )
-    background = serializers.BooleanField(required=False, default=False)
 
 
 class CommitInfoSerializer(ReadOnlySerializer):
@@ -5825,16 +5804,7 @@ class AutoTranslateRequestSerializer(serializers.Serializer):
             else:
                 msg = f"Unsupported AutoForm field {name}: {type(field).__name__}"
                 raise TypeError(msg)
-        fields.update(AutoTranslateBackgroundSerializer().get_fields())
         return fields
-
-
-class AutoTranslateBackgroundSerializer(serializers.Serializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text="Schedule automatic translation as a background task.",
-    )
 
 
 class AutoTranslateResponseSerializer(serializers.Serializer):

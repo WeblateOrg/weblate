@@ -2128,16 +2128,18 @@ def update_checks(pk: int, update_token: str, update_state: bool = False) -> Non
     # final check pass so it sees changes made while processing targets.
     source_units = {unit.pk: unit for unit in source_translation.unit_set.all()}
     # Source translation as last
-    translations = (
+    translations: tuple[Translation, ...] = (
         *component.translation_set.exclude(pk=source_translation.pk).select_related(
             "language", "plural"
         ),
         source_translation,
     )
+    # Populate the existing Unit.all_checks cached property.
+    checks: Prefetch = Prefetch(
+        "check_set", queryset=Check.objects.order(), to_attr="all_checks"
+    )
     for translation in translations:
-        units = translation.unit_set.with_source_issues().prefetch_related(
-            Prefetch("check_set", queryset=Check.objects.order(), to_attr="all_checks")
-        )
+        units = translation.unit_set.with_source_issues().prefetch_related(checks)
         if update_state:
             units = units.select_for_update()
         for unit in units:
