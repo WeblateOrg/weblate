@@ -44,6 +44,7 @@ Weblate 2027.1.0
 * Scoped user edit reverts to the project that currently owns the string.
 * Shared one diff-rendering time budget across all forms of a translation.
 * Bounded replacement expansion in maximum length and line quality checks.
+* Hid inaccessible repository names in linked component tooltips.
 * Hide contributor names from shared background task logs while retaining actor attribution in history.
 * Bounded ITS rule namespace and attribute processing during add-on validation.
 * Keep history visibility and parent details aligned with current project and workspace access.
