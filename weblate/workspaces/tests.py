@@ -57,11 +57,13 @@ from weblate.utils.tests.network import mock_dns
 from weblate.utils.views import (
     UnsupportedPathObjectError,
     aparse_path,
+    get_paginator,
     parse_path,
     parse_path_units,
 )
 from weblate.vcs.admin import GitHubInstallationAdmin
 from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
+from weblate.vcs.gitlab import GitLabInstallation
 from weblate.vcs.tests.utils import generate_private_key
 from weblate.workspaces.admin import WorkspaceAdmin
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
@@ -314,8 +316,9 @@ class WorkspaceViewTest(BaseTestCase):
         for name in ("First workspace", "Second workspace"):
             Workspace.objects.create(name=name).add_owner(user)
 
+        anonymous = get_anonymous()
         with self.assertNumQueries(0):
-            self.assertEqual(list(Workspace.objects.relevant_to(get_anonymous())), [])
+            self.assertEqual(list(Workspace.objects.relevant_to(anonymous)), [])
 
         response = self.client.get(reverse("about"))
         self.assertEqual(response.context["navigation_workspaces"], [])
@@ -1494,6 +1497,22 @@ class WorkspaceLanguageTest(FixtureComponentTestCase):
             {self.translation.pk},
         )
 
+    def test_component_navigation_preserves_tab(self) -> None:
+        page = get_paginator(
+            self.get_request(), [self.translation] * 2, max_page_limit=1
+        )
+        with patch("weblate.workspaces.views.get_paginator", return_value=page):
+            response = self.client.get(self.scope.get_absolute_url())
+        document = html.fromstring(response.content)
+        components = document.get_element_by_id("components")
+        links = components.xpath('.//th//a[contains(@href, "sort_by=")]/@href')
+        self.assertTrue(links)
+        for link in links:
+            self.assertTrue(link.endswith("#components"), link)
+        next_page = components.xpath('.//a[@rel="next"]/@href')[0]
+        self.assertTrue(next_page.endswith("#components"), next_page)
+        self.assertEqual(components.xpath(".//form/@action"), ["#components"])
+
     def test_path_parsing(self) -> None:
         for parser in (parse_path, async_to_sync(aparse_path)):
             with self.subTest(parser=parser):
@@ -2212,6 +2231,20 @@ class WorkspaceAdminTest(BaseTestCase):
             "Admin label Alpha",
             field.widget.render("workspace", str(workspaces["Admin label Alpha"].pk)),
         )
+
+    def test_gitlab_connection_blocks_admin_removal(self) -> None:
+        workspace = Workspace.objects.create(name="GitLab workspace")
+        installation = GitLabInstallation.objects.create(
+            workspace=workspace,
+            hostname="gitlab.com",
+            target_type="Group",
+            installation_id="123",
+            target_login="example",
+        )
+        *_, protected = self.workspace_admin.get_deleted_objects(
+            [workspace], self.get_request()
+        )
+        self.assertIn(str(installation), protected)
 
     def test_workspace_groups_do_not_block_admin_removal(self) -> None:
         workspace = Workspace.objects.create(name="Admin removal workspace")

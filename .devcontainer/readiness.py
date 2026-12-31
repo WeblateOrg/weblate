@@ -31,6 +31,7 @@ TOOLS = (
     "node",
     "npm",
     "yarn",
+    "gh",
     "git",
     "msgfmt",
 )

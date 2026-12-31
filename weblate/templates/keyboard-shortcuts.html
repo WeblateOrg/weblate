@@ -15,7 +15,11 @@
                 data-bs-dismiss="modal"
                 aria-label="{% translate "Close"|force_escape %}"></button>
       </div>
-      <div class="modal-body" id="shortcuts-table-container">
+      <div class="modal-body"
+           id="shortcuts-table-container"
+           tabindex="0"
+           role="region"
+           aria-labelledby="shortcutsModal">
         <table class="table table-striped">
           <thead class="thead-dark">
             <tr>

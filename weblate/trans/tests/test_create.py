@@ -20,6 +20,7 @@ from django.urls import reverse
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 
 from weblate.auth.models import UserBlock
+from weblate.billing.models import Billing, Plan
 from weblate.lang.models import Language, get_default_lang
 from weblate.trans.actions import ActionEvents
 from weblate.trans.component_creation import get_component_branches
@@ -53,6 +54,7 @@ from weblate.utils.views import get_form_data
 from weblate.vcs.base import RepositoryError, RepositoryLock
 from weblate.vcs.git import GitRepository
 from weblate.vcs.github import GitHubAppCredentials, GitHubInstallation
+from weblate.vcs.gitlab import GitLabAppCredentials
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.tests.utils import generate_private_key
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
@@ -122,6 +124,55 @@ class CreateTest(ViewTestCase):
             slug="p2",
             workspace=billing.workspace_id,
         )
+
+    @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
+    @override_settings(OFFER_HOSTING=True, PAYMENT_ENABLED=True)
+    def test_repeat_libre_trial_pending_approval(self) -> None:
+        plan = Plan.objects.create(
+            name="Libre",
+            slug="libre",
+            price=0,
+            limit_projects=1,
+            display_limit_projects=1,
+        )
+        self.client.post(reverse("trial"), {"plan": "libre"})
+        pending = Billing.objects.get(plan=plan)
+        self.client_create_project(True, workspace=pending.workspace_id)
+        pending.libre_request_pending = True
+        pending.save(update_fields=["libre_request_pending"])
+
+        hosting = reverse("hosting")
+        link = f'<a class="btn btn-primary" href="{hosting}">Ask for Libre hosting</a>'
+        for view in ("create-project", "create-project-import"):
+            with self.subTest(view=view):
+                response = self.client.get(reverse(view))
+                self.assertContains(response, link, html=True)
+                self.assertContains(response, "past due or over its limits")
+                self.assertContains(response, "Check your billing status")
+        with self.settings(PAYMENT_ENABLED=False):
+            self.assertContains(
+                self.client.get(reverse("create-project")), link, html=True
+            )
+        with self.settings(OFFER_HOSTING=False):
+            self.assertNotContains(
+                self.client.get(reverse("create-project")), link, html=True
+            )
+
+        response = self.client.get(hosting)
+        self.assertContains(
+            response, '<input type="hidden" name="plan" value="libre">', html=True
+        )
+        reset_rate_limit("trial", user=self.user)
+        response = self.client.post(reverse("trial"), {"plan": "libre"}, follow=True)
+        new_trial = Billing.objects.exclude(pk=pending.pk).get(plan=plan)
+        self.assertRedirects(
+            response, f"{reverse('create-project')}?workspace={new_trial.workspace_id}"
+        )
+        self.assertTrue(response.context["can_create"])
+        self.assertTrue(new_trial.is_libre_trial)
+        self.assertNotEqual(new_trial.workspace_id, pending.workspace_id)
+        pending.refresh_from_db()
+        self.assertTrue(pending.libre_request_pending)
 
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
     def test_create_project_rechecks_billing_after_form_validation(self) -> None:
@@ -726,6 +777,33 @@ class CreateTest(ViewTestCase):
         self.assertContains(response, "po/*.po")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    @override_settings(CONTACT_FORM="reply-to")
+    def test_create_component_ssh_host_key_error(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        with patch.object(
+            Component,
+            "clean_repo",
+            side_effect=Component.ssh_host_key_error(mismatch=True),
+        ):
+            response = self.client.post(
+                reverse("create-component-vcs"),
+                {
+                    "name": "Create Component",
+                    "slug": "create-component",
+                    "project": self.project.pk,
+                    "vcs": "git",
+                    "repo": self.component.repo,
+                    "source_language": get_default_lang(),
+                },
+            )
+        self.assertContains(
+            response, "The SSH host key for the repository has changed."
+        )
+        self.assertContains(response, f'href="{reverse("manage-ssh")}"')
+        self.assertNotContains(response, "?t=ssh")
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_create_component_query_string_is_not_submitted(self) -> None:
         self.user.is_superuser = True
         self.user.save()
@@ -1036,6 +1114,25 @@ class CreateTest(ViewTestCase):
 
         self.assertNotIn("github_app_import_url", response.context)
         self.assertNotContains(response, "stale-org/repo1")
+
+    @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
+    def test_create_component_gitlab_import(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        self.project.workspace = Workspace.objects.create(name="GitLab workspace")
+        self.project.save(update_fields=["workspace"])
+        url = reverse("create-component", query={"project": self.project.pk})
+        response = self.client.get(url)
+        self.assertNotIn("gitlab_import_url", response.context)
+        self.assertNotContains(response, "From GitLab")
+        GitLabAppCredentials.objects.create(
+            hostname="gitlab.com", client_id="client", client_secret="secret"
+        )
+        response = self.client.get(url)
+        picker = reverse("gitlab-repositories", query={"project": self.project.pk})
+        self.assertEqual(response.context["gitlab_import_url"], picker)
+        self.assertContains(response, picker)
+        self.assertContains(response, "From GitLab")
 
     @modify_settings(INSTALLED_APPS={"remove": "weblate.billing"})
     def test_create_component_hides_github_app_install_link_for_project_admin(

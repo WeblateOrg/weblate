@@ -1,0 +1,28 @@
+{% load i18n permissions %}
+
+{% perm 'management.use' as can_use_management %}
+{% perm 'management.configure' as can_configure %}
+{% if analysis.ssh_host_key_mismatch %}
+  <p>
+    {% translate "The SSH host key for the repository has changed." %}
+    {% if can_use_management and can_configure %}
+      {% translate "Verify the new fingerprint, remove the stored host key, and add the new one." %}
+    {% else %}
+      {% translate "Ask the server administrators to verify the new fingerprint and update the stored host key." %}
+    {% endif %}
+  </p>
+{% elif analysis.ssh_host_key_unverified %}
+  <p>
+    {% translate "Weblate could not verify the SSH host key for the repository." %}
+    {% if can_use_management and can_configure %}
+      {% translate "Verify the fingerprint and add the host key." %}
+    {% else %}
+      {% translate "Ask the server administrators to verify the fingerprint and add the host key." %}
+    {% endif %}
+  </p>
+{% endif %}
+{% if can_use_management and can_configure %}
+  <p><a class="btn btn-primary" href="{% url 'manage-ssh' %}">{% translate "Manage SSH keys" %}</a></p>
+{% elif contact_form != "disabled" %}
+  <p><a class="btn btn-primary" href="{% url 'contact' %}?t=ssh">{% translate "Contact server administrators" %}</a></p>
+{% endif %}

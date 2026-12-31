@@ -184,7 +184,7 @@ if TYPE_CHECKING:
     from weblate.lang.models import LanguageQuerySet
     from weblate.machinery.types import SettingsDict
     from weblate.trans.file_format_params import FileFormatParams
-    from weblate.trans.models.translation import NewUnitParams
+    from weblate.trans.models.translation import NewUnitParams, NewUnitSaveParams
     from weblate.utils.params import BaseParam
 
 
@@ -2356,9 +2356,11 @@ class TranslatorWorkReportsForm(forms.Form):
         return cleaned
 
 
-class CleanRepoMixin:
-    cleaned_data: dict[str, Any]
+class CleanRepoMixin(forms.Form):
     request: AuthenticatedHttpRequest
+
+    def has_ssh_host_key_error(self) -> bool:
+        return self.has_error("repo", "ssh_host_key")
 
     def clean_repo(self) -> str | None:
         repo = self.cleaned_data.get("repo")
@@ -2802,6 +2804,7 @@ class ComponentSettingsForm(
             "auto_lock_error",
             "manage_units",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
         )
         # ruff: ignore[mutable-class-default]
@@ -2865,6 +2868,7 @@ class ComponentSettingsForm(
                     Fieldset(
                         gettext("Glossary"),
                         "is_glossary",
+                        "glossary_term_review",
                         "glossary_color",
                     ),
                     css_id="basic",
@@ -3421,6 +3425,30 @@ class ManagedProjectFormMixin:
         return project
 
 
+def validate_restricted_project_move(
+    instance: Component | Category, project: Project, user: User
+) -> None:
+    """Keep restricted content out of projects with public-only billing plans."""
+    if project.pk == instance.project_id or user.is_superuser:
+        return
+    # Avoid an import cycle between auth permissions and translation forms.
+    from weblate.auth.permissions import billing_plan_allows_access_control  # ruff: ignore[import-outside-top-level]
+
+    if billing_plan_allows_access_control(project):
+        return
+    restricted = (
+        instance.restricted
+        if isinstance(instance, Component)
+        else instance.all_components.filter(restricted=True).exists()
+    )
+    if restricted:
+        raise ValidationError(
+            gettext(
+                "The target project's billing plan does not allow restricted components."
+            )
+        )
+
+
 class ComponentProjectForm(ManagedProjectFormMixin, ComponentNameForm):
     project = forms.ModelChoiceField(
         queryset=Project.objects.none(), label=gettext_lazy("Project")
@@ -3758,7 +3786,9 @@ class ComponentRenameForm(
     def clean_project(self) -> Project:
         # The rename view checks source and destination project permissions
         # after it can distinguish a name change from a storage path change.
-        return self.cleaned_data["project"]
+        project = self.cleaned_data["project"]
+        validate_restricted_project_move(self.instance, project, self.request.user)
+        return project
 
 
 class ComponentLinkAddForm(ManagedProjectFormMixin, forms.Form):
@@ -3865,6 +3895,11 @@ class CategoryRenameForm(ManagedProjectFormMixin, SettingsBaseForm):
         self.fields["category"].queryset = self.instance.project.category_set.exclude(
             pk=self.instance.pk
         )
+
+    def clean_project(self) -> Project:
+        project = super().clean_project()
+        validate_restricted_project_move(self.instance, project, self.request.user)
+        return project
 
 
 class AddCategoryForm(SettingsBaseForm):
@@ -4548,6 +4583,30 @@ class NewUnitBaseForm(forms.Form):
 
     def patch_fields(self) -> None:
         self.fields["variant"].queryset = self.translation.unit_set.all()
+        if self.translation.component.is_glossary:
+            self.patch_glossary_fields()
+
+    def patch_glossary_fields(self) -> None:
+        self.fields.pop("auto_context", None)
+        self.fields.setdefault(
+            "explanation",
+            forms.CharField(label=gettext_lazy("Explanation"), required=False),
+        )
+        self.fields["glossary_meaning"] = forms.BooleanField(
+            widget=forms.HiddenInput, required=False
+        )
+        self.fields["existing_glossary_source"] = forms.IntegerField(
+            widget=forms.HiddenInput, required=False
+        )
+
+    def save_kwargs(self) -> NewUnitSaveParams:
+        result: NewUnitSaveParams = {**self.as_kwargs()}
+        if "glossary_meaning" in self.fields:
+            result["glossary_meaning"] = self.cleaned_data["glossary_meaning"]
+            result["existing_glossary_source"] = self.cleaned_data[
+                "existing_glossary_source"
+            ]
+        return result
 
     def clean(self) -> None:
         try:
@@ -4561,16 +4620,26 @@ class NewUnitBaseForm(forms.Form):
         return ""
 
     def as_kwargs(self) -> NewUnitParams:
+        context = self.cleaned_data.get("context", "")
+        if existing_source := self.cleaned_data.get("existing_glossary_source"):
+            try:
+                context = self.translation.component.source_translation.unit_set.get(
+                    pk=existing_source
+                ).context
+            except Unit.DoesNotExist as error:
+                raise ValidationError(
+                    gettext("Select an existing term in this glossary.")
+                ) from error
         flags = Flags()
         flags.merge(self.get_glossary_flags())
         variant = self.cleaned_data.get("variant")
         if variant:
             flags.set_value("variant", variant.source)
         return {
-            "context": self.cleaned_data.get("context", ""),
+            "context": context,
             "source": self.cleaned_data["source"],
             "target": self.cleaned_data.get("target"),
-            "extra_flags": flags.format(),
+            "extra_flags": flags.format_for_storage(),
             "explanation": self.cleaned_data.get("explanation", ""),
             "auto_context": self.cleaned_data.get("auto_context", False),
         }
@@ -4636,7 +4705,9 @@ class NewMonolingualUnitForm(NewUnitBaseForm):
         super().patch_fields()
         self.fields["source"].widget.profile = self.user.profile
         self.fields["source"].widget.is_source_plural = self.is_source_plural
-        self.fields["source"].initial = Unit(translation=self.translation, id_hash=0)
+        self.fields["source"].initial = self.fields["source"].widget.unit = Unit(
+            translation=self.translation, id_hash=0
+        )
 
 
 class NewBilingualSourceUnitForm(NewUnitBaseForm):
@@ -4662,7 +4733,7 @@ class NewBilingualSourceUnitForm(NewUnitBaseForm):
         self.fields["context"].label = self.translation.component.context_label
         self.fields["source"].widget.profile = self.user.profile
         self.fields["source"].widget.is_source_plural = self.is_source_plural
-        self.fields["source"].initial = Unit(
+        self.fields["source"].initial = self.fields["source"].widget.unit = Unit(
             translation=self.translation.component.source_translation, id_hash=0
         )
 
@@ -4680,7 +4751,9 @@ class NewBilingualUnitForm(NewBilingualSourceUnitForm):
         super().patch_fields()
         self.fields["target"].widget.profile = self.user.profile
         self.fields["target"].widget.is_source_plural = self.is_source_plural
-        self.fields["target"].initial = Unit(translation=self.translation, id_hash=0)
+        self.fields["target"].initial = self.fields["target"].widget.unit = Unit(
+            translation=self.translation, id_hash=0
+        )
 
 
 class GlossaryAddMixin(NewUnitBaseForm):
@@ -4726,6 +4799,12 @@ class GlossaryAddMixin(NewUnitBaseForm):
         if not self.can_edit_terminology() and self.cleaned_data.get("terminology"):
             raise ValidationError(
                 gettext("You do not have permission to create terminology.")
+            )
+        if self.cleaned_data.get("forbidden") and self.cleaned_data.get("read_only"):
+            raise ValidationError(
+                gettext(
+                    "A glossary entry cannot be both untranslatable and forbidden in the same language."
+                )
             )
         super().clean()
 

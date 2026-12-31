@@ -81,6 +81,9 @@ def cleanup_social_auth() -> None:
         age = now() - timedelta(seconds=lifetime)
         Code.objects.filter(verified=False, timestamp__lte=age).delete()
 
+    from weblate.accounts.sessions import cleanup_sessions  # ruff: ignore[import-outside-top-level]
+
+    cleanup_sessions()
     Partial.cleanup_expired()
     Association.cleanup_expired()
 

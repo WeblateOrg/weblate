@@ -96,7 +96,14 @@ from social_core.exceptions import (
     SocialAuthBaseException,
 )
 from social_core.utils import PARTIAL_TOKEN_SESSION_NAME, partial_pipeline_result
-from social_django.utils import Storage, load_backend, load_strategy
+from social_django.constants import IDP_LAUNCH_FIELD, LaunchBridge
+from social_django.utils import (
+    Storage,
+    is_launch_bridge_enabled,
+    load_backend,
+    load_strategy,
+)
+from social_django.views import auth as social_django_auth
 from social_django.views import complete, disconnect
 
 from weblate.accounts.auth import WeblateUserBackend
@@ -153,6 +160,7 @@ from weblate.accounts.forms import (
     UserSettingsForm,
     WebAuthnTokenForm,
 )
+from weblate.accounts.idp_launch import IDP_LAUNCH_SESSION
 from weblate.accounts.import_data import import_user_settings
 from weblate.accounts.inactivity import account_expiry_days
 from weblate.accounts.models import AuditLog, Subscription, VerifiedEmail
@@ -167,7 +175,17 @@ from weblate.accounts.notifications import (
 )
 from weblate.accounts.oidc import prepare_oidc_login
 from weblate.accounts.pipeline import adjust_primary_mail
-from weblate.accounts.strategy import InvitationStrategy, WeblateStrategy
+from weblate.accounts.sessions import (
+    active_sessions,
+    lock_session_user,
+    revoke_other_sessions,
+    session_id,
+)
+from weblate.accounts.strategy import (
+    InvitationStrategy,
+    RemovalStrategy,
+    WeblateStrategy,
+)
 from weblate.accounts.tasks import notify_email_conflict
 from weblate.accounts.templatetags.authnames import get_auth_name
 from weblate.accounts.utils import (
@@ -186,7 +204,6 @@ from weblate.accounts.utils import (
     adjust_session_expiry,
     clear_pending_first_factor,
     clear_second_factor_session,
-    cycle_session_keys,
     get_key_name,
     grant_first_factor,
     grant_sensitive_verification,
@@ -194,7 +211,6 @@ from weblate.accounts.utils import (
     has_recent_first_factor_verification,
     has_recent_second_factor,
     has_recent_sensitive_verification,
-    invalidate_reset_codes,
     lock_user,
     remove_user,
     require_sensitive_verification,
@@ -258,6 +274,7 @@ from weblate.utils.zammad import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from uuid import UUID
 
     from django.forms import Form
 
@@ -287,6 +304,7 @@ CONTACT_SUBJECTS = {
     "hosting": "Commercial hosting",
     "account": "Suspicious account activity",
     "trial": "Trial extension request",
+    "ssh": "SSH host key verification",
 }
 
 ANCHOR_RE = re.compile(r"^#[a-z]+$")
@@ -367,8 +385,8 @@ def mail_admins_contact(
     email: str,
     to: list[str],
     raise_invalid_email: bool = False,
-) -> None:
-    """Send a message to the admins, as defined by the ADMINS setting."""
+) -> bool:
+    """Return whether the mail backend or Zammad accepted the message."""
     LOGGER.info("contact form from %s", email)
     subject = f"{settings.EMAIL_SUBJECT_PREFIX}{subject}"
     body = MESSAGE_TEMPLATE.format(
@@ -383,7 +401,7 @@ def mail_admins_contact(
     elif not settings.ADMINS:
         messages.error(request, gettext("Could not send message to administrator."))
         LOGGER.error("ADMINS not configured, cannot send message")
-        return
+        return False
 
     if settings.ZAMMAD_URL and len(to) == 1 and to[0].endswith("@weblate.org"):
         try:
@@ -397,12 +415,7 @@ def mail_admins_contact(
             if raise_invalid_email and isinstance(error, ZammadInvalidEmailError):
                 raise
             messages.error(request, str(error))
-        else:
-            messages.success(
-                request,
-                gettext("Your request has been sent, you will shortly hear from us."),
-            )
-
+            return False
     else:
         headers = get_email_headers("contact")
         sender = format_address(name, email)
@@ -417,12 +430,15 @@ def mail_admins_contact(
             subject=subject, body=body, to=to, from_email=from_email, headers=headers
         )
 
-        mail.send(fail_silently=False)
+        if not mail.send(fail_silently=False):
+            messages.error(request, gettext("Could not send message to administrator."))
+            return False
 
-        messages.success(
-            request,
-            gettext("Your request has been sent, you will shortly hear from us."),
-        )
+    messages.success(
+        request,
+        gettext("Your request has been sent, you will shortly hear from us."),
+    )
+    return True
 
 
 def redirect_profile(page: str | None = None):
@@ -695,6 +711,9 @@ def profile_settings(
             "new_backends": new_backends,
             "has_email_auth": "email" in all_backends,
             "auditlog": user.auditlog_set.order()[:20],
+            "active_sessions": active_sessions(user)
+            .annotate(is_current=Q(pk=session_id(request)))
+            .order_by("-is_current", "-last_activity", "pk"),
             "saved_searches": user.savedsearch_set.order(),
             "totp_keys": user.totpdevice_set.filter(confirmed=True),
             "webauthn_keys": user.webauthncredential_set.all(),
@@ -713,26 +732,36 @@ def user_remove(request: AuthenticatedHttpRequest):
     if request.method == "POST":
         check_account_edit_access(request.user)
     is_confirmation = "remove_confirm" in request.session
-    if is_confirmation:
-        if request.method == "POST":
+    if not is_confirmation and not request.user.email:
+        messages.error(
+            request,
+            gettext(
+                "An account e-mail address is required to confirm account removal."
+            ),
+        )
+        return redirect_profile("#account")
+    form_class = (
+        PasswordConfirmForm
+        if not is_confirmation and request.user.has_usable_password()
+        else EmptyConfirmForm
+    )
+    confirm_form = form_class(
+        request, request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST" and confirm_form.is_valid():
+        if is_confirmation:
             remove_user(request.user, request)
             rotate_token(request)
             auth_logout(request)
             messages.success(request, gettext("Your account has been removed."))
             return redirect("home")
-        confirm_form = EmptyConfirmForm(request)
 
-    elif request.method == "POST":
-        confirm_form = PasswordConfirmForm(request, request.POST)
-        if confirm_form.is_valid():
-            store_userid(request, remove=True)
-            request.GET = {"email": request.user.email}  # type: ignore[assignment]
-            AuditLog.objects.create(
-                request.user, request, "removal-request", **request.GET
-            )
-            return send_email_confirmation(request)
-    else:
-        confirm_form = PasswordConfirmForm(request)
+        store_userid(request, remove=True)
+        request.GET = {"email": request.user.email}  # type: ignore[assignment]
+        AuditLog.objects.create(
+            request.user, request, "removal-request", email=request.user.email
+        )
+        return send_email_confirmation(request)
 
     return render(
         request,
@@ -2188,22 +2217,76 @@ def store_userid(
 @require_POST
 @login_required
 @csrf_protect
+def terminate_sessions(
+    request: AuthenticatedHttpRequest, identifier: UUID | None = None
+):
+    """Authorize a browser session action before staging verification."""
+    if identifier is not None and (
+        identifier == session_id(request)
+        or not active_sessions(request.user).filter(pk=identifier).exists()
+    ):
+        raise Http404
+    if not has_recent_sensitive_verification(request):
+        return stage_sensitive_submission(
+            request,
+            "terminate-sessions",
+            f"{reverse('profile')}#security",
+            identifier=identifier,
+        )
+    return submit_termination(
+        request, Submission(request.POST, request.GET), identifier
+    )
+
+
+@sensitive_operation("terminate-sessions")
+def submit_termination(
+    request: AuthenticatedHttpRequest,
+    _submission: Submission,
+    identifier: UUID | str | None,
+):
+    def terminate(user: User) -> None:
+        request.user = user
+        if not has_recent_sensitive_verification(request):
+            raise PermissionDenied
+        if identifier is None:
+            AuditLog.objects.create(user, request, "sessions-end")
+            return
+        deleted, _ = (
+            active_sessions(user)
+            .exclude(pk=session_id(request))
+            .filter(pk=identifier)
+            .delete()
+        )
+        if not deleted:
+            raise Http404
+        AuditLog.objects.create(user, request, "session-end")
+
+    if identifier is None:
+        revoke_other_sessions(request, terminate)
+        messages.success(request, gettext("All other sessions have been signed out."))
+    else:
+        with transaction.atomic():
+            terminate(lock_session_user(request))
+        messages.success(request, gettext("The session has been signed out."))
+    return redirect_profile("#security")
+
+
+class DisconnectRejectedError(Exception):
+    """Abort the whole disconnect transaction without rotating the session."""
+
+
+@require_POST
+@login_required
+@csrf_protect
 def social_disconnect(
     request: AuthenticatedHttpRequest, backend: str, association_id: int | None = None
 ):
-    """
-    Disconnect social authentication.
-
-    Uses social_django.views.disconnect for configured backends and removes
-    stored associations locally when a backend is no longer available.
-
-    - Requires POST (to avoid CSRF on auth)
-    - Blocks disconnecting the last identity or verified e-mail
-    """
+    """Remove identities and revoke other sessions as one account change."""
     if not has_recent_sensitive_verification(request):
         return sensitive_verification_redirect(
             request, f"{reverse('profile')}#security"
         )
+    configured = True
     try:
         get_backend(settings.AUTHENTICATION_BACKENDS, backend)
     except AuthConfigurationError as error:
@@ -2212,62 +2295,53 @@ def social_disconnect(
         if association_id is None:
             msg = "Association not found"
             raise Http404(msg) from error
-        return disconnect_missing_backend(request, backend, association_id)
+        configured = False
 
-    if not can_disconnect_social_auth(request, backend, association_id):
+    def remove(user: User) -> HttpResponse:
+        request.user = user
+        if not has_recent_sensitive_verification(request):
+            raise PermissionDenied
+        selected = user.social_auth.select_for_update().filter(provider=backend)
+        if association_id is not None:
+            selected = selected.filter(pk=association_id)
+        entries = list(selected.order_by("pk"))
+        if not entries:
+            raise Http404
+        ids = [entry.pk for entry in entries]
+        if not user.social_auth.exclude(pk__in=ids).exists():
+            messages.error(request, gettext("Could not remove user identity"))
+            raise DisconnectRejectedError
+        if (
+            not VerifiedEmail.objects.filter(social__user=user)
+            .exclude(social_id__in=ids)
+            .exists()
+        ):
+            messages.error(
+                request,
+                gettext(
+                    "Add another identity by confirming your e-mail address first."
+                ),
+            )
+            raise DisconnectRejectedError
+
+        if configured:
+            response = disconnect(request, backend, association_id)
+            if user.social_auth.filter(pk__in=ids).exists():
+                raise DisconnectRejectedError
+            return response
+
+        adjust_primary_mail(load_strategy(request), entries, user)
+        for entry in entries:
+            AuditLog.objects.create(
+                user, request, "auth-disconnect", method=backend, name=entry.uid
+            )
+            entry.delete()
         return redirect_profile("#security")
 
-    return disconnect(request, backend, association_id)
-
-
-def can_disconnect_social_auth(
-    request: AuthenticatedHttpRequest, backend: str, association_id: int | None
-) -> bool:
-    """Keep an identity and a verified e-mail after disconnection."""
-    if request.user.social_auth.count() <= 1:
-        messages.error(request, gettext("Could not remove user identity"))
-        return False
-
-    # Block removal of last verified email
-    verified = VerifiedEmail.objects.filter(social__user=request.user).exclude(
-        social__provider=backend, social_id=association_id
-    )
-    if not verified.exists():
-        messages.error(
-            request,
-            gettext("Add another identity by confirming your e-mail address first."),
-        )
-        return False
-
-    return True
-
-
-def disconnect_missing_backend(
-    request: AuthenticatedHttpRequest, backend: str, association_id: int
-) -> HttpResponse:
-    """Remove a stored identity whose authentication backend is unavailable."""
-    with transaction.atomic():
-        User.objects.select_for_update().get(pk=request.user.pk)
-        association = get_object_or_404(
-            request.user.social_auth, pk=association_id, provider=backend
-        )
-        if not can_disconnect_social_auth(request, backend, association_id):
-            return redirect_profile("#security")
-
-        entries = [association]
-        invalidate_reset_codes(user=request.user, entries=entries)
-        cycle_session_keys(request, request.user)
-        adjust_primary_mail(load_strategy(request), entries, request.user)
-        AuditLog.objects.create(
-            request.user,
-            request,
-            "auth-disconnect",
-            method=backend,
-            name=association.uid,
-        )
-        association.delete()
-
-    return redirect_profile("#security")
+    try:
+        return revoke_other_sessions(request, remove)
+    except DisconnectRejectedError:
+        return redirect_profile("#security")
 
 
 @never_cache
@@ -2284,6 +2358,12 @@ def social_auth(request: AuthenticatedHttpRequest, backend: str):
     - Stores current user in session (to avoid CSRF upon completion)
     - Stores session ID in the request URL if needed
     """
+    if IDP_LAUNCH_FIELD in request.POST and is_launch_bridge_enabled(LaunchBridge.IDP):
+        request.session.pop(IDP_LAUNCH_SESSION, None)
+        if request.user.is_authenticated:
+            # Let the bridge validate the redirect without starting association.
+            return social_django_auth(request, backend)
+
     pending_proof = request.session.get(SESSION_FIRST_FACTOR_SSO)
     provider_proof = valid_first_factor_sso_intent(request, pending_proof, backend)
     if (
@@ -2388,6 +2468,42 @@ def auth_redirect_state(request: AuthenticatedHttpRequest):
     )
 
 
+# Custom backends can supply arbitrary strings, including identifying data.
+AUTH_LOG_CLAIMS = {
+    "_claim_names",
+    "acr",
+    "at_hash",
+    "aud",
+    "auth_time",
+    "azp",
+    "email",
+    "email_verified",
+    "exp",
+    "groups",
+    "iat",
+    "iss",
+    "kid",
+    "nonce",
+    "roles",
+    "sub",
+}
+AUTH_LOG_PARAMETERS = {
+    "EMAIL_VERIFIED_KEY",
+    "GROUPS_KEY",
+    "GROUPS_MAP",
+    "GROUPS_MISSING_AS_EMPTY",
+    "ID_KEY",
+    "KEY",
+    "LEGACY_ID_KEYS",
+    "NONCE_LIFETIME",
+    "OIDC_ENDPOINT",
+    "SECRET",
+    "code",
+    "redirect_state",
+    "state",
+}
+
+
 def get_auth_failure_log_details(
     request: AuthenticatedHttpRequest, backend: str, error: Exception
 ) -> list[str]:
@@ -2403,6 +2519,16 @@ def get_auth_failure_log_details(
         details.extend(
             [f"code={error.code}", f"source={error.source}", f"stage={error.stage}"]
         )
+        if error.claim in AUTH_LOG_CLAIMS:
+            details.append(f"claim={error.claim}")
+        if error.parameter in AUTH_LOG_PARAMETERS:
+            details.append(f"parameter={error.parameter}")
+        if error.context.get("reason") == "userinfo_subject_mismatch":
+            details.append("reason=userinfo_subject_mismatch")
+        if error.status_code is not None:
+            details.append(f"status_code={error.status_code}")
+        if error.__cause__ is not None:
+            details.append(f"cause={type(error.__cause__).__name__}")
     return details
 
 
@@ -2568,14 +2694,17 @@ def get_auth_error_policy(
 def handle_auth_error(
     request: AuthenticatedHttpRequest, backend: str, error: Exception
 ):
+    # Record rejected links outside the rolled-back authentication transaction.
+    if (
+        isinstance(error, SocialAuthBaseException)
+        and error.code == "email_in_use"
+        and (owner := error.context.get("weblate_owner"))
+        and (user := User.objects.filter(pk=owner).first())
+    ):
+        AuditLog.objects.create(user, request, "connect")
     policy = get_auth_error_policy(request, backend, error)
     if policy.reportable:
         details = get_auth_failure_log_details(request, backend, error)
-        if isinstance(error, SocialAuthBaseException):
-            if error.status_code is not None:
-                details.append(f"status_code={error.status_code}")
-            if error.__cause__ is not None:
-                details.append(f"cause={type(error.__cause__).__name__}")
         report_error(policy.cause, extra_log=", ".join(details))
     else:
         log_handled_auth_failure(request, backend, error)
@@ -2604,7 +2733,7 @@ def register_invited_superuser(
         store_userid(request)
         request.weblate_email_confirmation = True
         strategy.invitation_id = str(invitation.pk)
-        strategy.registration_data = {
+        strategy.email_data = {
             "email": invitation.email,
             "username": username,
             "fullname": full_name,
@@ -2659,6 +2788,36 @@ def register_invited_superuser(
     return redirect("password")
 
 
+def confirm_removal_email(request: AuthenticatedHttpRequest) -> HttpResponseBase:
+    """Run only the removal challenge when email sign-in is disabled."""
+    strategy = RemovalStrategy(Storage, request)
+    request.social_strategy = strategy
+    if getattr(request, "weblate_email_confirmation", False):
+        if not request.session.get("account_remove"):
+            raise Http404
+        # user_remove supplies the account address. Ignore any submitted fields.
+        strategy.email_data = {"email": request.GET["email"]}
+    backend = strategy.get_backend(
+        "email", redirect_uri=reverse("social:complete", args=("email",))
+    )
+    request.backend = backend
+    if strategy.email_data is not None:
+        result = backend.complete(user=request.user)
+    else:
+        resume = partial_pipeline_result(backend, request.user)
+        if resume.response is not None:
+            return resume.response
+        if resume.halt:
+            return redirect("login")
+        if not resume.partial:
+            raise Http404
+        result = backend.continue_pipeline(resume.partial)
+        strategy.clean_partial_pipeline(resume.partial.token)
+    if not isinstance(result, HttpResponseBase):
+        raise Http404
+    return result
+
+
 def send_email_confirmation(request: AuthenticatedHttpRequest) -> HttpResponse:
     """Start e-mail authentication after a Weblate form has validated the request."""
     request.weblate_email_confirmation = True
@@ -2692,6 +2851,12 @@ def social_complete(request: AuthenticatedHttpRequest, backend: str):
         # Keep recovery ownership checks locked through identity association
         # and password reset, including resumed e-mail pipelines.
         with transaction.atomic() if backend == "email" else nullcontext():
+            if (
+                backend == "email"
+                and request.user.is_authenticated
+                and "email" not in get_auth_keys()
+            ):
+                return confirm_removal_email(request)
             response = complete(request, backend)
     except (SocialAuthBaseException, ValidationError) as error:
         strategy = getattr(request, "social_strategy", None)
@@ -2875,15 +3040,15 @@ class RecoveryCodesView(TemplateView):
     template_name = "accounts/recovery-codes.html"
 
     def post(self, request, *args, **kwargs):
-        if not has_recent_second_factor(request):
+        if not has_recent_sensitive_verification(request):
             return stage_sensitive_submission(
                 request, "generate-recovery-codes", request.path
             )
         return generate_recovery_codes(request, Submission(request.POST, request.GET))
 
     def get(self, request, *args, **kwargs):
-        if not has_recent_second_factor(request):
-            return second_factor_verification_redirect(request, request.path)
+        if not has_recent_sensitive_verification(request):
+            return sensitive_verification_redirect(request, request.path)
         user = request.user
         AuditLog.objects.create(user, request, "recovery-show")
         return super().get(request, *args, **kwargs)
@@ -3090,12 +3255,19 @@ def check_webauthn_registration(request):
 
 
 class WeblateBeginCredentialRegistrationView(BeginCredentialRegistrationView):
+    def user_is_mfa_enrolled(self, user):
+        # Recovery codes alone are not a configured second factor in Weblate.
+        return user.profile.has_2fa
+
     def initial(self, request, *args, **kwargs):
         check_webauthn_registration(request)
         return super().initial(request, *args, **kwargs)
 
 
 class WeblateCompleteCredentialRegistrationView(CompleteCredentialRegistrationView):
+    def user_is_mfa_enrolled(self, user):
+        return user.profile.has_2fa
+
     def initial(self, request, *args, **kwargs):
         check_webauthn_registration(request)
         return super().initial(request, *args, **kwargs)

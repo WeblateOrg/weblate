@@ -29,7 +29,7 @@
     {% translate "You can use the following widgets to promote translation of your project. They can increase the visibility of your translation projects and bring in new contributors." %}
   </p>
 
-  <div id="widgets-data" data-json='{{ widgets_json }}' style="display: none;"></div>
+  <div id="widgets-data" data-json='{{ widgets_json }}' hidden></div>
   <div class="row mt-4">
     <div class="col-md-4">
       <div class="widget-card p-3">
@@ -73,7 +73,7 @@
       <div class="widget-card p-3">
         <h4>{% translate "Live Preview" %}</h4>
         <div class="preview-box" id="preview">
-          <img id="widget-image" src="data:," alt="" style="max-width: 500px" />
+          <img id="widget-image" src="data:," alt="" />
         </div>
       </div>
 

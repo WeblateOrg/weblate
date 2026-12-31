@@ -897,8 +897,8 @@ class AddonBaseTest(TestAddonMixin, ComponentTestCase):
         with CaptureQueriesContext(connection) as queries:
             addon_change.run([change.pk])
 
-        # Includes prefetching the history actor.
-        self.assertEqual(12, len(queries), [query["sql"] for query in queries])
+        # Includes prefetching the history actor and current component project.
+        self.assertEqual(13, len(queries), [query["sql"] for query in queries])
         component_queries = [
             query["sql"]
             for query in queries
@@ -931,8 +931,8 @@ class AddonBaseTest(TestAddonMixin, ComponentTestCase):
         with CaptureQueriesContext(connection) as queries:
             addon_change.run([change.pk])
 
-        # Includes prefetching the history actor and category paths for rendering.
-        self.assertEqual(16, len(queries), [query["sql"] for query in queries])
+        # Includes the history actor, current project and category paths.
+        self.assertEqual(17, len(queries), [query["sql"] for query in queries])
         activity_log_select_queries = [
             query["sql"]
             for query in queries
@@ -7048,6 +7048,7 @@ class ViewTests(ViewTestCase):
     def test_list(self) -> None:
         response = self.client.get(reverse("addons", kwargs=self.kw_component))
         self.assertContains(response, "Generate MO files")
+        self.assertNotContains(response, 'id="management-menu"')
 
     def test_nonexisting(self) -> None:
         identifier = "weblate.addon.nonexisting"
@@ -7314,6 +7315,7 @@ class ViewTests(ViewTestCase):
         response = self.client.get(reverse("addons", kwargs=self.kw_project_path))
 
         self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="management-menu"')
         targets = {change.target for change in response.context["last_changes"]}
         self.assertIn(project_target, targets)
         self.assertNotIn(component_target, targets)
@@ -8381,6 +8383,42 @@ class DiscoveryTest(ReusableViewTestCase):
         with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
             addon.post_update(self.component, "", False, [])
         self.assertEqual(Component.objects.filter(repo=link).count(), 4)
+
+    def test_format_preview_and_exclusion(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        data = {
+            "name": "weblate.discovery.discovery",
+            "form": "1",
+            "file_format": "po",
+            "discovery_method": "format",
+            "include": ".*/.*",
+            "exclude": r"po-mono/\*\.po",
+            "name_template": "{{ directory }}",
+        }
+        scan = DiscoveryResults(
+            [
+                DiscoveryResult({"file_format": "po", "filemask": mask})
+                for mask in ("second-po/*.po", "po-mono/*.po")
+            ]
+        )
+        url = reverse("addons", kwargs=self.kw_component)
+        with patch("weblate.trans.discovery.discover", return_value=scan):
+            response = self.client.post(url, data, follow=True)
+            self.assertContains(response, 'data-exclude-path="second-po/*.po"')
+            self.assertContains(response, "Excluded paths and matching expressions")
+            self.assertContains(
+                response, "Automatically discover new components of this file format."
+            )
+            self.assertContains(response, 'id="id_confirm"')
+            self.client.post(url, {**data, "confirm": "on"}, follow=True)
+        addon = self.component.addon_set.get(name=data["name"])
+        self.assertEqual(addon.configuration["exclude"], data["exclude"])
+        self.assertEqual(addon.configuration["discovery_method"], "format")
+        self.assertEqual(
+            set(self.component.linked_children.values_list("filemask", flat=True)),
+            {"second-po/*.po"},
+        )
 
     def test_form(self) -> None:
         self.user.is_superuser = True
@@ -12852,6 +12890,7 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                     reverse("manage-addons"), {"name": addon_class.name}
                 )
                 self.assertContains(response, text)
+                self.assertContains(response, 'id="management-menu"')
                 self.assertContains(response, "Integration instructions", count=1)
                 content = response.content.decode()
                 self.assertLess(
@@ -13555,6 +13594,7 @@ class SiteWideAddonsTest(ViewTestCase):
             response = self.client.get(reverse("manage-addons"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="management-menu"')
         targets = {change.target for change in response.context["last_changes"]}
         self.assertIn(sitewide_target, targets)
         self.assertNotIn(project_target, targets)
@@ -13589,12 +13629,14 @@ class SiteWideAddonsTest(ViewTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse("manage"))
         self.assertContains(response, reverse("manage-addons"))
+        self.assertContains(response, 'id="management-menu"')
         self.assertContains(response, detail_url)
         self.assertContains(response, logs_url)
         response = self.client.get(logs_url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse("manage"))
         self.assertContains(response, reverse("manage-addons"))
+        self.assertContains(response, 'id="management-menu"')
         self.assertContains(response, detail_url)
         self.assertContains(response, logs_url)
 
@@ -14285,6 +14327,45 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
         "webhook_url": WEBHOOK_URL,
         "events": [],
     }
+
+    @http_mock.activate
+    def test_repository_conflict_alert_is_not_sent(self) -> None:
+        changes = [
+            Change.objects.create(
+                action=action,
+                component=self.component,
+                project=self.project,
+                user=self.user,
+                details={"alert": "ConflictingRepositorySetup"},
+            )
+            for action in (
+                ActionEvents.ALERT,
+                ActionEvents.ALERT_REOPENED,
+                ActionEvents.ALERT_DISMISSED,
+            )
+        ]
+        unrelated = Change.objects.create(
+            action=ActionEvents.ALERT,
+            component=self.component,
+            project=self.project,
+            user=self.user,
+            details={"alert": "PushFailure"},
+        )
+        WebhookAddon.create(
+            acting_user=self.user,
+            configuration={
+                "webhook_url": self.WEBHOOK_URL,
+                "events": [],
+                "event_filter": CHANGE_EVENT_FILTER_ALL,
+            },
+            component=self.component,
+        )
+        http_mock.register("POST", self.WEBHOOK_URL, status_code=200)
+        addon_change.run([change.pk for change in changes])
+        self.assertEqual(len(http_mock.calls), 0)
+
+        addon_change.run([unrelated.pk])
+        self.assertEqual(len(http_mock.calls), 1)
 
     @http_mock.activate
     def test_response_activity_log(self) -> None:

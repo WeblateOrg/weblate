@@ -248,8 +248,10 @@ class ProjectTokenTest(FixtureTestCase):
             headers={"authorization": f"Token {token_key}"},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["count"], 1)
-        self.assertEqual(response.json()["results"][0]["username"], token_user.username)
+        data = response.json()
+        self.assertEqual(len(data["results"]), 1)
+        self.assertIsNone(data["next"])
+        self.assertEqual(data["results"][0]["username"], token_user.username)
 
     def test_revoke_token(self) -> None:
         """Create a token revoke it, check that usage is not allowed."""

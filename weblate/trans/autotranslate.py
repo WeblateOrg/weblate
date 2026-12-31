@@ -14,6 +14,7 @@ from django.db.models import Case, F, IntegerField, Q, QuerySet, Value, When
 from django.db.models.functions import MD5, Lower
 from django.utils.translation import gettext, ngettext
 
+from weblate.checks.ai import evaluation_fingerprint
 from weblate.logger import LOGGER
 from weblate.machinery.base import MachineTranslationError
 from weblate.machinery.models import (
@@ -169,6 +170,7 @@ class BaseAutoTranslate:
         self.warning_details: list[WarningDetail] = []
         self.affected_unit_ids: set[int] = set()
         self.affected_source_unit_ids: set[int] = set()
+        self.affected_unit_fingerprints: dict[int, str] = {}
 
     def get_message(self) -> str:
         if self.errors:
@@ -375,6 +377,7 @@ class AutoTranslate(BaseAutoTranslate):
             if saved:
                 self.affected_unit_ids.add(unit.pk)
                 self.affected_source_unit_ids.add(unit.source_unit_id or unit.pk)
+                self.affected_unit_fingerprints[unit.pk] = evaluation_fingerprint(unit)
 
     def post_process(self) -> None:
         ensure_translation_session()
@@ -1150,6 +1153,9 @@ class BatchAutoTranslate(BaseAutoTranslate):
             self.affected_unit_ids.update(auto_translate.affected_unit_ids)
             self.affected_source_unit_ids.update(
                 auto_translate.affected_source_unit_ids
+            )
+            self.affected_unit_fingerprints.update(
+                auto_translate.affected_unit_fingerprints
             )
             if auto_translate.failure_message and self.failure_message is None:
                 self.failure_message = auto_translate.failure_message

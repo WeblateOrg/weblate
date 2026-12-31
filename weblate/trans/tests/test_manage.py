@@ -20,6 +20,7 @@ from django.contrib.admin.models import DELETION, LogEntry
 from django.core import mail
 from django.core.exceptions import NON_FIELD_ERRORS, ValidationError
 from django.db import IntegrityError, connection, connections, transaction
+from django.db.models.deletion import ProtectedError
 from django.db.models.signals import post_save
 from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
@@ -59,6 +60,7 @@ from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.vcs.base import RepositoryLock
 from weblate.vcs.models import GitWorktreeUpdate
 from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
+from weblate.workspaces.models import Workspace
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -269,6 +271,120 @@ class ProjectSaveTransactionTest(TransactionTestCase):
 
 
 class RemovalTest(ViewTestCase):
+    def test_removing_used_secondary_language_is_blocked(self) -> None:
+        language = Language.objects.create(
+            code="xx-secondary-test", name="Secondary test language"
+        )
+        workspace = Workspace.objects.create(name="Secondary test workspace")
+        self.project.workspace = workspace
+        self.project.secondary_language = language
+        self.project.save(update_fields=["workspace", "secondary_language"])
+        category = Category.objects.create(
+            name="Secondary category",
+            slug="secondary-category",
+            project=self.project,
+            secondary_language=language,
+        )
+        self.component.category = category
+        self.component.secondary_language = language
+        self.component.save(update_fields=["category", "secondary_language"])
+        workspace.secondary_language = language
+        workspace.save(update_fields=["secondary_language"])
+        team = Group.objects.create(name="Language cascade team")
+        team.components.add(self.component)
+
+        self.assertFalse(language.has_no_children())
+        with (
+            transaction.atomic(),
+            self.assertRaises(ProtectedError) as blocked,
+        ):
+            language.delete()
+        self.assertIn(self.component, blocked.exception.protected_objects)
+
+        self.component.refresh_from_db()
+        category.refresh_from_db()
+        self.project.refresh_from_db()
+        workspace.refresh_from_db()
+        self.assertEqual(self.component.secondary_language_id, language.pk)
+        self.assertEqual(category.secondary_language_id, language.pk)
+        self.assertEqual(self.project.secondary_language_id, language.pk)
+        self.assertEqual(workspace.secondary_language_id, language.pk)
+        self.assertEqual(list(team.components.all()), [self.component])
+
+        self.component.secondary_language = None
+        self.component.save(update_fields=["secondary_language"])
+        category.secondary_language = None
+        category.save(update_fields=["secondary_language"])
+        self.project.secondary_language = None
+        self.project.save(update_fields=["secondary_language"])
+        workspace.secondary_language = None
+        workspace.save(update_fields=["secondary_language"])
+        self.assertTrue(language.has_no_children())
+        language.delete()
+        self.assertFalse(Language.objects.filter(pk=language.pk).exists())
+
+    def test_source_language_deletion_cannot_expand_team_scope(self) -> None:
+        component = self.create_po_mono(
+            name="Source language scope", project=self.project
+        )
+        team = Group.objects.create(
+            name="Source language team", defining_project=self.project
+        )
+        team.projects.add(self.project)
+        team.components.add(component)
+
+        with (
+            transaction.atomic(),
+            self.assertRaises(ProtectedError) as blocked,
+        ):
+            component.source_language.delete()
+        self.assertIn(component, blocked.exception.protected_objects)
+
+        self.assertTrue(Component.objects.filter(pk=component.pk).exists())
+        self.assertTrue(team.components.filter(pk=component.pk).exists())
+
+    def test_used_source_language_cannot_be_deleted_without_a_team(self) -> None:
+        language = Language.objects.create(code="xx-source-test", name="Source")
+        Component.objects.filter(pk=self.component.pk).update(source_language=language)
+
+        with (
+            transaction.atomic(),
+            self.assertRaises(ProtectedError),
+        ):
+            language.delete()
+
+        self.assertTrue(Language.objects.filter(pk=language.pk).exists())
+        self.assertTrue(Component.objects.filter(pk=self.component.pk).exists())
+
+    def test_bulk_source_language_deletion_checks_all_scoped_components(self) -> None:
+        scoped = self.create_po_mono(name="Bulk source scope", project=self.project)
+        other_language = Language.objects.create(
+            code="xx-bulk-source", name="Bulk source language"
+        )
+        other = self.create_po(
+            name="Other bulk source", slug="other-bulk-source", project=self.project
+        )
+        Component.objects.filter(pk=scoped.pk).update(source_language=other_language)
+        scoped.refresh_from_db()
+        self.assertLess(other.source_language_id, scoped.source_language_id)
+        team = Group.objects.create(
+            name="Bulk source team", defining_project=self.project
+        )
+        team.projects.add(self.project)
+        team.components.add(scoped)
+
+        with (
+            transaction.atomic(),
+            self.assertRaises(ProtectedError),
+        ):
+            Language.objects.filter(
+                pk__in=(other.source_language_id, scoped.source_language_id)
+            ).delete()
+
+        self.assertTrue(Component.objects.filter(pk=scoped.pk).exists())
+        self.assertTrue(Component.objects.filter(pk=other.pk).exists())
+        self.assertTrue(team.components.filter(pk=scoped.pk).exists())
+
     def test_admin_component_list_deletion_reports_team_scope_error(self) -> None:
         first = ComponentList.objects.create(name="First list", slug="first")
         second = ComponentList.objects.create(name="Second list", slug="second")
@@ -827,6 +943,58 @@ class RenameTest(ViewTestCase):
         self.assertEqual(component.project.slug, "other")
         self.assertEqual(component.git_export, get_export_url(component))
         self.assertIsNotNone(component.repository.last_remote_revision)
+
+    def test_move_restricted_component_rejects_public_only_project(self) -> None:
+        self.make_manager()
+        self.component.restricted = True
+        self.component.save(update_fields=["restricted"])
+        destination = Project.objects.create(name="Public only", slug="public-only")
+
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=False,
+        ):
+            response = self.client.post(
+                reverse("rename", kwargs=self.kw_component),
+                {
+                    "project": destination.pk,
+                    "slug": self.component.slug,
+                    "name": self.component.name,
+                },
+                follow=True,
+            )
+
+        self.assertContains(
+            response, "billing plan does not allow restricted components"
+        )
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, self.project.pk)
+
+    def test_move_restricted_component_when_billing_allows_access_control(self) -> None:
+        self.make_manager()
+        self.component.restricted = True
+        self.component.save(update_fields=["restricted"])
+        destination = Project.objects.create(
+            name="Private permitted", slug="private-permitted"
+        )
+
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=True,
+        ) as allows_access_control:
+            response = self.client.post(
+                reverse("rename", kwargs=self.kw_component),
+                {
+                    "project": destination.pk,
+                    "slug": self.component.slug,
+                    "name": self.component.name,
+                },
+            )
+
+        allows_access_control.assert_any_call(destination)
+        self.assertEqual(response.status_code, 302)
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.project_id, destination.pk)
 
     def test_move_component_rejects_destination_language_alias_collision(self) -> None:
         self.make_manager()
