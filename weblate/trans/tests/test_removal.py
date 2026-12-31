@@ -16,7 +16,7 @@ from weblate.checks.models import CHECKS
 from weblate.screenshots.models import Screenshot
 from weblate.trans.alerts.community import MissingScreenshots
 from weblate.trans.alerts.registry import update_alerts
-from weblate.trans.models import Alert, Category, Component, Unit
+from weblate.trans.models import Alert, Category, Component, Project, Unit
 from weblate.trans.removal import (
     RemovalBatch,
     get_current_removal_batch,
@@ -29,6 +29,7 @@ from weblate.trans.tasks import (
 )
 from weblate.trans.tests.test_models import RepoTestCase
 from weblate.trans.tests.utils import create_test_billing, create_test_user
+from weblate.workspaces.models import Workspace
 
 
 class RemovalAlertTest(RepoTestCase):
@@ -312,6 +313,43 @@ class RemovalAlertTest(RepoTestCase):
         )
         schedule.assert_called_once_with(
             remaining.pk, [], ["inconsistent", "reused"], batch_mode=True
+        )
+
+    def test_project_removal_rebuilds_workspace_boundary(self) -> None:
+        # A workspace-scoped boundary is shared with the surviving project,
+        # so deleting this project must still queue one rebuild for it even
+        # though no linked component outside the project is removed. The
+        # linked component deliberately does not propagate, so it cannot
+        # anchor the rebuild itself.
+        workspace = Workspace.objects.create(
+            name="Removal propagation", propagation_scope="workspace"
+        )
+        Project.objects.filter(
+            pk__in=[self.project.pk, self.survivor.project.pk]
+        ).update(workspace=workspace)
+        Component.objects.filter(
+            pk__in=[self.component.pk, self.survivor.pk]
+        ).update(allow_translation_propagation=True)
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as update_checks,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            project_removal.run(self.project.pk, self.user.pk, backup=False)
+        self.assertFalse(Project.objects.filter(pk=self.project.pk).exists())
+        self.assertTrue(Component.objects.filter(pk=self.survivor.pk).exists())
+        self.assertEqual(
+            [
+                call.args[0].pk
+                for call in update_checks.call_args_list
+                if call.args[0].pk == self.survivor.pk
+            ],
+            [],
+        )
+        schedule.assert_called_once_with(
+            self.survivor.pk, [], ["inconsistent", "reused"], batch_mode=True
         )
 
     def test_component_removal_custom_propagating_check_falls_back(self) -> None:

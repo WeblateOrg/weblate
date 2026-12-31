@@ -75,6 +75,7 @@ from weblate.trans.models import (
     Unit,
 )
 from weblate.trans.propagation import (
+    get_propagation_scope,
     propagation_rebuild_key,
     schedule_propagation_rebuild,
 )
@@ -1513,15 +1514,37 @@ def _schedule_removal_propagation_rebuilds(
         .select_related("project__workspace")
         .order_by("pk")
     )
-    if exclude_project_id is not None:
-        components = components.exclude(project_id=exclude_project_id)
     scheduled: set[tuple[int | str, str | None]] = set()
+    surviving_projects: dict[int, Project | None] = {}
     for component in components.iterator():
-        key = propagation_rebuild_key(component.project, component.name)
+        project = component.project
+        if project.pk == exclude_project_id:
+            # The deleted project cannot anchor its own rebuild: the
+            # on-commit callback loads the project and would find it gone.
+            # A project-scoped boundary has no survivors, but workspace and
+            # component_name boundaries are shared with the other projects
+            # in the workspace, so anchor those on a surviving project.
+            if get_propagation_scope(project) == "project":
+                continue
+            workspace_id = project.workspace_id
+            if workspace_id is None:
+                continue
+            if workspace_id not in surviving_projects:
+                surviving_projects[workspace_id] = (
+                    Project.objects.filter(workspace_id=workspace_id)
+                    .exclude(pk=exclude_project_id)
+                    .select_related("workspace")
+                    .order_by("pk")
+                    .first()
+                )
+            project = surviving_projects[workspace_id]
+            if project is None:
+                continue
+        key = propagation_rebuild_key(project, component.name)
         if key in scheduled:
             continue
         scheduled.add(key)
-        schedule_propagation_rebuild(component.project, component.name)
+        schedule_propagation_rebuild(project, component.name)
 
 
 @app.task(trail=False)
@@ -1794,8 +1817,9 @@ def _remove_project(pk: int, uid: int | None) -> None:
     validate_component_deletion(
         batch.removed_component_ids, deleting_project_ids=(project.pk,)
     )
-    # The project itself is going away, but linked components in other
-    # projects are deleted with it and their boundaries lose a member.
+    # Linked components in other projects are deleted with this project,
+    # and a workspace-scoped boundary shared with surviving projects loses
+    # a member; both need their propagated checks rebuilt.
     _schedule_removal_propagation_rebuilds(batch, exclude_project_id=project.pk)
     with removal_batch_context(batch):
         Change.objects.create(
