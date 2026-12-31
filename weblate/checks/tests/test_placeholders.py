@@ -142,7 +142,7 @@ class PlaceholdersTest(CheckTestCase):
             self.check.check_target_unit(sources, ["%2 Apfel", "%2 Äpfel"], unit)
         )
         self.assertFalse(
-            self.check.check_target_unit(sources, ["ein Apfel", "%2 Äpfel"], unit)
+            self.check.check_target_unit(sources, ["Apfel", "%2 Äpfel"], unit)
         )
         self.assertEqual(
             self.check.check_target_unit(sources, ["%1 Apfel", "%2 Äpfel"], unit),
