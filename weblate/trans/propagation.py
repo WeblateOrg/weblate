@@ -56,7 +56,7 @@ def propagation_uses_custom_sources(project: Project) -> bool:
     )
 
 
-def _propagation_rebuild_key(
+def propagation_rebuild_key(
     project: Project, component_name: str | None
 ) -> tuple[int | str, str | None]:
     scope = get_propagation_scope(project)
@@ -90,17 +90,29 @@ class PendingPropagationRebuild:
         )
         if project is None:
             return
-        key = _propagation_rebuild_key(project, self.component_name)
+        key = propagation_rebuild_key(project, self.component_name)
         if key in self.published:
             return
-        component = (
-            Component.objects.filter(
-                propagation_filter(project, "", self.component_name),
-                allow_translation_propagation=True,
-            )
-            .order_by("pk")
-            .first()
-        )
+        components = Component.objects.filter(
+            propagation_filter(project, "", self.component_name),
+            allow_translation_propagation=True,
+        ).order_by("pk")
+        if any(
+            check.propagates and name not in {"inconsistent", "reused"}
+            for name, check in CHECKS.items()
+        ):
+            # Custom propagating checks are not batch checks, so the
+            # inconsistent/reused rebuild below cannot refresh them. Fall
+            # back to a full check run for every remaining component in the
+            # boundary, as component removal did before this rebuild existed.
+            scheduled = False
+            for component in components.iterator():
+                component.schedule_update_checks()
+                scheduled = True
+            if scheduled:
+                self.published.add(key)
+            return
+        component = components.first()
         enabled = [name for name in ("inconsistent", "reused") if name in CHECKS]
         if component is not None and enabled:
             finalize_component_checks.delay(component.pk, [], enabled, batch_mode=True)
@@ -177,7 +189,7 @@ def refresh_propagation_checks(
         .order_by("pk")
     ):
         project = component.project
-        key = _propagation_rebuild_key(project, component.name)
+        key = propagation_rebuild_key(project, component.name)
         if key not in scheduled:
             scheduled.add(key)
             schedule_propagation_rebuild(project, key[1])

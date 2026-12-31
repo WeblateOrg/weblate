@@ -74,7 +74,10 @@ from weblate.trans.models import (
     Translation,
     Unit,
 )
-from weblate.trans.propagation import schedule_propagation_rebuild
+from weblate.trans.propagation import (
+    propagation_rebuild_key,
+    schedule_propagation_rebuild,
+)
 from weblate.trans.removal import RemovalBatch, logged_removal, removal_batch_context
 from weblate.trans.repository import (
     REPOSITORY_OPERATION_RUNNING_TTL,
@@ -1489,6 +1492,37 @@ def update_enforced_checks(component: int | Component) -> None:
     component.update_enforced_checks()
 
 
+def _schedule_removal_propagation_rebuilds(
+    batch: RemovalBatch, *, exclude_project_id: int | None = None
+) -> None:
+    """Queue one propagated-check rebuild per boundary losing a component.
+
+    Removing a component can only change the propagated checks of the
+    remaining components in its boundary, so rebuild those once instead of
+    scheduling a full check run for every survivor. Linked components can
+    live in other projects or workspaces and are deleted with their root, so
+    collect the boundaries from the whole removal batch before anything is
+    deleted, not just from the removed root.
+    """
+    components = (
+        Component.objects.filter(
+            pk__in=batch.removed_component_ids,
+            allow_translation_propagation=True,
+        )
+        .select_related("project__workspace")
+        .order_by("pk")
+    )
+    if exclude_project_id is not None:
+        components = components.exclude(project_id=exclude_project_id)
+    scheduled: set[tuple[int | str, str | None]] = set()
+    for component in components.iterator():
+        key = propagation_rebuild_key(component.project, component.name)
+        if key in scheduled:
+            continue
+        scheduled.add(key)
+        schedule_propagation_rebuild(component.project, component.name)
+
+
 @app.task(trail=False)
 @logged_removal(Component)
 def component_removal(pk: int, uid: int, delete_memory: bool = False) -> None:
@@ -1501,6 +1535,7 @@ def component_removal(pk: int, uid: int, delete_memory: bool = False) -> None:
     batch = RemovalBatch()
     _collect_linked_removal_targets([component.pk], batch)
     validate_component_deletion(batch.removed_component_ids)
+    _schedule_removal_propagation_rebuilds(batch)
     with removal_batch_context(batch):
         _component_removal(component, user, batch, delete_memory=delete_memory)
     transaction.on_commit(batch.flush)
@@ -1534,14 +1569,6 @@ def _component_removal(
                 author=user,
             )
             component.delete()
-            if component.allow_translation_propagation:
-                # Removing a component can only change the propagated
-                # (inconsistent/reused) checks of the remaining components,
-                # so rebuild those once per propagation boundary instead of
-                # scheduling a full check run for every survivor. The
-                # rebuild deduplicates on commit, which also covers removing
-                # several components in one category removal.
-                schedule_propagation_rebuild(component.project, component.name)
         if memory_cleanup is not None:
             # Catch memory writes which raced with the initial cleanup. Current
             # writers normalize origins to the component's current full slug.
@@ -1706,6 +1733,7 @@ def category_removal(pk: int, uid: int, delete_memory: bool = False) -> None:
     batch = RemovalBatch()
     _collect_removal_targets(category, batch)
     validate_component_deletion(batch.removed_component_ids)
+    _schedule_removal_propagation_rebuilds(batch)
     memory_cleanup = collect_component_memory_cleanup(batch) if delete_memory else None
     with removal_batch_context(batch):
         if memory_cleanup is not None:
@@ -1765,6 +1793,9 @@ def _remove_project(pk: int, uid: int | None) -> None:
     validate_component_deletion(
         batch.removed_component_ids, deleting_project_ids=(project.pk,)
     )
+    # The project itself is going away, but linked components in other
+    # projects are deleted with it and their boundaries lose a member.
+    _schedule_removal_propagation_rebuilds(batch, exclude_project_id=project.pk)
     with removal_batch_context(batch):
         Change.objects.create(
             action=ActionEvents.REMOVE_PROJECT,

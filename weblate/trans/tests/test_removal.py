@@ -11,10 +11,12 @@ from django.db import connection, transaction
 from django.db.models.signals import post_delete
 
 from weblate.billing.models import Billing
+from weblate.checks.base import TargetCheck
+from weblate.checks.models import CHECKS
 from weblate.screenshots.models import Screenshot
 from weblate.trans.alerts.community import MissingScreenshots
 from weblate.trans.alerts.registry import update_alerts
-from weblate.trans.models import Alert, Category, Component
+from weblate.trans.models import Alert, Category, Component, Unit
 from weblate.trans.removal import (
     RemovalBatch,
     get_current_removal_batch,
@@ -230,11 +232,21 @@ class RemovalAlertTest(RepoTestCase):
         self.assertTrue(self.survivor.alert_set.filter(name="BillingLimit").exists())
 
     def test_component_removal_queues_one_propagation_rebuild(self) -> None:
-        other = self.create_link_existing(name="Other", slug="other")
-        third = self.create_link_existing(name="Third", slug="third")
-        Component.objects.filter(pk__in=[self.component.pk, other.pk, third.pk]).update(
-            allow_translation_propagation=True
-        )
+        # Independent components with their own repositories: unlike linked
+        # components, these genuinely survive removing self.component.
+        other = self.create_po(name="Other", project=self.project)
+        third = self.create_po(name="Third", project=self.project)
+        Component.objects.filter(
+            pk__in=[
+                self.component.pk,
+                other.pk,
+                third.pk,
+                # self.linked lives in the survivor project and is deleted
+                # with self.component, so that boundary loses a member too.
+                self.survivor.pk,
+                self.linked.pk,
+            ]
+        ).update(allow_translation_propagation=True)
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
@@ -243,23 +255,38 @@ class RemovalAlertTest(RepoTestCase):
             self.captureOnCommitCallbacks(execute=True),
         ):
             component_removal(self.component.pk, self.user.pk)
+        self.assertFalse(
+            Component.objects.filter(
+                pk__in=[self.component.pk, self.linked.pk]
+            ).exists()
+        )
+        self.assertEqual(
+            Component.objects.filter(
+                pk__in=[other.pk, third.pk, self.survivor.pk]
+            ).count(),
+            3,
+        )
         self.assertEqual(
             [
                 call.args[0].pk
                 for call in update_checks.call_args_list
-                if call.args[0].pk in {other.pk, third.pk}
+                if call.args[0].pk in {other.pk, third.pk, self.survivor.pk}
             ],
             [],
         )
-        schedule.assert_called_once_with(
-            other.pk, [], ["inconsistent", "reused"], batch_mode=True
+        self.assertEqual(
+            sorted(call.args[0] for call in schedule.call_args_list),
+            sorted([other.pk, self.survivor.pk]),
         )
+        for call in schedule.call_args_list:
+            self.assertEqual(call.args[1:], ([], ["inconsistent", "reused"]))
+            self.assertEqual(call.kwargs, {"batch_mode": True})
 
     def test_category_removal_queues_one_propagation_rebuild(self) -> None:
-        second = self.create_link_existing(
-            name="Second", slug="second", category=self.category
+        second = self.create_po(
+            name="Second", project=self.project, category=self.category
         )
-        remaining = self.create_link_existing(name="Remaining", slug="remaining")
+        remaining = self.create_po(name="Remaining", project=self.project)
         Component.objects.filter(
             pk__in=[self.component.pk, second.pk, remaining.pk]
         ).update(allow_translation_propagation=True)
@@ -271,6 +298,10 @@ class RemovalAlertTest(RepoTestCase):
             self.captureOnCommitCallbacks(execute=True),
         ):
             category_removal(self.category.pk, self.user.pk)
+        self.assertFalse(
+            Component.objects.filter(pk__in=[self.component.pk, second.pk]).exists()
+        )
+        self.assertTrue(Component.objects.filter(pk=remaining.pk).exists())
         self.assertEqual(
             [
                 call.args[0].pk
@@ -281,6 +312,44 @@ class RemovalAlertTest(RepoTestCase):
         )
         schedule.assert_called_once_with(
             remaining.pk, [], ["inconsistent", "reused"], batch_mode=True
+        )
+
+    def test_component_removal_custom_propagating_check_falls_back(self) -> None:
+        class CustomCheck(TargetCheck):
+            check_id = "custom_propagated"
+            propagates = "target"
+
+            def check_target_unit(
+                self, sources: list[str], targets: list[str], unit: Unit
+            ) -> bool:
+                return False
+
+        other = self.create_po(name="Other", project=self.project)
+        third = self.create_po(name="Third", project=self.project)
+        Component.objects.filter(
+            pk__in=[self.component.pk, other.pk, third.pk]
+        ).update(allow_translation_propagation=True)
+        custom = CustomCheck()
+        with (
+            patch.dict(CHECKS.data, {custom.check_id: custom}),
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as update_checks,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component_removal(self.component.pk, self.user.pk)
+        self.assertEqual(
+            Component.objects.filter(pk__in=[other.pk, third.pk]).count(), 2
+        )
+        schedule.assert_not_called()
+        self.assertEqual(
+            [
+                call.args[0].pk
+                for call in update_checks.call_args_list
+                if call.args[0].pk in {other.pk, third.pk}
+            ],
+            [other.pk, third.pk],
         )
 
     def test_screenshot_deletion_outside_removal_recalculates_alerts(self) -> None:
