@@ -548,8 +548,6 @@ def upload(request: AuthenticatedHttpRequest, path):
                 message = completion["text"]
             getattr(messages, completion["level"])(request, message)
         else:
-            messages.success(
-                request, gettext("Translation upload in progress."), f"task:{task.id}"
-            )
+            return redirect(f"{obj.get_absolute_url()}?upload={task.id}")
 
     return redirect(obj)

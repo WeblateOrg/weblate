@@ -32,7 +32,12 @@ from weblate.trans.exceptions import FileParseError, PluralFormsMismatchError
 from weblate.trans.models import Translation
 from weblate.trans.models.translation import read_translation_upload
 from weblate.trans.util import check_upload_method_permissions, get_upload_error_message
-from weblate.utils.celery import app, delete_task_metadata, store_task_metadata
+from weblate.utils.celery import (
+    app,
+    delete_task_metadata,
+    get_task_metadata,
+    store_task_metadata,
+)
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.data import data_path
 from weblate.utils.errors import report_error
@@ -90,6 +95,28 @@ def defer_upload_cleanup(directory: Path, cleanup: ExitStack) -> None:
     retired = Path(tempfile.mkdtemp(prefix=".staging-", dir=directory.parent))
     cleanup.callback(remove_tree, retired)
     directory.rename(retired / "upload")
+
+
+def get_browser_upload_task(
+    request: AuthenticatedHttpRequest, translation: Translation
+) -> str | None:
+    task_id = request.GET.get("upload")
+    if not task_id or len(task_id) != 36 or not request.user.is_authenticated:
+        return None
+    try:
+        if str(UUID(task_id)) != task_id:
+            return None
+    except ValueError:
+        return None
+    metadata = get_task_metadata(task_id)
+    if (
+        metadata
+        and metadata.get("task_kind") == "translation-upload"
+        and metadata.get("user_id") == request.user.pk
+        and metadata.get("browser_upload_translation_id") == translation.pk
+    ):
+        return task_id
+    return None
 
 
 def browser_upload_key(user_id: int) -> str:
@@ -166,6 +193,7 @@ def queue_translation_upload(
         store_task_metadata(
             upload_id,
             user_id=user.pk,
+            browser_upload_translation_id=translation.pk if browser else None,
             task_kind="translation-upload",
             cancellable=False,
         )
@@ -210,6 +238,9 @@ def translation_upload(*, upload_id: str) -> dict[str, Any]:
             store_task_metadata(
                 upload_id,
                 user_id=metadata["user_id"],
+                browser_upload_translation_id=(
+                    metadata["translation_id"] if metadata["browser"] else None
+                ),
                 task_kind="translation-upload",
                 cancellable=False,
             )

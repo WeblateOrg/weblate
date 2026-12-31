@@ -74,6 +74,7 @@ from weblate.trans.models.component import (
 )
 from weblate.trans.models.project import prefetch_project_flags
 from weblate.trans.models.translation import GhostTranslation
+from weblate.trans.uploads import get_browser_upload_task
 from weblate.trans.util import render, sort_unicode, translation_percent
 from weblate.trans.views.reports import get_reports_context
 from weblate.trans.workspace_move import can_offer_project_move
@@ -939,6 +940,7 @@ def show_translation(
                 component.file_format_cls.supports_adding_plural_units()
             ),
             "form": form,
+            "upload_task": get_browser_upload_task(request, obj),
             "download_form": DownloadForm(obj, auto_id="id_dl_%s", user=user),
             "autoform": optional_form(
                 AutoForm,
