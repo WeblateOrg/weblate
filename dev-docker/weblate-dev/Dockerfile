@@ -97,8 +97,20 @@ FROM common AS development
 COPY start-dev /app/bin/
 COPY --from=node /usr/local/ /opt/node/
 ENV PATH=/app/venv/bin:/opt/node/bin:/usr/local/bin:/usr/bin:/bin:/sbin:/usr/sbin
-RUN apt-get update --error-on=any \
-    && apt-get install -y --no-install-recommends graphviz \
+# Ubuntu's gh 2.46 lacks the attestation command used by Kingfisher.
+ARG GH_VERSION=2.108.0
+RUN arch="$(dpkg --print-architecture)" \
+    && case "$arch" in \
+        amd64) checksum=76a64c047e63e296c7dc193ec56918dd852b6da8f1dbeeab5e60eb1faed01b7f ;; \
+        arm64) checksum=dc79baf37de1cd59e48ea51176ab2e2f86822da14fc1f7aec7a9c5f6792843ac ;; \
+        *) echo "Unsupported GitHub CLI architecture: $arch" >&2; exit 1 ;; \
+    esac \
+    && curl --fail --location --output /tmp/gh.deb \
+        "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_${arch}.deb" \
+    && echo "$checksum  /tmp/gh.deb" | sha256sum --check - \
+    && apt-get update --error-on=any \
+    && apt-get install -y --no-install-recommends /tmp/gh.deb graphviz \
+    && rm /tmp/gh.deb \
     && node --version && npm --version && yarn --version
 # The small development build context contains this Dockerfile. Diagnostics
 # compare it with the mounted checkout to detect an image needing a rebuild.
