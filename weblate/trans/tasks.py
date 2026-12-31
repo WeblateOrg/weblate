@@ -74,6 +74,7 @@ from weblate.trans.models import (
     Translation,
     Unit,
 )
+from weblate.trans.propagation import schedule_propagation_rebuild
 from weblate.trans.removal import RemovalBatch, logged_removal, removal_batch_context
 from weblate.trans.repository import (
     REPOSITORY_OPERATION_RUNNING_TTL,
@@ -1534,13 +1535,13 @@ def _component_removal(
             )
             component.delete()
             if component.allow_translation_propagation:
-                components = component.project.component_set.filter(
-                    allow_translation_propagation=True
-                ).exclude(pk=component.pk)
-                if batch is not None:
-                    components = components.exclude(pk__in=batch.removed_component_ids)
-                for current in components.iterator():
-                    current.schedule_update_checks()
+                # Removing a component can only change the propagated
+                # (inconsistent/reused) checks of the remaining components,
+                # so rebuild those once per propagation boundary instead of
+                # scheduling a full check run for every survivor. The
+                # rebuild deduplicates on commit, which also covers removing
+                # several components in one category removal.
+                schedule_propagation_rebuild(component.project, component.name)
         if memory_cleanup is not None:
             # Catch memory writes which raced with the initial cleanup. Current
             # writers normalize origins to the component's current full slug.
