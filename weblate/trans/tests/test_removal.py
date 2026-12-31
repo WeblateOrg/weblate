@@ -232,9 +232,9 @@ class RemovalAlertTest(RepoTestCase):
     def test_component_removal_queues_one_propagation_rebuild(self) -> None:
         other = self.create_link_existing(name="Other", slug="other")
         third = self.create_link_existing(name="Third", slug="third")
-        Component.objects.filter(
-            pk__in=[self.component.pk, other.pk, third.pk]
-        ).update(allow_translation_propagation=True)
+        Component.objects.filter(pk__in=[self.component.pk, other.pk, third.pk]).update(
+            allow_translation_propagation=True
+        )
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
