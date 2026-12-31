@@ -112,6 +112,7 @@ from weblate.trans.mixins import (
 from weblate.trans.models.alert import Alert
 from weblate.trans.models.audit import log_setting_changes, should_track_field
 from weblate.trans.models.change import Change
+from weblate.trans.models.label import Label
 from weblate.trans.models.pending import PendingUnitChange
 from weblate.trans.models.source import source_operation_method, source_project_gate
 from weblate.trans.models.translation import Translation
@@ -1675,6 +1676,7 @@ class Component(  # ruff: ignore[too-many-public-methods]
                 history.filter(category__isnull=False).exclude(
                     category__project_id=self.project_id
                 ).update(category_id=self.category_id)
+                self._move_unit_labels(old, using=using)
             if location_changed:
                 self.generate_changes(old, update_fields=update_fields)
             if (
@@ -1836,6 +1838,37 @@ class Component(  # ruff: ignore[too-many-public-methods]
 
         if update_tm:
             import_memory.delay_on_commit(self.project.id, self.pk)
+
+    def _move_unit_labels(self, old: Component, *, using: str) -> None:
+        """Reassign this component's labels as part of the project move."""
+        original_labels = Label.objects.using(using).filter(project_id=old.project_id)
+        source_labels = (
+            original_labels.filter(unit__translation__component=self)
+            .order_by("pk")
+            .distinct()
+        )
+        if not source_labels:
+            return
+
+        source_names = set(original_labels.values_list("name", flat=True))
+        component_links = Unit.labels.through.objects.using(using).filter(
+            unit__translation__component=self
+        )
+        for source in source_labels:
+            destination = source.get_destination_label(
+                self.project_id, old.slug, source_names, using=using
+            )
+            source_links = component_links.filter(label=source)
+            destination_units = component_links.filter(label=destination).values(
+                "unit_id"
+            )
+            source_links.exclude(unit_id__in=destination_units).update(
+                label=destination
+            )
+            # A unit may already have the destination label after an earlier move.
+            source_links.delete()
+
+        self.invalidate_cache(serialize_stats=True)
 
     def rename_automatic_memory_origin(
         self,

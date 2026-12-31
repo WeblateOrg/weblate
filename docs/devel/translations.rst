@@ -171,6 +171,11 @@ String labels
 
 Split component translation strings into categories by text and colour in the project configuration.
 
+When a component moves to another project, its strings keep their labels.
+Weblate reuses destination labels with the same name and colour and copies
+missing labels. When a destination label has the same name and a different
+colour, Weblate qualifies the copied name with the original component's slug.
+
 .. image:: /screenshots/labels.webp
 
 .. hint::
