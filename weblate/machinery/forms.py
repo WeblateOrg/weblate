@@ -13,7 +13,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext, gettext_lazy, pgettext_lazy
 
-from weblate.lang.forms import validate_language_code
+from weblate.lang.forms import LimitLanguagesField, validate_language_code
 from weblate.lang.models import Language
 from weblate.utils.forms import WeblateServiceURLField
 from weblate.utils.validators import validate_machinery_hostname, validate_machinery_url
@@ -65,6 +65,13 @@ class BaseMachineryForm(forms.Form):
         initial=SourceLanguageChoices.AUTO,
         required=False,
     )
+    allowed_target_languages = LimitLanguagesField(
+        Language.objects.order(),
+        label=gettext_lazy("Allowed target languages"),
+        help_text=gettext_lazy(
+            "Leave empty to allow all target languages supported by this service."
+        ),
+    )
 
     def __init__(
         self, machinery, *args, allow_private_targets: bool = True, **kwargs
@@ -91,6 +98,11 @@ class BaseMachineryForm(forms.Form):
 
     def serialize_form(self):
         return self.cleaned_data
+
+    def clean_allowed_target_languages(self) -> list[str]:
+        return sorted(
+            language.code for language in self.cleaned_data["allowed_target_languages"]
+        )
 
     @staticmethod
     def is_private_target_error(error: ValidationError | BaseException | None) -> bool:

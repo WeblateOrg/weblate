@@ -607,6 +607,17 @@ def validate_service_configuration(
     else:
         service_configuration = cast("SettingsDict", dict(configuration))
 
+    if "allowed_target_languages" in service_configuration:
+        languages: object = service_configuration["allowed_target_languages"]
+        if service.settings_form is None:
+            msg = f"Error in allowed_target_languages ({service_name}): This service does not have configurable settings."
+            return service, service_configuration, [msg]
+        if not isinstance(languages, list) or any(
+            not isinstance(code, str) for code in languages
+        ):
+            msg = f"Error in allowed_target_languages ({service_name}): Expected an array of language code strings."
+            return service, service_configuration, [msg]
+
     errors = []
     if service.settings_form is not None:
         form = service.settings_form(
