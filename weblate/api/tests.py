@@ -15822,6 +15822,40 @@ class LanguageAPITest(APIBaseTest):
         )
         self.assertFalse(is_project_admin())
 
+    def test_delete_source_language_rejects_team_scope_expansion(self) -> None:
+        component = self.create_po_mono(
+            name="Scoped source", slug="scoped-source", project=self.project
+        )
+        team = Group.objects.create(name="Source scope", defining_project=self.project)
+        team.projects.add(self.project)
+        team.components.add(component)
+
+        response = self.do_request(
+            "api:language-detail",
+            {"code": component.source_language.code},
+            method="delete",
+            superuser=True,
+            code=400,
+        )
+        self.assertIn("Remove the language", str(response.data))
+        self.assertTrue(Component.objects.filter(pk=component.pk).exists())
+
+    def test_delete_secondary_language_preserves_component(self) -> None:
+        language = Language.objects.create(code="xx-secondary-api", name="Secondary")
+        self.component.secondary_language = language
+        self.component.save(update_fields=["secondary_language"])
+
+        response = self.do_request(
+            "api:language-detail",
+            {"code": language.code},
+            method="delete",
+            superuser=True,
+            code=400,
+        )
+        self.assertIn("Remove the language", str(response.data))
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.secondary_language_id, language.pk)
+
     def test_put(self) -> None:
         self.do_request(
             "api:language-detail",

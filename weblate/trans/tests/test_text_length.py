@@ -7,9 +7,10 @@
 from __future__ import annotations
 
 import copy
+import operator
 import pickle  # ruff: ignore[suspicious-pickle-import]
 from collections import UserString
-from typing import Any, Self
+from typing import Any, Self, SupportsIndex
 from unittest.mock import PropertyMock, patch
 
 from django.core.exceptions import ValidationError
@@ -681,7 +682,8 @@ class TranslateTextLengthTest(ViewTestCase):
 
     def test_pseudolocale_skips_before_repeating_variable_text(self) -> None:
         class GuardedText(UserString):
-            def __mul__(self, count: int) -> Self:
+            def __mul__(self, count: SupportsIndex) -> Self:
+                count = operator.index(count)
                 if count > 100:
                     msg = "oversized text was allocated"
                     raise AssertionError(msg)
@@ -711,7 +713,7 @@ class TranslateTextLengthTest(ViewTestCase):
 
     def test_pseudolocale_skips_aggregate_before_allocating(self) -> None:
         class GuardedText(UserString):
-            def __mul__(self, count: int) -> Self:
+            def __mul__(self, count: SupportsIndex) -> Self:
                 msg = "generated text was allocated before aggregate validation"
                 raise AssertionError(msg)
 

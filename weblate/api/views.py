@@ -40,6 +40,7 @@ from django.db.models import (
     Value,
     When,
 )
+from django.db.models.deletion import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
@@ -199,7 +200,7 @@ from weblate.auth.utils import (
 )
 from weblate.formats.models import EXPORTERS
 from weblate.lang.forms import validate_language_code
-from weblate.lang.models import Language
+from weblate.lang.models import LANGUAGE_IN_USE_MESSAGE, Language
 from weblate.machinery.api import InstallationSerializer
 from weblate.machinery.base import MACHINERY_DEFAULT_THRESHOLD
 from weblate.machinery.models import MachineryInstallation
@@ -4984,6 +4985,8 @@ class LanguageViewSet(viewsets.ModelViewSet):
                 super().perform_destroy(instance)
         except DjangoValidationError as error:
             raise ValidationError(error.messages) from error
+        except ProtectedError as error:
+            raise ValidationError(str(LANGUAGE_IN_USE_MESSAGE)) from error
 
     @extend_schema(
         description="Return statistics for a language.",

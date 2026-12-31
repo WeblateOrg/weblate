@@ -1,0 +1,28 @@
+{% load authnames i18n static %}
+
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}"
+      dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="same-origin" />
+    <title>{% translate "Sign in to Weblate" %}</title>
+    {% if auto_submit %}
+      <script defer src="{% static 'js/accounts/idp-launch.js' %}"></script>
+    {% endif %}
+  </head>
+  <body>
+    <main>
+      <h1>{% translate "Sign in to Weblate" %}</h1>
+      <form id="idp-launch" method="post" action="{{ action_url }}">
+        {% csrf_token %}
+        {% remember_idp_launch request action_url csrf_token params %}
+        {% for key, value in fields %}
+          <input type="hidden" name="{{ key }}" value="{{ value }}" />
+        {% endfor %}
+        <button type="submit">{% translate "Continue" %}</button>
+      </form>
+    </main>
+  </body>
+</html>
