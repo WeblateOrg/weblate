@@ -33,6 +33,7 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Bound :ref:`automation <automation-workflows>` trigger approvals to the triggering text, including chained result scopes.
 * Bounded expanded translation memory text and import batch size for TMX files.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
 * Bounded Fluent HTML check work on repeated nested elements.
