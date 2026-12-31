@@ -1658,20 +1658,23 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         if request.method == "POST":
             limit_languages = parse_limit_language_codes(request.data)
             validate_api_team_assignable_user(obj, "username", allow_bot=True)
-            try:
-                validate_admin_team_assignment(
-                    obj, group, limit_languages=limit_languages
-                )
-            except DjangoValidationError as error:
-                raise ValidationError({"group_id": error.messages}) from error
-            had_membership = obj.team_memberships.filter(group=group).exists()
-            obj.add_team(request, group)
-            if limit_languages is not None:
-                TeamMembership.objects.get(user=obj, group=group).set_limit_languages(
-                    limit_languages,
-                    request,
-                    audit=had_membership,
-                )
+            with audit_team_changes(group, cast("User", request.user), request):
+                try:
+                    validate_admin_team_assignment(
+                        obj, group, limit_languages=limit_languages
+                    )
+                except DjangoValidationError as error:
+                    raise ValidationError({"group_id": error.messages}) from error
+                had_membership = obj.team_memberships.filter(group=group).exists()
+                obj.add_team(request, group)
+                if limit_languages is not None:
+                    TeamMembership.objects.get(
+                        user=obj, group=group
+                    ).set_limit_languages(
+                        limit_languages,
+                        request,
+                        audit=had_membership,
+                    )
         if request.method == "DELETE":
             if obj.is_bot and not obj.groups.exclude(pk=group.pk).exists():
                 raise ValidationError(
@@ -2297,13 +2300,13 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
             msg = "User not found"
             raise ValidationError({"user_id": msg}) from error
         validate_api_team_assignable_user(user, "user_id")
-        try:
-            validate_admin_team_assignment(user, group, team_admin=True)
-        except DjangoValidationError as error:
-            raise ValidationError({"user_id": error.messages}) from error
         with audit_team_changes(group, request.user, request):
+            try:
+                validate_admin_team_assignment(user, group, team_admin=True)
+            except DjangoValidationError as error:
+                raise ValidationError({"user_id": error.messages}) from error
             group.admins.add(user)
-        user.add_team(cast("AuthenticatedHttpRequest", request), group)
+            user.add_team(cast("AuthenticatedHttpRequest", request), group)
         return Response(
             {"detail": "Administration rights granted."}, status=HTTP_200_OK
         )

@@ -119,6 +119,15 @@ class TeamAdminInvitationTest(TestCase):
 
         self.assertTrue(self.team.admins.filter(pk=self.user.pk).exists())
 
+    def test_legacy_admin_invitation_with_limit(self) -> None:
+        invitation = self.create_invitation()
+        invitation.limit_languages.add(Language.objects.get(code="cs"))
+        with self.assertRaisesMessage(
+            InvitationBlockedAdminError, "per-member language limit"
+        ):
+            invitation.accept(None, self.user)
+        self.assert_not_granted()
+
     def test_revoked(self) -> None:
         invitation = self.create_invitation()
         stale = Invitation.objects.get(pk=invitation.pk)

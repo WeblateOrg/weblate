@@ -393,6 +393,7 @@ class ProjectBackup:
         self.duplicate_targets: dict[str, dict[int, SkippedTranslation]] = {}
         self.skipped_components: list[str] = []
         self.skipped_teams: list[str] = []
+        self.omitted_limited_admins = False
         self.renamed_teams: list[tuple[str, str]] = []
         self.skipped_parameters: list[tuple[str, str, str, bool]] = []
         self.component_data: dict[str, dict[str, Any]] = {}
@@ -2511,6 +2512,18 @@ class ProjectBackup:
         self.pending_usernames.add(user.username)
         return invitation
 
+    def exclude_limited_admins(
+        self, records: dict[str, str | dict[str, Any]], admin_names: set[str]
+    ) -> None:
+        for username, member in records.items():
+            if (
+                username in admin_names
+                and isinstance(member, dict)
+                and member.get("limit_languages")
+            ):
+                admin_names.remove(username)
+                self.omitted_limited_admins = True
+
     @transaction.atomic
     def restore_team_members(
         self,
@@ -2561,6 +2574,7 @@ class ProjectBackup:
                     self.user_cache[user.username] = user
                     admin_names.add(user.username)
                     records.setdefault(user.username, user.username)
+            self.exclude_limited_admins(records, admin_names)
             desired: set[int] = set()
             desired_admins: list[User] = []
             for username, member in records.items():
@@ -2736,6 +2750,12 @@ class ProjectBackup:
     def get_restore_warnings(self) -> list[str]:
         """Return user-facing warnings for all changes made during import."""
         project_warnings = []
+        if self.omitted_limited_admins:
+            project_warnings.append(
+                gettext(
+                    "Team administrator grants were skipped for members with language limits."
+                )
+            )
         if (
             self.public_only_restore
             and self.project is not None
@@ -3644,6 +3664,7 @@ class ProjectBackup:
         self.public_only_restore = False
         self.skipped_components.clear()
         self.skipped_teams.clear()
+        self.omitted_limited_admins = False
         self.renamed_teams.clear()
         self.created_media.clear()
         self.project = None

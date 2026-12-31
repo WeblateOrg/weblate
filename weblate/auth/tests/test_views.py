@@ -344,6 +344,36 @@ class TeamsTest(FixtureTestCase):
         )
         self.assertTrue(Group.objects.filter(pk=group.pk).exists())
 
+    def test_limited_member_cannot_be_team_administrator(self) -> None:
+        group = Group.objects.create(name="Limited", defining_project=self.project)
+        self.make_superuser()
+        self.client.post(
+            group.get_absolute_url(),
+            {
+                "add_user": "add",
+                "user": self.user.username,
+                "make_admin": "1",
+                "limit_languages": ["cs"],
+            },
+        )
+        self.assertFalse(group.admins.filter(pk=self.user.pk).exists())
+        self.assertFalse(group.user_set.filter(pk=self.user.pk).exists())
+
+    def test_existing_limited_administrator_is_suspended(self) -> None:
+        group = Group.objects.create(name="Limited", defining_project=self.project)
+        membership = TeamMembership.objects.create(user=self.user, group=group)
+        membership.limit_languages.add(Language.objects.get(code="cs"))
+        group.admins.add(self.user)
+        self.user.clear_permissions_cache()
+        self.assertFalse(self.user.has_perm("meta:team.users", group))
+        self.project.add_user(self.user, "Administration")
+        self.user.clear_permissions_cache()
+        self.assertTrue(self.user.has_perm("meta:team.users", group))
+        self.assertNotIn(group.pk, self.user.administered_group_ids)
+        membership.limit_languages.clear()
+        self.user.clear_permissions_cache()
+        self.assertIn(group.pk, self.user.administered_group_ids)
+
     def test_add_users(self) -> None:
         group = Group.objects.create(name="Test group", defining_project=self.project)
 
@@ -394,7 +424,7 @@ class TeamsTest(FixtureTestCase):
             {"add_user": "1", "user": self.user.username, "make_admin": "1"},
         )
         self.assertEqual(group.user_set.count(), 1)
-        self.assertEqual(group.admins.count(), 1)
+        self.assertEqual(group.admins.count(), 0)
         self.assertEqual(
             list(
                 TeamMembership.objects.get(

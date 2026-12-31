@@ -229,6 +229,7 @@ from weblate.accounts.visibility import (
     is_resource_bounded,
     profile_response,
 )
+from weblate.auth.audit import audit_team_changes
 from weblate.auth.decorators import check_account_edit_access, check_management_access
 from weblate.auth.forms import UserEditForm
 from weblate.auth.models import Group, Invitation, User, get_anonymous
@@ -237,6 +238,7 @@ from weblate.auth.utils import (
     format_membership_limit_language_codes,
     get_auth_keys,
     prefetch_membership_limit_languages,
+    validate_admin_team_assignment,
     validate_team_assignable_user,
 )
 from weblate.billing.defines import TRIAL_DAYS, TRIAL_PLAN_SLUG
@@ -1129,14 +1131,17 @@ class UserPage(UpdateView):
                 messages.error(request, message)
             return HttpResponseRedirect(f"{self.get_success_url()}#groups")
         group = self.group_form.cleaned_data["add_group"]
-        had_membership = user.team_memberships.filter(group=group).exists()
-        user.add_team(request, group)
-        membership = user.team_memberships.get(group=group)
-        membership.set_limit_languages(
-            self.group_form.cleaned_data["limit_languages"],
-            request,
-            audit=had_membership,
-        )
+        limits = self.group_form.cleaned_data["limit_languages"]
+        with audit_team_changes(group, request.user, request):
+            try:
+                validate_admin_team_assignment(user, group, limit_languages=limits)
+            except ValidationError as error:
+                self.group_form.add_error("limit_languages", error)
+                return None
+            had_membership = user.team_memberships.filter(group=group).exists()
+            user.add_team(request, group)
+            membership = user.team_memberships.get(group=group)
+            membership.set_limit_languages(limits, request, audit=had_membership)
         return HttpResponseRedirect(f"{self.get_success_url()}#groups")
 
     def post(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]

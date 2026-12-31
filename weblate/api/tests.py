@@ -4639,6 +4639,21 @@ class GroupAPITest(APIBaseTest):
         )
         self.assertEqual(Group.objects.get(name="Users").project_selection, 3)
 
+    def test_grant_admin_rejects_limited_member(self) -> None:
+        group = Group.objects.create(name="Limited group")
+        membership = TeamMembership.objects.create(user=self.user, group=group)
+        membership.limit_languages.add(Language.objects.get(code="cs"))
+        self.do_request(
+            "api:group-grant-admin",
+            kwargs={"id": group.id},
+            method="post",
+            superuser=True,
+            request={"user_id": self.user.id},
+            code=400,
+        )
+        self.assertFalse(group.admins.filter(pk=self.user.pk).exists())
+        self.assertTrue(membership.limit_languages.exists())
+
     def test_grant_admin(self) -> None:
         group = Group.objects.create(name="Test Group")
         response = self.do_request(

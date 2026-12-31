@@ -3300,6 +3300,24 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             list(membership.limit_languages.values_list("code", flat=True)), ["de"]
         )
 
+    def test_restore_team_members_preserves_limit_over_admin(self) -> None:
+        team = Group.objects.create(name="Limited team")
+        backup = self.trusted_backup()
+        backup.restore_team_members(
+            team,
+            [{"username": self.user.username, "limit_languages": ["cs"]}],
+            admins=[self.user.username],
+        )
+        self.assertTrue(
+            team.memberships.get(user=self.user)
+            .limit_languages.filter(code="cs")
+            .exists()
+        )
+        self.assertFalse(team.admins.filter(pk=self.user.pk).exists())
+        self.assertIn(
+            "Team administrator grants were skipped", str(backup.get_restore_warnings())
+        )
+
     def test_restore_team_members_restores_limit_languages(self) -> None:
         team = Group.objects.create(name="Restore bulk limit team")
         first_user = type(self.user).objects.create_user(

@@ -1426,6 +1426,7 @@ class User(AbstractBaseUser):
             "accessible_managed_projects",
             "visible_repository_conflict_ids",
             "global_permissions",
+            "administered_group_ids",
             "cached_memberships",
         )
         for name in perm_caches:
@@ -1795,9 +1796,14 @@ class User(AbstractBaseUser):
             .values_list("pk", flat=True)
         )
 
+    def effective_administered_groups(self):
+        """Suspend legacy conflicting grants until a manager resolves them."""
+        limited = self.team_memberships.filter(limit_languages__isnull=False)
+        return self.administered_group_set.exclude(pk__in=limited.values("group_id"))
+
     @cached_property
     def administered_group_ids(self):
-        return set(self.administered_group_set.values_list("id", flat=True))
+        return set(self.effective_administered_groups().values_list("id", flat=True))
 
     @cached_property
     def cached_memberships(self) -> list[CachedPermissionMembership]:
@@ -2882,7 +2888,7 @@ class InvitationUserMismatchError(InvitationError):
 
 
 class InvitationBlockedAdminError(InvitationError):
-    """Invitation would grant project administration to a blocked user."""
+    """Invitation would grant incompatible administrative permissions."""
 
 
 class InvitationRemovedError(InvitationError):
@@ -3115,11 +3121,11 @@ class Invitation(models.Model):
             validate_admin_team_assignment(
                 user,
                 current.group,
-                team_admin=current.team_admin,
+                team_admin=current.team_admin or None,
                 limit_languages=limit_languages,
             )
         except ValidationError as error:
-            raise InvitationBlockedAdminError from error
+            raise InvitationBlockedAdminError(error.messages[0]) from error
 
         if current.is_superuser:
             user.store_audit_state()

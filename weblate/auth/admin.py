@@ -33,6 +33,7 @@ from weblate.auth.audit import (
     team_state,
 )
 from weblate.auth.models import AutoGroup, Group, Role, TeamMembership, User
+from weblate.auth.utils import validate_team_admin_limit
 from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
@@ -90,7 +91,23 @@ class InlineAutoGroupAdmin(admin.TabularInline):
         return super().has_delete_permission(request, obj)
 
 
+class UserTeamMembershipForm(forms.ModelForm):
+    class Meta:
+        model = TeamMembership
+        fields = ("group", "limit_languages")
+
+    def clean(self) -> None:
+        super().clean()
+        group = self.cleaned_data.get("group")
+        if group and self.instance.user_id and self.cleaned_data.get("limit_languages"):
+            validate_team_admin_limit(
+                team_admin=group.admins.filter(pk=self.instance.user_id).exists(),
+                limited=True,
+            )
+
+
 class UserTeamMembershipInline(admin.TabularInline):
+    form = UserTeamMembershipForm
     model = TeamMembership
     fk_name = "user"
     extra = 0
@@ -401,6 +418,13 @@ class GroupChangeForm(forms.ModelForm):
 
     def clean(self) -> None:
         super().clean()
+        if self.instance.pk and (admins := self.cleaned_data.get("admins")):
+            validate_team_admin_limit(
+                team_admin=True,
+                limited=self.instance.memberships.filter(
+                    user__in=admins, limit_languages__isnull=False
+                ).exists(),
+            )
         has_componentlist = bool(self.cleaned_data["componentlists"])
         has_project = bool(self.cleaned_data["projects"])
         has_component = bool(self.cleaned_data["components"])
