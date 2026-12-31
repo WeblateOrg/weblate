@@ -901,6 +901,8 @@ def get_rst_role_reference(rawsource: str) -> tuple[str, RSTHighlightKind] | Non
         return f":{role}:", RST_HIGHLIGHT_ROLE_SYNTAX
 
     if (matched := parse_rst_explicit_title(matched_role.inner)) is not None:
+        if role == "ref" and matched[0].strip():
+            return f":ref:`... <{matched[1]}>`", RST_HIGHLIGHT_ROLE_TARGET
         return f":{role}:`{matched[1]}`", RST_HIGHLIGHT_ROLE_TARGET
 
     return f":{role}:`{matched_role.inner}`", RST_HIGHLIGHT_WHOLE
@@ -1135,6 +1137,21 @@ class RSTReferencesCheck(PluralResultDescriptionMixin, RSTBaseCheck):
 
         missing = src_set - tgt_set
         extra = tgt_set - src_set
+
+        # After matching identical forms, a translation may add a caption
+        # to an implicit reference. Removing one can break untitled targets.
+        for item in list(missing):
+            role = get_rst_role_match(item)
+            if role is None or role.role != "ref":
+                continue
+            explicit = f":ref:`... <{role.inner}>`"
+            if count := min(missing[item], extra[explicit]):
+                missing[item] -= count
+                extra[explicit] -= count
+                if not missing[item]:
+                    del missing[item]
+                if not extra[explicit]:
+                    del extra[explicit]
 
         if missing or extra:
             return {

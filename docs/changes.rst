@@ -19,6 +19,8 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* The :ref:`check-rst-references` check now detects missing captions in Sphinx ``:ref:`` roles.
+
 * Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
 * Grouped :ref:`management-interface` pages in a sidebar and kept navigation available when configuring site-wide add-ons and translation services.
 * Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
