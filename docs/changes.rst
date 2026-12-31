@@ -34,6 +34,7 @@ Weblate 2027.1.0
 * Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` to group nested source files, suggest exclusions and include components without translations.
 * Added confirmation before running destructive :ref:`repository maintenance <repository-maintenance>` actions.
 * Improved :ref:`REST API <api>` list navigation performance with :ref:`cursor pagination <api-pagination>`.
+* Added :http:get:`/api/groups/(int:id)/` ``component_limited`` so an empty ``components`` list is not mistaken for project-wide team scope.
 
 .. rubric:: Security fixes
 

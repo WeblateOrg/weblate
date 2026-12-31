@@ -1684,6 +1684,7 @@ class GroupSerializer(serializers.ModelSerializer[Group]):
         many=True,
         read_only=True,
     )
+    component_limited = serializers.SerializerMethodField()
     defining_project = DefiningProjectField(
         view_name="api:project-detail",
         lookup_field="slug",
@@ -1714,6 +1715,7 @@ class GroupSerializer(serializers.ModelSerializer[Group]):
             "projects",
             "componentlists",
             "components",
+            "component_limited",
             "enforced_2fa",
             "admins",
         )
@@ -1721,6 +1723,11 @@ class GroupSerializer(serializers.ModelSerializer[Group]):
             "url": {"view_name": "api:group-detail", "lookup_field": "id"},
         }
         validators = ()
+
+    def get_component_limited(self, instance: Group) -> bool:
+        # Use the stored assignment, not the filtered member list. An empty
+        # components array means project-wide scope only when this is false.
+        return bool(instance.components.all())
 
     def _viewer_sees_full_team_scope(self, instance: Group) -> bool:
         request = self.context.get("request")

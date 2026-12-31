@@ -3709,6 +3709,99 @@ class GroupAPITest(APIBaseTest):
         )
         self.assertIn(hidden_list.slug, str(list_response.data))
 
+    def test_group_component_limited_flag(self) -> None:
+        public = Project.objects.create(name="Limited public", slug="limited-public")
+        restricted = self._create_component(
+            "po-mono",
+            "po-mono/*.po",
+            "po-mono/en.po",
+            project=public,
+            name="LimitedRestricted",
+            restricted=True,
+        )
+        unrestricted = Group.objects.create(
+            name="Unrestricted member team",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        unrestricted.projects.add(public)
+        limited = Group.objects.create(
+            name="Component limited member team",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        limited.projects.add(public)
+        limited.components.add(restricted)
+        limited.roles.add(Role.objects.get(name="Translate"))
+        self.user.groups.add(unrestricted, limited)
+        self.user.clear_permissions_cache()
+
+        unrestricted_response = self.do_request(
+            "api:group-detail", kwargs={"id": unrestricted.pk}, code=200
+        )
+        self.assertFalse(unrestricted_response.data["component_limited"])
+        self.assertEqual(unrestricted_response.data["components"], [])
+
+        limited_response = self.do_request(
+            "api:group-detail", kwargs={"id": limited.pk}, code=200
+        )
+        self.assertTrue(limited_response.data["component_limited"])
+        self.assertEqual(len(limited_response.data["components"]), 1)
+        self.assertIn(restricted.slug, str(limited_response.data["components"]))
+
+        limited.enforced_2fa = True
+        limited.save(update_fields=["enforced_2fa"])
+        self.user.clear_permissions_cache()
+        hidden_response = self.do_request(
+            "api:group-detail", kwargs={"id": limited.pk}, code=200
+        )
+        self.assertTrue(hidden_response.data["component_limited"])
+        self.assertEqual(hidden_response.data["components"], [])
+        self.assertIn(public.slug, str(hidden_response.data["projects"]))
+        self.do_request(
+            "api:component-detail",
+            {"project__slug": public.slug, "slug": restricted.slug},
+            code=404,
+        )
+
+        self.grant_perm_to_user("group.edit", group_name="Component limit managers")
+        self.user.clear_permissions_cache()
+        manager_response = self.do_request(
+            "api:group-detail", kwargs={"id": limited.pk}, code=200
+        )
+        self.assertTrue(manager_response.data["component_limited"])
+        self.assertEqual(len(manager_response.data["components"]), 1)
+        self.assertIn(restricted.slug, str(manager_response.data["components"]))
+
+    def test_group_list_component_limited_prefetches_components(self) -> None:
+        for index in range(3):
+            team = Group.objects.create(
+                name=f"Member component team {index}",
+                project_selection=SELECTION_MANUAL,
+                language_selection=SELECTION_ALL,
+            )
+            team.projects.add(self.project)
+            team.components.add(self.component)
+            self.user.groups.add(team)
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self.do_request("api:group-list", method="get", code=200)
+
+        limited_teams = [
+            group
+            for group in response.data["results"]
+            if group["name"].startswith("Member component team")
+        ]
+        self.assertEqual(len(limited_teams), 3)
+        self.assertTrue(all(group["component_limited"] for group in limited_teams))
+        component_link_queries = [
+            query["sql"]
+            for query in queries
+            if '"_prefetch_related_val_group_id"' in query["sql"]
+            and '"weblate_auth_group_components"' in query["sql"]
+        ]
+        self.assertEqual(len(component_link_queries), 1, component_link_queries)
+
     def test_group_detail_access_filter_query_count(self) -> None:
         team = Group.objects.create(
             name="Prefetched member team",

@@ -759,6 +759,12 @@ delegation options.
     they can access. Team managers and users with :guilabel:`View team info`
     see the full assignment list.
 
+    An empty ``components`` array means the team is not limited to specific
+    components only when ``component_limited`` is false. When
+    ``component_limited`` is true, the team is limited to its stored component
+    assignment even if ``components`` is empty because those components are
+    hidden from the caller.
+
     :param id: Group's ID
     :type id: int
     :>json string name: name of a group
@@ -767,6 +773,7 @@ delegation options.
     :>json array roles: link to associated roles; see :http:get:`/api/roles/(int:id)/`
     :>json array projects: link to associated projects; see :http:get:`/api/projects/(string:project)/`
     :>json array components: link to associated components; see :http:get:`/api/components/(string:project)/(string:component)/`
+    :>json boolean component_limited: whether the team has a stored component assignment
     :>json array componentlists: link to associated componentlist; see :http:get:`/api/component-lists/(str:slug)/`
     :>json str defining_project: link to the defining project, used for :ref:`manage-acl`; see :http:get:`/api/projects/(string:project)/`
     :>json array admins: link to associated administrators; see :http:get:`/api/users/(str:username)/`
@@ -797,6 +804,7 @@ delegation options.
             "components": [
                 "http://example.com/api/components/demo/weblate/"
             ],
+            "component_limited": true,
             "admins": [
                 "http://example.com/api/users/exampleusername/"
             ]
