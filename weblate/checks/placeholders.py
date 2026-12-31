@@ -138,6 +138,10 @@ class PlaceholderCheck(TargetCheckParametrized):
             {found_fold[v] for v in found_set - expected_set},
         )
 
+    @staticmethod
+    def _can_omit_placeholders(examples: list[str]) -> bool:
+        return len(examples) <= 1 or examples == ["0", "1"]
+
     def _expected_placeholders(
         self, sources: list[str], targets: list[str], unit: Unit, value: regex.Pattern
     ) -> list[set[str]] | None:
@@ -169,7 +173,13 @@ class PlaceholderCheck(TargetCheckParametrized):
             target_plural.number,
             target_plural.formula,
         )
-        return [matches[sources[index]] for index in indices]
+        return [
+            fallback
+            if index == 0
+            and self._can_omit_placeholders(target_plural.examples[pluralno])
+            else matches[sources[index]]
+            for pluralno, index in enumerate(indices)
+        ]
 
     def check_target_unit(  # type: ignore[override]
         self, sources: list[str], targets: list[str], unit: Unit
@@ -215,12 +225,7 @@ class PlaceholderCheck(TargetCheckParametrized):
                 return False
             diff = diff_func(expected[pluralno], found)
             plural_example = plural_examples[pluralno]
-            # Allow to skip format string in case there is single plural or in special
-            # case of 0, 1 plural. It is technically wrong, but in many cases there
-            # won't be 0 so don't trigger too many false positives
-            if len(targets) == 1 or (
-                len(plural_example) > 1 and plural_example != ["0", "1"]
-            ):
+            if len(targets) == 1 or not self._can_omit_placeholders(plural_example):
                 missing.update(diff[0])
             extra.update(diff[1])
 

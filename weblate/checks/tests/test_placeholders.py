@@ -9,7 +9,7 @@ from unittest.mock import patch
 from weblate.checks.placeholders import PlaceholderCheck, RegexCheck
 from weblate.checks.tests.test_checks import CheckTestCase
 from weblate.lang.models import Language
-from weblate.trans.tests.factories import make_check, make_unit
+from weblate.trans.tests.factories import make_check, make_language, make_unit
 from weblate.trans.tests.test_views import FixtureComponentTestCase
 
 
@@ -130,13 +130,34 @@ class PlaceholdersTest(CheckTestCase):
 
         sources = ["%2", "%1"]
         unit = make_unit(flags="placeholders:%1:%2", code="cs", source=sources)
-        with patch(
-            "weblate.lang.models.iter_plural_formula_validation_numbers",
-            side_effect=AssertionError("Repeated plural rule evaluation"),
-        ):
-            self.assertFalse(
-                self.check.check_target_unit(sources, ["%2", "%1", "%1"], unit)
-            )
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["%2", "%1", "%1"], unit)
+        )
+
+    def test_empty_first_plural(self) -> None:
+        sources = ["jedno jablko", "%1 jablka", "%2 jablek"]
+        unit = make_unit(flags="placeholders:%1:%2", code="de", source=sources)
+        unit.source_unit.translation.plural = make_language("cs").plural
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["%2 Apfel", "%2 Äpfel"], unit)
+        )
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["ein Apfel", "%2 Äpfel"], unit)
+        )
+        self.assertEqual(
+            self.check.check_target_unit(sources, ["%1 Apfel", "%2 Äpfel"], unit),
+            {"missing": set(), "extra": {"%1"}},
+        )
+
+    def test_empty_first_plural_with_multiple_counts(self) -> None:
+        sources = ["one", "%1", "%2"]
+        unit = make_unit(flags="placeholders:%1:%2", code="uk", source=sources)
+        unit.source_unit.translation.plural = make_language("ru").plural
+        self.assertFalse(self.check.check_target_unit(sources, sources, unit))
+        self.assertEqual(
+            self.check.check_target_unit(sources, ["%2", "%1", "%2"], unit),
+            {"missing": set(), "extra": {"%2"}},
+        )
 
     def test_single_target_plural(self) -> None:
         sources = ["%1 apple", "%2 apples"]

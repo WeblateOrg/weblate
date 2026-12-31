@@ -131,6 +131,9 @@ retains existing findings or removes them when the source or translation changes
 When source plural forms use different placeholders and the number of forms
 in each language matches its plural rules, the ``placeholders`` check maps each
 translation to a source form. Ambiguous matches use the last source form.
+If the first source form has no placeholders, a translation mapped to it
+can use the last form’s placeholders when Weblate allows omission based
+on the target form’s plural examples.
 If the form counts do not match the rules, the check uses the first source
 form for all translations, or the last if the first has no placeholders.
 
