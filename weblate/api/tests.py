@@ -10535,6 +10535,33 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 )
                 self.assertEqual(detail.data["configuration"], configuration)
 
+    @patch("weblate.machinery.baidu.BaiduTranslation.validate_settings")
+    def test_update_machinery_allowed_target_languages(self, validate: Mock) -> None:
+        field = "allowed_target_languages"
+        credentials = {"key": "id", "secret": "secret"}
+        installation = MachineryInstallation.objects.create(
+            project=self.project, engine="baidu", configuration=credentials
+        )
+        limited = {**credentials, field: ["fr", "zh_Hant"]}
+        for request, expected in (
+            (
+                {"configuration": {**credentials, field: ["zh_Hant", "fr", "fr"]}},
+                limited,
+            ),
+            ({"enabled": False}, limited),
+            ({"configuration": credentials}, credentials),
+        ):
+            response = self.do_request(
+                "api:machinery-installation-detail",
+                {"pk": installation.pk},
+                method="patch",
+                superuser=True,
+                request=request,
+                format="json",
+            )
+            self.assertEqual(response.data["configuration"], expected)
+        validate.assert_called()
+
     def test_install_machinery(self) -> None:
         """Project collection creates installations; the detail API edits them."""
         route = "api:project-machinery-settings"

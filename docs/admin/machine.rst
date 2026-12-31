@@ -34,6 +34,18 @@ You can exclude an inherited installation, or all inherited installations of
 one service, in workspace or project settings. Pausing an installation keeps
 its configuration for later use.
 
+.. _machinery-allowed-target-languages:
+
+Use :guilabel:`Allowed target languages` in an installation's settings to limit
+:ref:`translation suggestions <machine-translation>` and
+:ref:`bulk automatic translation <auto-translation>`. For example, you can
+select Simplified Chinese (``zh_Hans``) for one installation and Traditional
+Chinese (``zh_Hant``) for another. Weblate checks the exact language code
+before mapping it to the provider's codes.
+
+Leave the field empty to allow all language pairs the service supports.
+This option is available only for services with editable settings.
+
 Select a service in the listing to open its details, settings, and controls.
 Installed services use their numeric installation ID in the detail-page URL.
 The detail page provides selectors to use in Automation workflows. Inherited
@@ -41,17 +53,6 @@ services link to their owning scope when you have permission to manage them.
 The listing shows support for translation, AI quality evaluation, rephrasing,
 glossaries, and translation context. Some features depend on the service plan
 or language pair. For example, DeepL rephrasing requires DeepL Pro.
-
-.. _machinery-allowed-target-languages:
-
-Administrators can use :guilabel:`Allowed target languages` to restrict each
-installation of a service with editable settings. The restriction applies to
-:ref:`translation suggestions <machine-translation>` and
-:ref:`bulk automatic translation <auto-translation>`. Weblate matches exact
-Weblate language codes, such as ``zh_Hans`` and ``zh_Hant``, before mapping
-them to provider codes.
-Leave the field empty to use all target languages the service supports. The
-service must still support the requested language pair.
 
 The listing summarizes basic configuration such as the model, source-language
 selection, and region, together with the installation ID and slug. Credentials,

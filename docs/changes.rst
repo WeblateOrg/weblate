@@ -14,7 +14,7 @@ Weblate 2027.1.0
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
 * Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
 
-* Added per-installation target language restrictions for suggestions and bulk automatic translation with configurable :ref:`translation services <machine-translation-setup>`.
+* Added :ref:`target language limits <machinery-allowed-target-languages>` for individual translation service installations.
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
 * Added optional :ref:`review of new glossary terms <glossary-term-review>` and made adding a second meaning an explicit action.

@@ -81,6 +81,12 @@ if TYPE_CHECKING:
     )
 
 
+def allows_target_language(configuration: SettingsDict, code: str) -> bool:
+    """Check the Weblate code before applying provider mappings or fallbacks."""
+    allowed = configuration.get("allowed_target_languages")
+    return not allowed or code in allowed
+
+
 def get_machinery_language(language: Language) -> Language:
     if language.code.endswith("_devel"):
         return Language.objects.get(code=language.code[:-6])
@@ -852,8 +858,7 @@ class BatchMachineTranslation(DocVersionsMixin):
     def get_languages(
         self, source_language: Language, target_language: Language
     ) -> tuple[str, str]:
-        allowed_languages = self.settings.get("allowed_target_languages", [])
-        if allowed_languages and target_language.code not in allowed_languages:
+        if not allows_target_language(self.settings, target_language.code):
             msg = "Target language not allowed"
             raise UnsupportedLanguageError(msg)
 

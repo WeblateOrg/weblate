@@ -67,6 +67,7 @@ class BaseMachineryForm(forms.Form):
     )
     allowed_target_languages = LimitLanguagesField(
         Language.objects.order(),
+        hide_placeholder=True,
         label=gettext_lazy("Allowed target languages"),
         help_text=gettext_lazy(
             "Leave empty to allow all target languages supported by this service."

@@ -507,6 +507,23 @@ def applicable_installations(
     return _without_duplicate_internal_installations(result)
 
 
+def move_target_language_limits(source: str, target: str, *, using: str) -> None:
+    """Update all installation scopes within the language move transaction."""
+    installations = MachineryInstallation.objects.using(using)
+    affected = list(
+        installations.select_for_update()
+        .filter(configuration__allowed_target_languages__contains=[source])
+        .only("configuration")
+        .order_by("pk")
+    )
+    for installation in affected:
+        codes = installation.configuration["allowed_target_languages"]
+        installation.configuration["allowed_target_languages"] = sorted(
+            (set(codes) - {source}) | {target}
+        )
+    installations.bulk_update(affected, ["configuration"], batch_size=100)
+
+
 def machinery_settings_for_project(
     project: Project | None = None,
 ) -> dict[str, SettingsDict]:

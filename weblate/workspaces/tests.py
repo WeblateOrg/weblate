@@ -1721,6 +1721,18 @@ class WorkspaceLanguageEditorTest(ReusableViewTestCase):
             owner_service = MachineryInstallation.objects.create(
                 project=self.second_project, engine="dummy"
             )
+            allowed = MachineryInstallation.objects.create(
+                workspace=self.workspace,
+                engine="deepl",
+                configuration={
+                    "allowed_target_languages": [unit.translation.language.code]
+                },
+            )
+            excluded = MachineryInstallation.objects.create(
+                project=self.second_project,
+                engine="deepl",
+                configuration={"allowed_target_languages": ["zh_Hant"]},
+            )
             with patch(
                 "weblate.trans.views.edit.parse_path_units",
                 return_value=(navigation, units, {"project": self.project}),
@@ -1733,6 +1745,8 @@ class WorkspaceLanguageEditorTest(ReusableViewTestCase):
             services = json.loads(response.context["machinery_services"])
             self.assertIn(owner_service.selector, services)
             self.assertNotIn(navigation_service.selector, services)
+            self.assertIn(allowed.selector, services)
+            self.assertNotIn(excluded.selector, services)
             response = self.client.post(
                 reverse(
                     "js-translate",

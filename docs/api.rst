@@ -1854,7 +1854,9 @@ or provide an empty array to allow all target languages the service supports.
     Update a translation service installation at its owning scope. If you
     supply ``configuration``, send the complete
     :ref:`service configuration <api-translation-service-configuration>` object.
-    Omit ``configuration`` to keep the saved settings.
+    Omit ``configuration`` to keep the saved settings. To clear a target
+    language limit, include ``"allowed_target_languages": []`` in the
+    replacement configuration.
 
     :param id: Translation service installation ID
     :type id: int

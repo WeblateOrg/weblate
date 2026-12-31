@@ -686,6 +686,10 @@ class TargetLanguageFilteringTest(TestCase):
             self.assertEqual(len(machine.search(allowed, allowed.source, None)), 2)
             self.assertEqual(machine.search(excluded, excluded.source, None), [])
             self.assertEqual(machine.translate(excluded), [])
+            self.assertEqual(async_to_sync(machine.atranslate)(excluded), [])
+            self.assertEqual(
+                async_to_sync(machine.asearch)(excluded, excluded.source, None), []
+            )
             download.assert_called_once()
 
     def test_missing_and_empty_limits_are_unrestricted(self) -> None:
@@ -12756,7 +12760,9 @@ class ViewsTest(FixtureTestCase):
         )
         installation.refresh_from_db()
         self.assertEqual(installation.configuration[field], codes)
-        self.assertEqual(self.client.get(url).context["form"][field].value(), codes)
+        selected = self.client.get(url).context["form"][field]
+        self.assertEqual(selected.value(), codes)
+        self.assertIn('data-hide-placeholder="true"', str(selected))
 
         self.assertRedirects(self.client.post(url, configuration), url)
         installation.refresh_from_db()
@@ -13547,6 +13553,16 @@ class CommandTest(FixtureComponentTestCase):
             engine="deepl", slug="language-limited"
         )
         self.assertEqual(installation.configuration[field], codes)
+        call_command(
+            "install_machinery",
+            service="deepl",
+            slug="language-limited",
+            update=True,
+            configuration=json.dumps({**configuration, field: []}),
+            stdout=StringIO(),
+        )
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration[field], [])
 
     @http_mock.activate
     def test_update_creates_slugged_installation(self) -> None:
