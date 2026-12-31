@@ -729,7 +729,9 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
         elif self.set_context_bilingual and key:
             unit.setcontext(key)
         elif isinstance(unit, BaseJsonUnit):
-            # Bilingual JSON
+            # Recheck source-derived keys when writing previously queued units.
+            if self.has_hierarchical_contexts:
+                JSONNestedFormat.validate_context(str(initial_source))
             unit.setid(initial_source)
 
         if self.use_settarget and self.source_language:

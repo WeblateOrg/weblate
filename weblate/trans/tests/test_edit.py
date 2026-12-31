@@ -1713,6 +1713,30 @@ class EditJSONTest(EditTest):
     def create_component(self):
         return self.create_json()
 
+    def test_bilingual_json_batch_source_keys_share_padding_limit(self) -> None:
+        self.component.file_format = "json-nested"
+        self.component.save(update_fields=["file_format"])
+        self.component.refresh_from_db()
+        translation = self.component.source_translation
+        translation.add_unit(None, "", ["items[6000]"], "", author=self.user)
+        with self.assertRaisesMessage(ValidationError, "empty list entries"):
+            translation.add_unit(None, "", ["other[6000]"], "", author=self.user)
+
+    def test_bilingual_json_validates_source_key(self) -> None:
+        for format_id in ("json-nested", "i18next", "i18nextv4"):
+            with self.subTest(format_id=format_id):
+                self.component.file_format = format_id
+                self.component.manage_units = True
+                self.component.save(update_fields=["file_format", "manage_units"])
+                self.component.refresh_from_db()
+                translation = self.component.source_translation
+                with self.assertRaisesMessage(ValidationError, "empty list entries"):
+                    translation.validate_new_unit_data("", ["items[10001]"])
+                with self.assertRaisesMessage(ValidationError, "deeply nested"):
+                    translation.add_unit(
+                        None, "", [".".join(["a"] * 33)], "", author=self.user
+                    )
+
 
 class EditJoomlaTest(EditTest):
     has_plurals = False

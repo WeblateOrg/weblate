@@ -39,6 +39,7 @@ Weblate 2027.1.0
 * Bounded expanded translation memory text and import batch size for TMX files.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
 * Bounded Fluent HTML check work on repeated nested elements.
+* Applied nested key limits to source strings used as identifiers in bilingual JSON files.
 * Rejected HTTP responses with multiple content encodings before decoding.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
 * Scoped user edit reverts to the project that currently owns the string.
