@@ -5083,6 +5083,12 @@ class MonolingualCopiedFlagsTest(FormatTestCase):
         self.assertIn(self.FLAG, saved_template)
         self.assertIn("max-length:40", saved_template)
 
+        reparsed = PoXliffFormat(
+            translation,
+            template_store=PoXliffFormat(template, is_template=True),
+        )
+        self.assertEqual(reparsed.all_units[0].target, "jedna\x1e\x1emnoho")
+
     def test_xml_clone_without_flags_keeps_shared_element(self) -> None:
         template = Path(self.tempdir, "strings.xml")
         translation = Path(self.tempdir, "strings-cs.xml")

@@ -33,6 +33,7 @@ from translate.misc.multistring import multistring
 from translate.misc.xml_helpers import (
     XML_NS,
     getXMLspace,
+    namespaced,
     normalize_xml_space,
     setXMLspace,
 )
@@ -347,6 +348,23 @@ def _has_stored_flags(unit: object) -> bool:
         if nested is not unit and _has_stored_flags(nested):
             return True
     return False
+
+
+def _sync_xliff_unit_namespace(unit: object, namespace: str) -> None:
+    """Keep a unit and its nested XML in the store namespace."""
+    element = getattr(unit, "xmlelement", None)
+    if element is None:
+        return
+    cast("Any", unit).namespace = namespace
+    for node in element.iter():
+        if not isinstance(node.tag, str):
+            continue
+        qname = etree.QName(node)
+        if qname.namespace and qname.namespace != namespace:
+            node.tag = namespaced(namespace, qname.localname)
+    for child in getattr(unit, "units", ()) or ():
+        if child is not unit:
+            _sync_xliff_unit_namespace(child, namespace)
 
 
 def _rebind_nested_xml(unit: object) -> None:
@@ -1356,6 +1374,11 @@ class XliffUnit[U: TranslateToolkitXliffUnit, F: "BaseXliffFormat"](TTKitUnit[U,
                 self.unit.source = self.template.source
         # Always set target, even in monolingual template
         self.unit.target = target
+        # Updating a cloned plural source rebuilds child units in the default
+        # XLIFF namespace. Keep the saved tree in the store namespace.
+        namespace = getattr(self.parent.store, "namespace", None)
+        if isinstance(namespace, str) and namespace:
+            _sync_xliff_unit_namespace(self.unit, namespace)
         self.apply_xml_whitespace_policy_to_unit_tree(
             self.unit,
             cast(
