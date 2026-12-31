@@ -349,12 +349,30 @@ def _has_stored_flags(unit: object) -> bool:
     return False
 
 
+def _rebind_nested_xml(unit: object) -> None:
+    """Point nested wrappers at descendants of the copied parent XML tree."""
+    element = getattr(unit, "xmlelement", None)
+    nested = getattr(unit, "units", None)
+    namespaced = getattr(unit, "namespaced", None)
+    if element is None or not nested or not callable(namespaced):
+        return
+    descendants = list(element.iterdescendants(namespaced("trans-unit")))
+    children = [child for child in nested if child is not unit]
+    if len(descendants) != len(children):
+        return
+    for child, descendant in zip(children, descendants, strict=True):
+        cast("Any", child).xmlelement = descendant
+        _rebind_nested_xml(child)
+
+
 def _detach_flag_storage(unit: object, template: object) -> None:
     """Give a cloned unit its own flag storage before flags are removed."""
     unit_xml = getattr(unit, "xmlelement", None)
     template_xml = getattr(template, "xmlelement", None)
+    copied_xml = False
     if unit_xml is not None and unit_xml is template_xml:
         cast("Any", unit).xmlelement = deepcopy(unit_xml)
+        copied_xml = True
     unit_comments = getattr(unit, "typecomments", None)
     template_comments = getattr(template, "typecomments", None)
     if unit_comments is not None and unit_comments is template_comments:
@@ -366,6 +384,8 @@ def _detach_flag_storage(unit: object, template: object) -> None:
     if nested is template_nested:
         nested = [copy(item) for item in nested]
         cast("Any", unit).units = nested
+    if copied_xml:
+        _rebind_nested_xml(unit)
     for child, template_child in zip(nested, template_nested, strict=False):
         if child is not unit:
             _detach_flag_storage(child, template_child)

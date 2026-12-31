@@ -5031,6 +5031,58 @@ class MonolingualCopiedFlagsTest(FormatTestCase):
             [None, None],
         )
 
+    def test_plural_clone_edit_save_writes_target(self) -> None:
+        template = Path(self.tempdir, "en.poxliff")
+        translation = Path(self.tempdir, "cs.poxliff")
+        template.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">\n'
+            '  <file original="messages" source-language="en" datatype="plaintext">\n'
+            "    <body>\n"
+            '      <group restype="x-gettext-plurals" id="hello">\n'
+            f'        <trans-unit id="hello[0]" weblate-flags="{self.FLAG}">\n'
+            "          <source>one</source>\n"
+            "          <target>one</target>\n"
+            "        </trans-unit>\n"
+            '        <trans-unit id="hello[1]" weblate-flags="max-length:40">\n'
+            "          <source>many</source>\n"
+            "          <target>many</target>\n"
+            "        </trans-unit>\n"
+            "      </group>\n"
+            "    </body>\n"
+            "  </file>\n"
+            "</xliff>\n",
+            encoding="utf-8",
+        )
+        translation.write_text(
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">\n'
+            '  <file original="messages" source-language="en" target-language="cs" datatype="plaintext">\n'
+            "    <body></body>\n"
+            "  </file>\n"
+            "</xliff>\n",
+            encoding="utf-8",
+        )
+        template_store = PoXliffFormat(template, is_template=True)
+        store = PoXliffFormat(translation, template_store=template_store)
+        unit = store.all_units[0]
+        unit.clone_template()
+        unit.set_target(["jedna", "mnoho"])
+        unit.set_state(STATE_TRANSLATED)
+        store.add_unit(unit)
+        store.save()
+        template_store.save()
+
+        saved = translation.read_text(encoding="utf-8")
+        self.assertIn("jedna", saved)
+        self.assertIn("mnoho", saved)
+        self.assertNotIn("<target>one</target>", saved)
+        self.assertNotIn("<target>many</target>", saved)
+        self.assertIn('state="translated"', saved)
+        saved_template = template.read_text(encoding="utf-8")
+        self.assertIn(self.FLAG, saved_template)
+        self.assertIn("max-length:40", saved_template)
+
     def test_xml_clone_without_flags_keeps_shared_element(self) -> None:
         template = Path(self.tempdir, "strings.xml")
         translation = Path(self.tempdir, "strings-cs.xml")
