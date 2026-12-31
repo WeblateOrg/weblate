@@ -1367,8 +1367,7 @@ class User(AbstractBaseUser):
                 if email_changed:
                     activity_fields = {
                         "last_activity": timezone.now(),
-                        "removal_at": None,
-                        "reminded": False,
+                        **AccountActivity.cleared_schedule(),
                     }
                     activity_states = AccountActivity.objects.using(using)
                     if account_expiry_days():

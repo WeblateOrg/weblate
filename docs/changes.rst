@@ -21,6 +21,9 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Added :ref:`account removal diagnostics <account-removal-diagnostics>` and former account lookup in the management interface.
+* Cancel :setting:`automatic account removal <INACTIVE_ACCOUNT_EXPIRY>` when a user confirms a password reset.
+
 * Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
 * Grouped :ref:`management-interface` pages in a sidebar and kept navigation available when configuring site-wide add-ons and translation services.
 * Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.

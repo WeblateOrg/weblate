@@ -1036,7 +1036,11 @@ Security properties Weblate provides
    * - Weblate records security-relevant account, permission, billing lifecycle,
        authenticated web-action rate-limit lockouts, and project or component
        setting changes in audit logs or history. Account-removal audit entries
-       retain the former e-mail address until :setting:`AUDITLOG_EXPIRY`.
+       retain the former username, e-mail address and, for inactivity removals,
+       the decision and notice queueing details until :setting:`AUDITLOG_EXPIRY`.
+       Searching former identities requires recent verification and permission
+       to view or edit users in the management interface. Viewing the detailed
+       removal timeline also requires permission to edit users.
        The opt-in inactivity policy authorizes a system actor to use the same
        removal flow after queuing advance notices and a fresh check for
        activity. E-mail delivery is best effort.

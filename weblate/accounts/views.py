@@ -12,8 +12,9 @@ from binascii import unhexlify
 from collections import defaultdict
 from contextlib import nullcontext
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import wraps
+from operator import attrgetter
 from typing import TYPE_CHECKING, Any, ClassVar
 from urllib.parse import quote
 
@@ -162,8 +163,13 @@ from weblate.accounts.forms import (
 )
 from weblate.accounts.idp_launch import IDP_LAUNCH_SESSION
 from weblate.accounts.import_data import import_user_settings
-from weblate.accounts.inactivity import account_expiry_days
-from weblate.accounts.models import AuditLog, Subscription, VerifiedEmail
+from weblate.accounts.inactivity import account_expiry_days, change_activity
+from weblate.accounts.models import (
+    AccountActivity,
+    AuditLog,
+    Subscription,
+    VerifiedEmail,
+)
 from weblate.accounts.notification_debug import (
     NOTIFICATION_DETAIL_LIMIT,
     NotificationDebugger,
@@ -1104,6 +1110,76 @@ def team_search(request: AuthenticatedHttpRequest) -> JsonResponse:
     )
 
 
+@dataclass
+class NoticeEvent:
+    timestamp: datetime
+    message: str
+
+
+def removal_diagnostics(user: User, state: AccountActivity | None) -> dict[str, Any]:
+    """Combine the retained decision or live schedule with the audit timeline."""
+    removal = (
+        user.auditlog_set.removals().order().first() if user.is_anonymized else None
+    )
+    if not removal and not (state and state.removal_at):
+        return {}
+
+    params = removal.params if removal else {}
+    snapshot = params.get("inactivity", {})
+
+    def recorded(field: str) -> datetime | None:
+        value = snapshot.get(field)
+        return datetime.fromisoformat(value) if value else None
+
+    warning = state.warning_queued_at if state else recorded("warning_queued_at")
+    reminder = state.reminder_queued_at if state else recorded("reminder_queued_at")
+    final = recorded("final_attempt_at")
+    notices = []
+    if warning:
+        notices.append(NoticeEvent(warning, gettext("Inactivity warning queued.")))
+    if reminder:
+        notices.append(NoticeEvent(reminder, gettext("Removal reminder queued.")))
+    if final:
+        notices.append(
+            NoticeEvent(
+                final,
+                gettext("Removal confirmation queued.")
+                if snapshot["final_queued"]
+                else gettext("Failed to queue removal confirmation."),
+            )
+        )
+
+    return {
+        "removal": removal,
+        "automatic": bool(snapshot)
+        or params.get("username") == "weblate:account-cleanup",
+        "owner_request": params.get("owner_request", False),
+        "expiry_days": snapshot.get("expiry_days")
+        if removal
+        else account_expiry_days(),
+        "cutoff": recorded("cutoff"),
+        "last_login": recorded("last_login") if snapshot else user.last_login,
+        "last_activity": state.last_activity if state else recorded("last_activity"),
+        "last_change": recorded("last_change")
+        if snapshot
+        else change_activity(user.pk).first(),
+        "last_authored": Change.objects.filter(author=user)
+        .order_by("-timestamp")
+        .values_list("timestamp", flat=True)
+        .first(),
+        "deadline": state.removal_at if state else recorded("removal_at"),
+        "warning": warning,
+        "reminder": reminder,
+        "reminded": state.reminded if state else bool(reminder),
+        "final": final,
+        "timeline": sorted(
+            [*user.auditlog_set.order(), *notices],
+            key=attrgetter("timestamp"),
+            reverse=True,
+        ),
+    }
+
+
 @method_decorator(profile_response, name="dispatch")
 class UserPage(UpdateView):
     model = User
@@ -1305,6 +1381,18 @@ class UserPage(UpdateView):
         if not request.user.has_perm("user.edit"):
             return context
         activity = getattr(user, "activity_state", None)
+        if (
+            request.user.has_perm("management.use")
+            and (
+                user.is_anonymized
+                or (activity and activity.removal_at and account_expiry_days())
+            )
+            and has_recent_sensitive_verification(request)
+        ):
+            context["diagnostics"] = removal_diagnostics(user, activity)
+        context["audit_timeline"] = context.get("diagnostics", {}).get(
+            "timeline", user.auditlog_set.order()
+        )
         context["page_user_last_activity"] = (
             activity.last_activity if activity else None
         )
