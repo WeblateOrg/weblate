@@ -5,7 +5,10 @@
 from __future__ import annotations
 
 import ipaddress
+import json
 import socket
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
 from asyncio import get_running_loop
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
@@ -345,7 +348,7 @@ def validate_runtime_hostname(
 
 
 def resolve_runtime_hostname(
-    value: str, *, allow_private_targets: bool = True
+    value: str, *, allow_private_targets: bool = True, timeout: float | None = None
 ) -> tuple[str, ...]:
     """Resolve a hostname and return all validated connection addresses."""
     resolution_hostname, result = _prepare_runtime_hostname(
@@ -354,11 +357,15 @@ def resolve_runtime_hostname(
     if resolution_hostname is None:
         return result
 
+    addresses: Iterable[Any]
     try:
-        addresses = socket.getaddrinfo(
-            resolution_hostname, None, type=socket.SOCK_STREAM
-        )
-    except OSError as error:
+        if timeout is not None:
+            addresses = _bounded_getaddrinfo(resolution_hostname, timeout)
+        else:
+            addresses = socket.getaddrinfo(
+                resolution_hostname, None, type=socket.SOCK_STREAM
+            )
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
         raise ValidationError(
             gettext("Could not resolve the URL domain: {}").format(error),
             code="url_unresolved_with_error",
@@ -368,6 +375,26 @@ def resolve_runtime_hostname(
     return _validate_runtime_addresses(
         addresses, allow_private_targets=allow_private_targets
     )
+
+
+def _bounded_getaddrinfo(
+    hostname: str, timeout: float
+) -> list[tuple[int, int, int, str, tuple[str, int]]]:
+    """Resolve in a process so a timeout cannot strand a resolver thread."""
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import json,socket,sys;print(json.dumps([item[4][0] for item in socket.getaddrinfo(sys.argv[1],None,type=socket.SOCK_STREAM)]))",
+            hostname,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    return [(0, 0, 0, "", (address, 0)) for address in json.loads(completed.stdout)]
 
 
 async def async_resolve_runtime_hostname(
