@@ -57,6 +57,7 @@ Weblate 2027.1.0
 * Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 * Bounded component discovery matching work across paths, masks, and templates.
 * Block removal of languages used as component source or secondary settings to preserve team scope.
+* Bound complete :ref:`IDML <idml>` and :ref:`OpenDocument <odf>` archive expansion during import and save.
 
 .. rubric:: Bug fixes
 
