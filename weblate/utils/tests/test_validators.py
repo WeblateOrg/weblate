@@ -22,6 +22,7 @@ from weblate.utils.outbound import (
     validate_runtime_url,
 )
 from weblate.utils.render import validate_editor, validate_repoweb
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.validators import (
     EmailValidator,
     WeblateServiceURLValidator,
@@ -466,6 +467,7 @@ class FedoraMessagingURLTest(SimpleTestCase):
 
 
 class WebsiteTest(SimpleTestCase):
+    @mock_dns("weblate.org")
     def test_regexp(self) -> None:
         validate_project_web("https://weblate.org")
         with (

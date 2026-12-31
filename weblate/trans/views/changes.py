@@ -94,7 +94,10 @@ class ChangesView(PathViewMixin, ListView):
         if isinstance(self.path_object, ProjectLanguage):
             return pgettext("Changes in project", "Changes in %s") % self.path_object
         if isinstance(self.path_object, Workspace):
-            return pgettext("Changes in workspace", "Changes in %s") % self.path_object
+            return (
+                pgettext("Changes in workspace", "Changes in %s")
+                % self.path_object.get_display_name()
+            )
         if self.path_object is None:
             return gettext("Changes")
         msg = f"Unsupported {self.path_object}"
@@ -420,7 +423,12 @@ class ChangesRSSView(ChangesView):
             # Translators: %s is site title here
             return gettext("Recent changes on %s") % settings.SITE_TITLE
         # Translators: %s is translation/project/component/language name
-        return gettext("Recent changes in %s") % self.path_object
+        return gettext("Recent changes in %s") % self.get_feed_scope_label()
+
+    def get_feed_scope_label(self) -> str:
+        if isinstance(self.path_object, Workspace):
+            return self.path_object.get_display_name()
+        return str(self.path_object)
 
     def get_feed_description(self):
         if self.path_object is None:
@@ -430,7 +438,8 @@ class ChangesRSSView(ChangesView):
             )
         # Translators: %s is translation/project/component/language name
         return (
-            gettext("All recent changes made using Weblate in %s.") % self.path_object
+            gettext("All recent changes made using Weblate in %s.")
+            % self.get_feed_scope_label()
         )
 
     def get(  # type: ignore[override]

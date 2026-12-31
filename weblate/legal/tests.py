@@ -459,9 +459,10 @@ class LegalTest(TestCase, RegistrationTestMixin):
         sync_groups = self.enterContext(
             patch("weblate.accounts.strategy.WeblateStrategy.sync_user_groups")
         )
-        registration_response = self.client.post(
-            reverse("register"), REGISTRATION_DATA, follow=True
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            registration_response = self.client.post(
+                reverse("register"), REGISTRATION_DATA, follow=True
+            )
         # Check we did succeed
         self.assertContains(registration_response, REGISTRATION_SUCCESS)
 

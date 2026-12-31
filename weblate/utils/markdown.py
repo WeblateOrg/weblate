@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import re
+from copy import copy
 from functools import reduce
+from itertools import batched
 from threading import local
 from typing import TYPE_CHECKING, cast
 
@@ -21,10 +23,14 @@ from weblate.trans.defines import USERNAME_LENGTH
 from weblate.utils.errors import report_error
 
 if TYPE_CHECKING:
+    from collections.abc import Collection, Iterable
+
     from django.contrib.auth.models import AnonymousUser
     from django.db.models import QuerySet
     from markdown_it.renderer import RendererHTML
     from markdown_it.rules_core import StateCore
+
+    from weblate.trans.models import Change, Comment
 
 MENTION_RE = re.compile(
     rf"(?<![\w@])(@(?![\w.@+-]{{{USERNAME_LENGTH + 1}}})"
@@ -37,23 +43,61 @@ EMAIL_AUTOLINK_RE = re.compile(r"mailto:[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-
 _parsers = local()
 
 
-def get_mention_users(text: str) -> QuerySet[User]:
-    """Return IDs of users mentioned in the text."""
+def _mention_names(text: str) -> dict[str, str]:
     usernames: dict[str, str] = {}
     for match in MENTION_RE.finditer(text):
         username = match[1][1:]
         usernames.setdefault(username.lower(), username)
         if len(usernames) == MAX_MENTION_USERS:
             break
+    return usernames
+
+
+def get_mention_users(text: str) -> QuerySet[User]:
+    return _lookup_users(_mention_names(text).values())
+
+
+def _lookup_users(usernames: Collection[str]) -> QuerySet[User]:
     if not usernames:
         return User.objects.none()
     return User.objects.filter(
         reduce(
             lambda query, username: query | Q(username=username),
-            usernames.values(),
+            usernames,
             Q(),
         )
     )
+
+
+def resolve_mentions(comments: Iterable[Comment]) -> None:
+    """Bind each comment's original tokens to local accounts, including on restore."""
+    for batch in batched(comments, 500):
+        names = [_mention_names(comment.comment) for comment in batch]
+        candidates = dict.fromkeys(name for group in names for name in group.values())
+        ids = {
+            username.lower(): pk
+            for chunk in batched(candidates, MAX_MENTION_USERS)
+            for username, pk in _lookup_users(chunk).values_list("username", "pk")
+        }
+        for comment, group in zip(batch, names, strict=True):
+            comment.mentions = {key: ids[key] for key in group if key in ids}
+
+
+def _mention_profiles(ids: Collection[int]) -> dict[int, User]:
+    return User.objects.only("username", "full_name").in_bulk(ids) if ids else {}
+
+
+def with_mention_users[T: (Comment, Change)](items: Iterable[T]) -> list[T]:
+    """Load current profiles once per render without caching them across renders."""
+    result = list(items)
+    ids = {pk for item in result if item.mentions for pk in item.mentions.values()}
+    users = _mention_profiles(ids)
+    for index, item in enumerate(result):
+        if item.mentions:
+            prepared = copy(item)
+            prepared.mention_users = users
+            result[index] = prepared
+    return result
 
 
 def _allowed_url(url: str) -> bool:
@@ -124,10 +168,25 @@ def _get_parser() -> MarkdownIt:
     return parser
 
 
-def render_markdown(text: str, *, viewer: User | AnonymousUser | None = None) -> str:
+def render_markdown(
+    text: str,
+    *,
+    viewer: User | AnonymousUser | None = None,
+    mentions: dict[str, int] | None = None,
+    mention_users: dict[int, User] | None = None,
+) -> str:
     """Render Markdown to HTML with viewer-specific user mentions."""
     original_text = text
-    users = {u.username.lower(): u for u in get_mention_users(text)}
+    if mentions is None:
+        users = {u.username.lower(): u for u in get_mention_users(text)}
+    else:
+        if mention_users is None:
+            mention_users = _mention_profiles(mentions.values())
+        users = {
+            key: mention_users[pk]
+            for key, pk in mentions.items()
+            if pk in mention_users
+        }
     parts = MENTION_RE.split(text)
     mention_titles: dict[str, str] = {}
     linked_mentions = 0

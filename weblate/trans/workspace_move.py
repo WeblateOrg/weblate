@@ -12,20 +12,19 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.utils.translation import gettext
 
 if TYPE_CHECKING:
-    from django.db.models import QuerySet
     from django_stubs_ext import StrOrPromise
 
     from weblate.auth.models import User
     from weblate.billing.models import Billing
     from weblate.trans.models import Project
-    from weblate.workspaces.models import Workspace
+    from weblate.workspaces.models import Workspace, WorkspaceQuerySet
 
 PROJECT_MOVE_WORKSPACE_SELECT_LIMIT = 100
 
 
 def get_project_move_target_workspaces(
     user: User, project: Project
-) -> QuerySet[Workspace, Workspace]:
+) -> WorkspaceQuerySet:
     """Return workspaces the user can move a project into."""
     return (
         user.workspaces_with_perm("workspace.edit")

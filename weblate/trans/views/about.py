@@ -32,9 +32,9 @@ MENU = (
 REPO_URL = "https://api.github.com/repos/WeblateOrg/weblate"
 ACTIVITY_URL = "https://api.github.com/repos/WeblateOrg/weblate/stats/commit_activity"
 FALLBACK_STATS = {
-    "stars": 6201,
-    "issues": 443,
-    "commits": 1219,
+    "stars": 6206,
+    "issues": 465,
+    "commits": 1296,
 }
 
 

@@ -9,7 +9,7 @@
       <a href="{% url 'machinery-list' project=project.slug %}">{% translate "Translation services" %}</a>
     </li>
   {% elif workspace %}
-    <li class="breadcrumb-item"><a href="{{ workspace.get_absolute_url }}">{{ workspace }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ workspace.get_absolute_url }}">{{ workspace.get_display_name }}</a></li>
     <li class="breadcrumb-item"><a href="{% url 'workspace-machinery' workspace=workspace.pk %}">{% translate "Translation services" %}</a></li>
   {% else %}
     <li class="breadcrumb-item">

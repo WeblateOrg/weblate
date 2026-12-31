@@ -98,11 +98,13 @@ from weblate.trans.models import (
     Unit,
     Vote,
 )
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.data import data_path
 from weblate.utils.files import REPO_TEMP_DIRNAME, remove_tree
 from weblate.utils.forms import QueryField
 from weblate.utils.hash import checksum_to_hash, hash_to_checksum
+from weblate.utils.markdown import resolve_mentions
 from weblate.utils.validators import validate_filename
 from weblate.utils.version import VERSION
 from weblate.utils.zip import (
@@ -124,7 +126,7 @@ from weblate.vcs.base import (
 from weblate.vcs.git import GitRepository
 from weblate.vcs.models import VCS_REGISTRY
 from weblate.vcs.params import VCS_PARAMS
-from weblate.vcs.permissions import user_can_use_github_app_in_workspace
+from weblate.vcs.permissions import user_can_use_integration_in_workspace
 from weblate.vcs.worktree import GitUpdateWorktree
 
 if TYPE_CHECKING:
@@ -156,6 +158,7 @@ PROJECT_BACKUP_FIELDS = (
     *INHERITABLE_COMPONENT_FLAGS,
 )
 COMPONENT_BACKUP_FIELDS = (
+    "glossary_term_review",
     "hide_glossary_matches",
     "contribute_project_tm",
     "file_format_params",
@@ -364,6 +367,12 @@ class ProjectBackup:
         self.project: Project | None = None
         self.project_schema = load_schema("weblate-backup.schema.json")
         self.component_schema = load_schema("weblate-component.schema.json")
+        comment_schema = self.component_schema["properties"]["units"]["items"][
+            "properties"
+        ]["comments"]["items"]
+        self.comment_fields = self.extend_fields(
+            comment_schema["required"], "classification"
+        )
         self.languages_cache: dict[str, Language] = {}
         self.validation_languages_cache: dict[str, Language | str] | None = None
         self.validated_languages: dict[tuple[str, bool], Language] = {}
@@ -413,6 +422,18 @@ class ProjectBackup:
         return "/".join(parts[1:])
 
     def validate_data(self) -> None:
+        if (
+            isinstance(self.data, dict)
+            and isinstance(searches := self.data.get("saved_searches"), list)
+            and len(searches) > MAX_SAVED_SEARCHES
+        ):
+            raise ValidationError(
+                {
+                    "saved_searches": [
+                        gettext("The backup contains too many saved searches.")
+                    ]
+                }
+            )
         validate_schema(self.data, "weblate-backup.schema.json")
 
     @staticmethod
@@ -957,7 +978,12 @@ class ProjectBackup:
             field: partial(Project.get_effective_setting, field=field)
             for field in INHERITABLE_COMPONENT_SETTINGS
         }
-        project_extras["check_flags"] = lambda obj: obj.effective_check_flags.format()
+        # Restore validates a single project list. Keep the project's own
+        # settings if including workspace defaults would make it invalid.
+        if project.effective_check_flags.fits_single_list():
+            project_extras["check_flags"] = lambda obj: (
+                obj.effective_check_flags.format()
+            )
         self.data = {
             "metadata": {
                 "version": VERSION,
@@ -1057,10 +1083,13 @@ class ProjectBackup:
         )
 
     def backup_component(self, backupzip: ZipFile, component: Component) -> None:
+        from weblate.glossary.models import GlossaryTermProposal  # ruff: ignore[import-outside-top-level]
+
+        component_config_schema = self.component_schema["properties"]["component"]
         component_fields = self.extend_fields(
-            self.component_schema["properties"]["component"]["required"],
-            *COMPONENT_BACKUP_FIELDS,
+            component_config_schema["required"], *COMPONENT_BACKUP_FIELDS
         )
+        proposals = GlossaryTermProposal.objects.filter(component=component)
         data: dict = {
             "component": self.backup_object(
                 component,
@@ -1084,9 +1113,7 @@ class ProjectBackup:
                         "comments": lambda obj: [
                             self.backup_object(
                                 comment,
-                                self.component_schema["properties"]["units"]["items"][
-                                    "properties"
-                                ]["comments"]["items"]["required"],
+                                self.comment_fields,
                             )
                             for comment in obj.comment_set.prefetch_related("user")
                         ],
@@ -1154,6 +1181,33 @@ class ProjectBackup:
                 .iterator(2000)
             ],
         }
+        pending_terms = [
+            self.backup_object(
+                proposal,
+                [
+                    "source",
+                    "context",
+                    "explanation",
+                    "target",
+                    "translation_language",
+                    "another_meaning",
+                    "user",
+                    "timestamp",
+                ],
+                extras={
+                    "translation_language": lambda obj: (
+                        obj.target_translation.language_code
+                        if obj.target_translation is not None
+                        else None
+                    ),
+                },
+            )
+            for proposal in proposals.select_related(
+                "user", "target_translation"
+            ).order_by("pk")
+        ]
+        if pending_terms:
+            data["glossary_term_proposals"] = pending_terms
         # component category is not a required field
         if component.category:
             data["component"]["category"] = self.full_slug_without_project(
@@ -1217,8 +1271,7 @@ class ProjectBackup:
             with lock.without_recovery(), lock:
                 if (
                     isinstance(repository, GitRepository)
-                    and repository.isolates_branch_updates
-                    and os.path.lexists(GitUpdateWorktree(repository).marker)
+                    and GitUpdateWorktree(repository).publication_pending()
                 ):
                     raise RepositoryInternalError(
                         1, "repository_branch_update_backup_pending"
@@ -2164,6 +2217,11 @@ class ProjectBackup:
                 msg = "Need a restore changes list."
                 raise TypeError(msg)
             if skipped := self.duplicate_targets.get(filename):
+                aliases = {item["code"]: item["kept_code"] for item in skipped.values()}
+                for proposal in data.get("glossary_term_proposals", []):
+                    code = proposal["translation_language"]
+                    if code in aliases:
+                        proposal["translation_language"] = aliases[code]
                 data["translations"] = [
                     item for item in data["translations"] if item["id"] not in skipped
                 ]
@@ -2832,7 +2890,54 @@ class ProjectBackup:
                 pending_unit_changes, batch_size=self.IMPORT_BATCH_SIZE
             )
 
+    @cached_property
+    def legacy_source_labels(self) -> bool:
+        version = self.data.get("metadata", {}).get("version")
+        try:
+            return not version or Version(version).release[:2] < (2027, 1)
+        except InvalidVersion:
+            return False
+
     def restore_unit_metadata(self, units: list[Unit]) -> None:
+        for unit in units:
+            item = unit.import_data
+            legacy = (
+                "Source needs review" in item["labels"] and self.legacy_source_labels
+            )
+            reported = legacy or any(
+                comment.get("classification") == Comment.Classification.SOURCE_ISSUE
+                and not comment["resolved"]
+                for comment in item["comments"]
+            )
+            checked = any(check["name"] == "source_issue" for check in item["checks"])
+            if not legacy and reported == checked:
+                continue
+
+            item = unit.import_data = item.copy()
+            if legacy:
+                item["labels"] = [
+                    label for label in item["labels"] if label != "Source needs review"
+                ]
+                item["comments"] = [
+                    *item["comments"],
+                    {
+                        "user": "weblate:update",
+                        "timestamp": self.timestamp,
+                        "comment": "Migrated from the ‘Source needs review’ label. Please review this string.",
+                        "classification": Comment.Classification.SOURCE_ISSUE,
+                        "resolved": False,
+                    },
+                ]
+            if reported and not checked:
+                item["checks"] = [
+                    *item["checks"],
+                    {"name": "source_issue", "dismissed": False},
+                ]
+            elif not reported:
+                item["checks"] = [
+                    check for check in item["checks"] if check["name"] != "source_issue"
+                ]
+
         label_model = Unit.labels.through
         for label_batch in batched(
             (
@@ -2852,6 +2957,7 @@ class ProjectBackup:
             ),
             self.IMPORT_BATCH_SIZE,
         ):
+            resolve_mentions(comment_batch)
             Comment.objects.bulk_create(comment_batch)
 
         for check_batch in batched(
@@ -3172,6 +3278,58 @@ class ProjectBackup:
         with source_project_gate([self.project.pk], exclusive=True):
             return self._restore_component(zipfile, data, actor, changes)
 
+    def restore_glossary_term_proposals(
+        self, component: Component, translations: list[Translation], data: dict
+    ) -> None:
+        from weblate.glossary.models import GlossaryTermProposal  # ruff: ignore[import-outside-top-level]
+
+        if not (proposals := data.get("glossary_term_proposals")):
+            return
+        by_language = {
+            translation.language_code: translation for translation in translations
+        }
+        source_translation = component.source_translation
+        restored = []
+        identities = set()
+        for item in proposals:
+            target_language = item["translation_language"]
+            translation = by_language.get(target_language) if target_language else None
+            if target_language is not None and (
+                translation is None or translation.is_source
+            ):
+                raise ValidationError(
+                    gettext(
+                        "A glossary proposal references an invalid target language."
+                    )
+                )
+            identity = source_translation.get_new_unit_id_hash(
+                item["source"], item["context"]
+            )
+            if identity in identities:
+                raise ValidationError(
+                    gettext("The backup contains duplicate glossary term proposals.")
+                )
+            identities.add(identity)
+            restored.append(
+                GlossaryTermProposal(
+                    component=component,
+                    **(
+                        self.restore_with_user({"user": item["user"]})
+                        if item["user"]
+                        else {}
+                    ),
+                    target_translation=translation,
+                    source=item["source"],
+                    context=item["context"],
+                    explanation=item["explanation"],
+                    target=item["target"],
+                    another_meaning=item["another_meaning"],
+                    timestamp=item["timestamp"],
+                    id_hash=identity,
+                )
+            )
+        GlossaryTermProposal.objects.bulk_create(restored)
+
     def check_retained_files(self, component: Component, original_slug: str) -> None:
         # Confirm the preview against the restored checkout, including project
         # aliases, language filters and files absent from the translation table.
@@ -3287,6 +3445,8 @@ class ProjectBackup:
         translation_lookup = {
             translation.original_id: translation for translation in translations
         }
+
+        self.restore_glossary_term_proposals(component, translations, data)
 
         pending_unit_change_map = self.get_pending_unit_change_map(data)
 
@@ -3432,11 +3592,15 @@ class ProjectBackup:
                 not repositories
                 and actor is not None
                 and workspace is not None
-                and not user_can_use_github_app_in_workspace(actor, workspace)
+                and not user_can_use_integration_in_workspace(actor, workspace)
             ):
                 raise ValidationError(
                     {
                         f"{filename}.component.repo": gettext(
+                            "You cannot use GitLab connections in this workspace."
+                        )
+                        if component["vcs"] == "gitlab-integration"
+                        else gettext(
                             "You cannot use GitHub App installations in this workspace."
                         )
                     }
@@ -3598,7 +3762,9 @@ class ProjectBackup:
         project.post_create(user, billing)
 
         labels = Label.objects.bulk_create(
-            Label(project=project, **entry) for entry in self.data["labels"]
+            Label(project=project, **entry)
+            for entry in self.data["labels"]
+            if entry["name"] != "Source needs review" or not self.legacy_source_labels
         )
         self.labels_map = {label.name: label for label in labels}
         SavedSearch.objects.bulk_create(

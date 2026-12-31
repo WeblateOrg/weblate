@@ -8,10 +8,12 @@ from typing import TYPE_CHECKING
 import django.views.defaults
 import rest_framework.exceptions
 from django.conf import settings
+from django.http import HttpResponseRedirect
 from django.middleware.csrf import REASON_NO_CSRF_COOKIE, REASON_NO_REFERER
 from django.utils.translation import gettext
 from sentry_sdk import last_event_id
 
+from weblate.accounts.idp_launch import stale_idp_launch_url
 from weblate.trans.util import render
 from weblate.utils.errors import report_error
 
@@ -40,6 +42,13 @@ def denied(request: AuthenticatedHttpRequest, exception=None):
 
 
 def csrf_failure(request: AuthenticatedHttpRequest, reason=""):
+    # Only a token mismatch after Django's origin and referer checks can
+    # restart a launch. Never process the rejected POST as authentication.
+    if reason == "CSRF token from POST incorrect." and (
+        launch_url := stale_idp_launch_url(request)
+    ):
+        return HttpResponseRedirect(launch_url)
+
     response = render(
         request,
         "403_csrf.html",

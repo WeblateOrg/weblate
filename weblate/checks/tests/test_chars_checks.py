@@ -501,6 +501,12 @@ class MaxLengthCheckTest(SimpleTestCase):
             )
         )
 
+    def test_replacement_expansion_limit(self) -> None:
+        unit = make_unit(flags=f"max-length:10000000, replacements:a:{'x' * 100000}")
+        with self.assertRaises(ValueError):
+            self.check.get_replacement_function(unit)("a" * 11)
+        self.assertTrue(self.check.check_target(["source"], ["a" * 11], unit))
+
     def test_replace_xml_check(self) -> None:
         self.assertTrue(
             self.check.check_target(
@@ -583,6 +589,19 @@ class MaxLinesCheckTest(SimpleTestCase):
             )
         )
 
+    def test_replacement_expansion_limit(self) -> None:
+        unit = make_unit(flags=f"max-lines:3, replacements:a:{'x' * 100000}")
+        self.assertTrue(self.check.check_target(["source"], ["a" * 11], unit))
+
+    def test_long_text_without_replacements(self) -> None:
+        for flags in ("max-lines:3", "max-lines:3, replacements:a"):
+            with self.subTest(flags=flags):
+                self.assertFalse(
+                    self.check.check_target(
+                        ["source"], ["a" * 1_000_001], make_unit(flags=flags)
+                    )
+                )
+
 
 class EndSemicolonCheckTest(CheckTestCase):
     check = EndSemicolonCheck()
@@ -593,6 +612,12 @@ class EndSemicolonCheckTest(CheckTestCase):
         self.test_failure_1 = ("string;", "string", "")
         self.test_failure_2 = ("string:", "string;", "")
         self.test_failure_3 = ("string", "string;", "")
+
+    def test_arabic_semicolon(self) -> None:
+        self.do_test(False, ("Save;", "ذخیره؛", ""), "fa")
+        self.do_test(False, ("حفظ؛", "Save;", ""), "en")
+        self.do_test(True, ("Save", "ذخیره؛", ""), "fa")
+        self.do_test(True, ("حفظ؛", "Save", ""), "en")
 
     def test_greek(self) -> None:
         self.do_test(False, ("Text?", "Texte;", ""), "el")

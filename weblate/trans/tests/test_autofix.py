@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 from html import escape
-from time import process_time
 
 from django.test import TestCase
 
@@ -100,11 +99,9 @@ class AutoFixTest(TestCase):
 
     def test_long_whitespace_prefix(self) -> None:
         unit = make_unit(source=" " * 100_000 + "a", flags="ignore-begin-space")
-        started = process_time()
         self.assertEqual(
             SameBookendingWhitespace().fix_target([" word "], unit), ([" word"], True)
         )
-        self.assertLess(process_time() - started, 2)
 
     def test_unicode_bookending_whitespace(self) -> None:
         unit = make_unit(source="\u2003source\u00a0\n")

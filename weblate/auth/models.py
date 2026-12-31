@@ -12,7 +12,7 @@ from datetime import timedelta
 from functools import cache as functools_cache
 from functools import partial
 from time import monotonic
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict, cast
+from typing import TYPE_CHECKING, Any, Literal, Self, TypedDict, cast
 
 import regex
 from appconf import AppConf
@@ -24,7 +24,7 @@ from django.contrib.auth.models import Group as DjangoGroup
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator as DjangoEmailValidator
 from django.core.validators import MinValueValidator
-from django.db import connections, models, router, transaction
+from django.db import IntegrityError, connections, models, router, transaction
 from django.db.models import Count, Exists, F, OuterRef, Q, UniqueConstraint
 from django.db.models.functions import Upper
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_delete
@@ -32,6 +32,7 @@ from django.dispatch import receiver
 from django.http import Http404, HttpRequest
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.crypto import salted_hmac
 from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy, pgettext
 
@@ -673,9 +674,9 @@ class Group(models.Model):
         ]
 
     def __str__(self) -> str:
-        if self.defining_project:
+        if self.defining_project_id is not None:
             return pgettext("Per-project access-control team name", self.name)
-        if self.defining_workspace:
+        if self.defining_workspace_id is not None:
             return pgettext("Per-workspace access-control team name", self.name)
         return pgettext("Access-control team name", self.name)
 
@@ -762,11 +763,13 @@ class Group(models.Model):
                 }
             )
 
-    def long_name(self):
+    def long_name(self, *, workspace_label: str | None = None) -> str:
         if self.defining_project:
             return f"{self.defining_project} / {self}"
-        if self.defining_workspace:
-            return f"{self.defining_workspace} / {self}"
+        if workspace_label:
+            return f"{workspace_label} / {self}"
+        if self.defining_workspace is not None:
+            return f"{self.defining_workspace.get_display_name()} / {self}"
         return str(self)
 
 
@@ -1055,13 +1058,33 @@ class UserQuerySet(models.QuerySet["User", "User"]):
         from weblate.accounts.models import AuditLog
 
         if author_email and (fallback is None or not fallback.has_email(author_email)):
-            author, created = User.objects.get_or_create(
-                email=author_email,
-                defaults={
-                    "username": author_email,
-                    "full_name": author_name or author_email,
-                },
-            )
+            try:
+                validate_username(author_email)
+            except ValidationError:
+                # Valid e-mail addresses can contain characters forbidden in URLs.
+                username = f"import-author-{uuid.uuid4().hex}"
+            else:
+                username = (
+                    author_email
+                    if len(author_email) <= USERNAME_LENGTH
+                    else f"import-author-{uuid.uuid4().hex}"
+                )
+            defaults = {
+                "username": username,
+                "full_name": author_name or author_email,
+            }
+            try:
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
+            except IntegrityError:
+                # Another account may already use this e-mail as its username.
+                if username != author_email:
+                    raise
+                defaults["username"] = f"import-author-{uuid.uuid4().hex}"
+                author, created = User.objects.get_or_create(
+                    email=author_email, defaults=defaults
+                )
             if created:
                 AuditLog.objects.create(author, request, "autocreated")
             if fallback is None and author.is_anonymous:
@@ -1180,6 +1203,8 @@ class GroupManyToManyField(models.ManyToManyField):
 
 
 class User(AbstractBaseUser):
+    session_generation = models.PositiveBigIntegerField(default=0, editable=False)
+
     contributor_visibility: dict[tuple[object, ...], bool]
 
     @dataclass
@@ -1285,6 +1310,17 @@ class User(AbstractBaseUser):
         original = None
         if self.pk:
             original = User.objects.get(pk=self.pk)
+            # Only explicit revocation advances this field. Even a full save
+            # from an older request must leave the database value untouched.
+            fields = kwargs.get("update_fields")
+            if fields is None:
+                deferred = self.get_deferred_fields()
+                fields = {
+                    field.attname
+                    for field in self._meta.concrete_fields
+                    if not field.primary_key and field.attname not in deferred
+                }
+            kwargs["update_fields"] = set(fields) - {"session_generation"}
         if self.is_anonymous:
             self.is_active = False
         # Generate full name from parts
@@ -1303,35 +1339,46 @@ class User(AbstractBaseUser):
         if not self.is_active:
             self.date_expires = None
         update_fields = kwargs.get("update_fields")
-        if (
+        password_changed = (
+            original is not None
+            and (update_fields is None or "password" in update_fields)
+            and original.password != self.password
+        )
+        email_changed = (
             original is not None
             and original.email != self.email
             and (update_fields is None or "email" in update_fields)
             and not self.is_bot
             and not self.is_anonymous
             and (self.is_active or self.full_name != "Deleted User")
-        ):
-            from weblate.accounts.inactivity import account_expiry_days  # ruff: ignore[import-outside-top-level]
+        )
+        if password_changed or email_changed:
+            # ruff: ignore[import-outside-top-level]
+            from weblate.accounts.inactivity import account_expiry_days
+            from weblate.accounts.sessions import clear_password_sessions  # ruff: ignore[import-outside-top-level]
 
             using = kwargs.get("using") or router.db_for_write(
                 type(self), instance=self
             )
             with transaction.atomic(using=using):
                 super().save(*args, **kwargs)
-                activity_fields = {
-                    "last_activity": timezone.now(),
-                    "removal_at": None,
-                    "reminded": False,
-                }
-                activity_states = AccountActivity.objects.using(using)
-                if account_expiry_days():
-                    activity_states.update_or_create(
-                        user_id=self.pk, defaults=activity_fields
-                    )
-                else:
-                    activity_states.filter(
-                        user_id=self.pk, removal_at__isnull=False
-                    ).update(**activity_fields)
+                if password_changed:
+                    clear_password_sessions(self, using)
+                if email_changed:
+                    activity_fields = {
+                        "last_activity": timezone.now(),
+                        "removal_at": None,
+                        "reminded": False,
+                    }
+                    activity_states = AccountActivity.objects.using(using)
+                    if account_expiry_days():
+                        activity_states.update_or_create(
+                            user_id=self.pk, defaults=activity_fields
+                        )
+                    else:
+                        activity_states.filter(
+                            user_id=self.pk, removal_at__isnull=False
+                        ).update(**activity_fields)
         else:
             super().save(*args, **kwargs)
         self.clear_permissions_cache()
@@ -1384,6 +1431,18 @@ class User(AbstractBaseUser):
         for name in perm_caches:
             if name in self.__dict__:
                 del self.__dict__[name]
+
+    def _get_session_auth_hash(self, secret: str | None = None) -> str:
+        # Django also calls this for each SECRET_KEY_FALLBACKS entry.
+        password_hash = super()._get_session_auth_hash(secret)  # type: ignore[misc]
+        if not self.session_generation:
+            return password_hash
+        return salted_hmac(
+            "weblate.auth.User.session_generation",
+            f"{self.session_generation}:{password_hash}",
+            secret=secret,
+            algorithm="sha256",
+        ).hexdigest()
 
     def has_usable_password(self):
         # For some reason Django says that empty string is a valid password
@@ -1525,12 +1584,7 @@ class User(AbstractBaseUser):
 
         # Compatibility API for admin interface
         if is_django_permission(perm):
-            if not self.is_superuser:
-                return False
-
-            # Check permissions restrictions
-            allowed = settings.AUTH_RESTRICT_ADMINS.get(self.username)
-            return allowed is None or perm in allowed
+            return self.is_superuser
 
         # Validate perms
         if perm not in SPECIALS and perm not in PERMISSION_NAMES:
@@ -2897,6 +2951,14 @@ class Invitation(models.Model):
         default=False,
         help_text=gettext_lazy("User has all possible permissions."),
     )
+    allow_local_password = models.BooleanField(
+        gettext_lazy("Allow local password setup"),
+        default=False,
+        help_text=gettext_lazy(
+            "Let a new superuser set a password for the administration sign-in page "
+            "using the invitation link."
+        ),
+    )
     limit_languages = models.ManyToManyField(
         "lang.Language",
         verbose_name=gettext_lazy("Limit languages"),
@@ -2911,12 +2973,29 @@ class Invitation(models.Model):
 
     class Meta:
         required_db_vendor = "postgresql"
+        constraints = [  # ruff: ignore[mutable-class-default]
+            models.CheckConstraint(
+                condition=Q(allow_local_password=False) | Q(is_superuser=True),
+                name="weblate_auth_invitation_password_superuser",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"invitation for {self.user or self.email} to {self.group}"
 
     def get_absolute_url(self) -> str:
         return reverse("invitation", kwargs={"pk": self.uuid})
+
+    @property
+    def permits_local_password_signup(self) -> bool:
+        return bool(
+            self.allow_local_password
+            and self.is_superuser
+            and self.user_id is None
+            and self.email
+            and self.group.defining_project_id is None
+            and self.group.defining_workspace_id is None
+        )
 
     def is_expired(self) -> bool:
         lifetime = settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
@@ -2969,7 +3048,13 @@ class Invitation(models.Model):
         return True
 
     @transaction.atomic
-    def accept(self, request: AuthenticatedHttpRequest | None, user: User) -> None:
+    def accept(
+        self,
+        request: AuthenticatedHttpRequest | None,
+        user: User,
+        *,
+        local_password_signup: bool = False,
+    ) -> None:
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.models import AuditLog
         from weblate.auth.audit import audit_team_changes, lock_team_for_audit  # ruff: ignore[import-outside-top-level]
@@ -2994,6 +3079,23 @@ class Invitation(models.Model):
         if current.is_expired():
             msg = "Invitation expired on accept!"
             raise InvitationExpiredError(msg)
+
+        if current.allow_local_password != local_password_signup or (
+            local_password_signup
+            and (
+                not current.permits_local_password_signup
+                or not current.matches_email(user.email or "")
+            )
+        ):
+            msg = "Invitation cannot be accepted by this signup flow!"
+            raise InvitationUserMismatchError(msg)
+
+        if local_password_signup:
+            from weblate.auth.invitations import address_has_account  # ruff: ignore[import-outside-top-level]
+
+            if address_has_account(current.email, exclude_user=user):
+                msg = "Invitation address already belongs to an account!"
+                raise InvitationUserMismatchError(msg)
 
         # An account removal can commit while this request waits for the team.
         was_active = user.is_active
@@ -3062,10 +3164,6 @@ class Invitation(models.Model):
 
 class WeblateAuthConf(AppConf):
     """Authentication settings."""
-
-    AUTH_RESTRICT_ADMINS: ClassVar[dict] = dict(
-        auth_defaults.DEFAULT_AUTH_RESTRICT_ADMINS
-    )
 
     # Anonymous user name
     ANONYMOUS_USER_NAME = auth_defaults.DEFAULT_ANONYMOUS_USER_NAME

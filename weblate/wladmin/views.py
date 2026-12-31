@@ -28,7 +28,7 @@ from django.utils.crypto import salted_hmac
 from django.utils.decorators import method_decorator
 from django.utils.html import format_html
 from django.utils.http import content_disposition_header
-from django.utils.translation import gettext, gettext_lazy
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 from django.views.generic import ListView
@@ -80,7 +80,6 @@ from weblate.utils import messages
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.cache import measure_cache_latency
 from weblate.utils.celery import get_queue_stats
-from weblate.utils.const import SUPPORT_STATUS_CACHE_KEY
 from weblate.utils.db import (
     get_database_disk_usage,
     get_database_size,
@@ -141,30 +140,8 @@ if TYPE_CHECKING:
     from django.forms import ModelForm
     from django.http import HttpRequest
     from django.http.request import QueryDict
-    from django_stubs_ext import StrOrPromise
 
     from weblate.auth.models import AuthenticatedHttpRequest, GroupQuerySet
-
-MENU: tuple[tuple[str, str, StrOrPromise], ...] = (
-    ("index", "manage", gettext_lazy("Weblate status")),
-    ("backups", "manage-backups", gettext_lazy("Backups")),
-    ("memory", "manage-memory", gettext_lazy("Translation memory")),
-    ("performance", "manage-performance", gettext_lazy("Performance report")),
-    ("ssh", "manage-ssh", gettext_lazy("SSH keys")),
-    ("alerts", "manage-alerts", gettext_lazy("Diagnostics")),
-    ("repos", "manage-repos", gettext_lazy("Repositories")),
-    ("workspaces", "manage-workspaces", gettext_lazy("Workspaces")),
-    ("users", "manage-users", gettext_lazy("Users")),
-    ("teams", "manage-teams", gettext_lazy("Teams")),
-    ("api-tokens", "manage-api-tokens", gettext_lazy("API tokens")),
-    ("appearance", "manage-appearance", gettext_lazy("Appearance")),
-    ("tools", "manage-tools", gettext_lazy("Tools")),
-    ("machinery", "manage-machinery", gettext_lazy("Translation services")),
-    ("addons", "manage-addons", gettext_lazy("Add-ons")),
-    ("github", "manage-github-accounts", gettext_lazy("Code-hosting connections")),
-)
-if "weblate.billing" in settings.INSTALLED_APPS:
-    MENU += (("billing", "manage-billing", gettext_lazy("Billing")),)
 
 DISCOVERY_REGISTRATION_SESSION = "discovery_registration"
 DISCOVERY_REGISTRATION_STATE_AGE = timedelta(minutes=10)
@@ -217,13 +194,6 @@ def get_discovery_unavailable_reason() -> str:
     return ""
 
 
-def unlink_support_status() -> None:
-    SupportStatus.objects.select_for_update().filter(enabled=True).update(
-        discoverable=False, enabled=False
-    )
-    cache.delete(SUPPORT_STATUS_CACHE_KEY)
-
-
 @management_access
 def manage(request: AuthenticatedHttpRequest) -> HttpResponse:
     support = SupportStatus.objects.get_current()
@@ -243,8 +213,7 @@ def manage(request: AuthenticatedHttpRequest) -> HttpResponse:
         request,
         "manage/index.html",
         {
-            "menu_items": MENU,
-            "menu_page": "index",
+            "management_page": "manage",
             "support": support,
             "activate_form": ActivateForm(initial=initial),
             "support_form": form,
@@ -344,8 +313,7 @@ def tools(request: AuthenticatedHttpRequest) -> HttpResponse:
         request,
         "manage/tools.html",
         {
-            "menu_items": MENU,
-            "menu_page": "tools",
+            "management_page": "manage-tools",
             "email_form": email_form,
             "announce_form": announce_form,
             "can_configure": can_configure,
@@ -530,7 +498,7 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
             support.discoverable = False
         else:
             support = None
-            unlink_support_status()
+            SupportStatus.objects.unlink()
             messages.success(request, success_message)
     else:
         success_message, retry_error, token_error, unexpected_error = (
@@ -560,7 +528,7 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
             activation_error = unexpected_error % error
         if activation_error:
             if unlink:
-                unlink_support_status()
+                SupportStatus.objects.unlink()
                 messages.error(
                     request,
                     gettext(
@@ -574,12 +542,9 @@ def activate(request: AuthenticatedHttpRequest) -> HttpResponse:
         else:
             if unlink:
                 support.save()
-                unlink_support_status()
-            elif not support.pk:
-                unlink_support_status()
-                support.save()
+                SupportStatus.objects.unlink()
             else:
-                support.save()
+                support.save_registration()
             messages.success(request, success_message)
     return redirect("manage")
 
@@ -592,8 +557,7 @@ def repos(request: AuthenticatedHttpRequest) -> HttpResponse:
         "manage/repos.html",
         {
             "components": Component.objects.order_project(),
-            "menu_items": MENU,
-            "menu_page": "repos",
+            "management_page": "manage-repos",
         },
     )
 
@@ -612,8 +576,7 @@ def backups(request: AuthenticatedHttpRequest) -> HttpResponse:
 def render_backups(request: AuthenticatedHttpRequest, form: BackupForm) -> HttpResponse:
     context = {
         "services": BackupService.objects.all(),
-        "menu_items": MENU,
-        "menu_page": "backups",
+        "management_page": "manage-backups",
         "form": form,
         "activate_form": ActivateForm(),
     }
@@ -667,8 +630,7 @@ def backup_credentials(request: AuthenticatedHttpRequest, pk: int) -> HttpRespon
         "manage/backup-credentials.html",
         {
             "service": get_object_or_404(BackupService, pk=pk),
-            "menu_items": MENU,
-            "menu_page": "backups",
+            "management_page": "manage-backups",
         },
     )
 
@@ -791,8 +753,7 @@ def performance(request: AuthenticatedHttpRequest) -> HttpResponse:
         "checks": checks,
         "errors": ConfigurationError.objects.filter(ignored=False),
         "queues": sorted(get_queue_stats().items()),
-        "menu_items": MENU,
-        "menu_page": "performance",
+        "management_page": "manage-performance",
         "web_encoding": get_encoding_list(),
         "celery_encoding": cache.get("celery_encoding"),
         "celery_latency": cache.get("celery_latency"),
@@ -871,8 +832,7 @@ def render_ssh(request: AuthenticatedHttpRequest, form: SSHAddForm) -> HttpRespo
                 keydata for keydata in keys.values() if keydata["key"] is None
             ],
             "host_keys": get_host_key_entries(),
-            "menu_items": MENU,
-            "menu_page": "ssh",
+            "management_page": "manage-ssh",
             "add_form": form,
         },
     )
@@ -919,8 +879,7 @@ def alerts(request: AuthenticatedHttpRequest) -> HttpResponse:
         .order()
         .select_related("component", "component__project"),
         "no_components": Project.objects.filter(component__isnull=True),
-        "menu_items": MENU,
-        "menu_page": "alerts",
+        "management_page": "manage-alerts",
     }
 
     if "weblate.billing" in settings.INSTALLED_APPS:
@@ -1005,8 +964,7 @@ class AdminUserList(UserList):
         else:
             bulk_invite_form = None
 
-        result["menu_items"] = MENU
-        result["menu_page"] = "users"
+        result["management_page"] = "manage-users"
         result["security_report_available"] = can_edit_users and (
             SecurityFinding.objects.exists()
             or SecurityScan.objects.filter(operation="validate", total__gt=0)
@@ -1104,8 +1062,7 @@ def api_tokens(request: AuthenticatedHttpRequest) -> HttpResponse:
         request,
         "manage/api_tokens.html",
         {
-            "menu_items": MENU,
-            "menu_page": "api-tokens",
+            "management_page": "manage-api-tokens",
             "site_tokens": site_tokens,
             "can_edit_users": can_edit_users,
             "create_site_token_form": create_form,
@@ -1307,8 +1264,7 @@ def appearance(request: AuthenticatedHttpRequest) -> HttpResponse:
         request,
         "manage/appearance.html",
         {
-            "menu_items": MENU,
-            "menu_page": "appearance",
+            "management_page": "manage-appearance",
             "form": form,
         },
     )
@@ -1354,8 +1310,7 @@ def billing(request: AuthenticatedHttpRequest) -> HttpResponse:
         request,
         "manage/billing.html",
         {
-            "menu_items": MENU,
-            "menu_page": "billing",
+            "management_page": "manage-billing",
             "trial": trial,
             "removal": removal,
             "free": free,
@@ -1403,8 +1358,7 @@ class TeamListView(FormMixin, ListView):
 
     def get_context_data(self, **kwargs) -> dict[str, Any]:
         result = super().get_context_data(**kwargs)
-        result["menu_items"] = MENU
-        result["menu_page"] = "teams"
+        result["management_page"] = "manage-teams"
         result["can_edit_teams"] = self.request.user.has_perm("group.edit")
         return result
 
@@ -1447,8 +1401,7 @@ class WorkspaceListView(WorkspaceListBase):
 
     def get_context_data(self, **kwargs) -> dict[str, Any]:
         result = super().get_context_data(**kwargs)
-        result["menu_items"] = MENU
-        result["menu_page"] = "workspaces"
+        result["management_page"] = "manage-workspaces"
         return result
 
 
@@ -1485,8 +1438,7 @@ class WorkspaceCreateView(CreateView):
         result = super().get_context_data(**kwargs)
         result["user_can_manage"] = self.request.user.has_perm("management.use")
         if result["user_can_manage"]:
-            result["menu_items"] = MENU
-            result["menu_page"] = "workspaces"
+            result["management_page"] = "manage-workspaces"
         return result
 
     def get_success_url(self) -> str:

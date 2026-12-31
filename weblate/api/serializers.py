@@ -114,12 +114,14 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.models.alert import conflict_component_ids
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.models.translation import NewUnitParams
 from weblate.trans.util import check_upload_method_permissions, cleanup_repo_url
 from weblate.trans.validators import (
     SUGGESTION_REJECTION_REASON_LENGTH,
     validate_changed_text_length,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     get_project_move_billing_error,
@@ -669,7 +671,7 @@ class MultiFieldHyperlinkedIdentityField(serializers.HyperlinkedIdentityField):
         self.lookup_field = lookup_field
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         """
         Given an object, return the URL that hyperlinks to the object.
 
@@ -1522,6 +1524,10 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
 
 
 class CommentSerializer(serializers.Serializer[Comment]):
+    classification = serializers.ChoiceField(
+        choices=Comment.Classification.choices, read_only=True
+    )
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get("request")
@@ -1570,7 +1576,15 @@ class CommentSerializer(serializers.Serializer[Comment]):
 
     class Meta:
         model = Comment
-        fields = ("scope", "comment", "timestamp", "user_email", "id", "user")
+        fields = (
+            "scope",
+            "comment",
+            "timestamp",
+            "user_email",
+            "id",
+            "user",
+            "classification",
+        )
 
     def validate_scope(self, value):
         unit: Unit | None = self.context.get("unit", None)
@@ -2304,7 +2318,7 @@ class RelatedTaskField(serializers.HyperlinkedRelatedField):
         return instance
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         if not obj.in_progress():
             return None
         return super().get_url(obj, view_name, request, format)
@@ -2349,6 +2363,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         "auto_lock_error",
         "language_regex",
         "is_glossary",
+        "glossary_term_review",
         "glossary_color",
     )
     web_url = AbsoluteURLField(source="get_absolute_url", read_only=True)
@@ -2587,6 +2602,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
             "from_component",
             "addons",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
             "disable_autoshare",
             "category",
@@ -2747,6 +2763,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         ):
             attrs["repo"] = instance.repo = repo
             attrs["branch"] = instance.branch = ""
+            attrs["push"] = instance.push = ""
+            attrs["push_branch"] = instance.push_branch = ""
 
     def validate_enforced_checks(self, value):
         if not isinstance(value, list):
@@ -2756,6 +2774,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
             if not isinstance(item, str) or item not in CHECKS:
                 msg = f"Unsupported enforced check: {item}"
                 raise serializers.ValidationError(msg)
+        return value
+
+    def validate_variant_regex(self, value: str) -> str:
+        if self.instance is not None and value == self.instance.variant_regex:
+            return value
+        try:
+            validate_variant_regex(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
         return value
 
     def to_representation(self, instance):
@@ -2774,6 +2801,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         if linked_component is not None:
             can_view_repository = (
                 can_view_repository
+                and linked_component.linked_component_id is None
                 and user.can_access_component(linked_component)
                 and user.has_perm("vcs.view", linked_component)
             )
@@ -3536,19 +3564,7 @@ class RepositoryOperationSerializer(ReadOnlySerializer):
     task_url = serializers.URLField(required=False)
 
 
-class UploadResultSerializer(BooleanResultSerializer):
-    not_found = serializers.IntegerField()
-    skipped = serializers.IntegerField()
-    accepted = serializers.IntegerField()
-    total = serializers.IntegerField()
-    count = serializers.IntegerField()
-
-
-class BackgroundRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(required=False, default=False)
-
-
-class TranslationCreateSerializer(BackgroundRequestSerializer):
+class TranslationCreateSerializer(ReadOnlySerializer):
     language_code = serializers.CharField()
     from_component = ComponentReferenceListField(required=False)
 
@@ -3629,14 +3645,6 @@ class BinaryUploadField(serializers.FileField):
 
 
 class UploadRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text=(
-            "Process the upload in the background. Temporary option: in 2027.1 "
-            "this field will be removed and only background processing will be supported."
-        ),
-    )
     ignore_language = serializers.BooleanField(
         required=False,
         default=False,
@@ -3784,7 +3792,6 @@ class RepoRequestSerializer(ReadOnlySerializer):
     operation = serializers.ChoiceField(
         choices=RepoOperations.choices,
     )
-    background = serializers.BooleanField(required=False, default=False)
 
 
 class CommitInfoSerializer(ReadOnlySerializer):
@@ -4304,6 +4311,12 @@ class SavedSearchSerializer(serializers.ModelSerializer[SavedSearch]):
             existing = existing.exclude(pk=self.instance.pk)
         if existing.exists():
             msg = "A saved search with this name already exists."
+            raise serializers.ValidationError(msg)
+        if (
+            self.instance is None
+            and project.savedsearch_set.count() >= MAX_SAVED_SEARCHES
+        ):
+            msg = f"A project can have at most {MAX_SAVED_SEARCHES} saved searches."
             raise serializers.ValidationError(msg)
         return value
 
@@ -5771,16 +5784,7 @@ class AutoTranslateRequestSerializer(serializers.Serializer):
             else:
                 msg = f"Unsupported AutoForm field {name}: {type(field).__name__}"
                 raise TypeError(msg)
-        fields.update(AutoTranslateBackgroundSerializer().get_fields())
         return fields
-
-
-class AutoTranslateBackgroundSerializer(serializers.Serializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text="Schedule automatic translation as a background task.",
-    )
 
 
 class AutoTranslateResponseSerializer(serializers.Serializer):

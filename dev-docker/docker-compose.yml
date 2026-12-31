@@ -70,14 +70,14 @@ services:
     command: [valkey-server, --save, '60', '1']
   maildev:
     profiles: [app]
-    image: maildev/maildev:3.0.0@sha256:6e09695961f4aef9016a390ad391314a078220216601b15a35d389a7df2a3855
+    image: maildev/maildev:3.0.1@sha256:06013ca93cfd2bfe16d3a03697ce0a7f96d9b5c0de2bbdaa8758d63bf50cf4e5
     networks: [app]
     ports:
     - target: 1080
       host_ip: 127.0.0.1
 
   database:
-    image: postgres:19.0-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     volumes:
     - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -87,7 +87,7 @@ services:
       retries: 30
 
   cache:
-    image: valkey/valkey:9.2.1-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
+    image: valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c
     volumes:
     - valkey-data:/data
     healthcheck:

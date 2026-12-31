@@ -35,6 +35,9 @@
           {% if stage == "discover" and form.discovery_truncated %}
             {% include "trans/discovery-warning.html" %}
           {% endif %}
+          {% if form.has_ssh_host_key_error %}
+            {% include "trans/ssh-host-key.html" %}
+          {% endif %}
           {% crispy form %}
           {% if stage == "create" %}
             <div class="alert alert-info">

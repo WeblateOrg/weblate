@@ -7,7 +7,25 @@
 
   {% include "trans/alert/common-repo.html" %}
 {% else %}
-  <pre>{{ error }}</pre>
+  {% if conflicting_files %}
+    <p class="mb-1 fw-semibold">{% translate "Conflicting files" %}</p>
+    <ul class="mb-2">
+      {% for path in conflicting_files %}
+        <li><code class="merge-conflict-path">{{ path }}</code></li>
+      {% endfor %}
+    </ul>
+    {% if remaining_conflicts %}
+      <p>
+        {% blocktranslate count count=remaining_conflicts %}{{ count }} more conflicting file{% plural %}{{ count }} more conflicting files{% endblocktranslate %}
+      </p>
+    {% endif %}
+  {% endif %}
+  {% if error %}
+    <details class="mb-3">
+      <summary>{% translate "Repository details" %}</summary>
+      <pre class="mt-2 mb-0">{{ error }}</pre>
+    </details>
+  {% endif %}
 
   {% include "trans/merge_instructions.html" %}
 

@@ -1369,6 +1369,9 @@ Generic settings
 .. envvar:: WEBLATE_RATELIMIT_MACHINERY_ATTEMPTS
 .. envvar:: WEBLATE_RATELIMIT_MACHINERY_WINDOW
 .. envvar:: WEBLATE_RATELIMIT_MACHINERY_LOCKOUT
+.. envvar:: WEBLATE_RATELIMIT_TRANSLATE_ATTEMPTS
+.. envvar:: WEBLATE_RATELIMIT_TRANSLATE_WINDOW
+.. envvar:: WEBLATE_RATELIMIT_TRANSLATE_LOCKOUT
 
    .. versionadded:: 4.6
 
@@ -1397,6 +1400,9 @@ Generic settings
       * :setting:`RATELIMIT_MACHINERY_ATTEMPTS`
       * :setting:`RATELIMIT_MACHINERY_WINDOW`
       * :setting:`RATELIMIT_MACHINERY_LOCKOUT`
+      * :setting:`RATELIMIT_TRANSLATE_ATTEMPTS`
+      * :setting:`RATELIMIT_TRANSLATE_WINDOW`
+      * :setting:`RATELIMIT_TRANSLATE_LOCKOUT`
 
 .. envvar:: WEBLATE_API_RATELIMIT_ANON
 .. envvar:: WEBLATE_API_RATELIMIT_USER
@@ -1910,6 +1916,20 @@ Authentication settings
 
    The e-mail based authentication is turned on unless disabled by :envvar:`WEBLATE_NO_EMAIL_AUTH`.
 
+.. envvar:: WEBLATE_SOCIAL_AUTH_SYNC_USERNAME
+
+   .. versionadded:: 2027.1
+
+   Sets :setting:`SOCIAL_AUTH_SYNC_USERNAME`. Leave unset for automatic
+   selection, or set to ``0`` to keep local usernames. Override it per
+   backend with ``WEBLATE_SOCIAL_AUTH_<BACKEND>_SYNC_USERNAME``.
+   For example, to synchronize only from SUSEID:
+
+   .. code-block:: yaml
+
+      WEBLATE_SOCIAL_AUTH_SYNC_USERNAME: "0"
+      WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME: "1"
+
 .. envvar:: WEBLATE_SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD
 
    Sets :setting:`SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD` in seconds.
@@ -2133,9 +2153,13 @@ You can enable authentication using Linux vendors authentication services by
 setting following variables to any value.
 
 .. envvar:: WEBLATE_SOCIAL_AUTH_FEDORA
-.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE
 .. envvar:: WEBLATE_SOCIAL_AUTH_OPENINFRA
 .. envvar:: WEBLATE_SOCIAL_AUTH_UBUNTU
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE
+
+   Enables legacy openSUSE OpenID 2.0 authentication. For SUSEID, see
+   :ref:`docker-opensuse-auth`.
 
 Slack
 ~~~~~
@@ -2182,6 +2206,14 @@ OpenID Connect
    .. seealso::
 
       :doc:`psa:backends/oidc`
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES
+
+   .. versionadded:: 2027.1
+
+   Set to ``idp_launch`` to allow users to :ref:`sign in from an identity
+   provider <idp-launch>` with a configured OpenID Connect backend.
+   Disabled by default.
 
 .. _docker-weblate-auth:
 
@@ -2241,6 +2273,34 @@ Fedora OpenID Connect
    .. seealso::
 
       :doc:`psa:backends/fedora`
+
+.. _docker-opensuse-auth:
+
+openSUSE OpenID Connect
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. versionadded:: 2026.12.2
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT
+
+   Set the client ID to enable SUSEID sign-in. The client secret and the
+   application's HTTPS discovery endpoint base are required. Follow
+   :ref:`opensuse-auth` for callback registration and account linking.
+
+   .. code-block:: yaml
+
+      environment:
+        WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY: your-client-id
+        WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET_FILE: /run/secrets/suseid-client-secret
+        WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT: https://id.suse.com/application/o/your-application-slug
+
+.. envvar:: WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE
+
+   Optional sign-in label. Defaults to :guilabel:`openSUSE`. Set this to a
+   distinct label such as :guilabel:`SUSEID` if you also enable legacy openSUSE
+   authentication.
 
 .. _docker-saml:
 

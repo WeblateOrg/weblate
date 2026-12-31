@@ -2063,6 +2063,12 @@ class ApertiumAPYTranslationTest(BaseMachineTranslationTest):
         )
 
     @http_mock.activate
+    def test_english_map(self) -> None:
+        self.mock_response()
+        super().test_english_map()
+        http_mock.assert_call_count("http://apertium.example.com/listPairs", 1)
+
+    @http_mock.activate
     def test_validate_settings(self) -> None:
         self.mock_response()
         machine = self.get_machine()
@@ -12005,6 +12011,12 @@ class ViewsTest(FixtureTestCase):
         existing_url = reverse(
             "machinery-edit", kwargs={"machinery": str(installation.pk)}
         )
+        for url in (
+            list_url,
+            existing_url,
+            reverse("machinery-logs", kwargs={"machinery": installation.pk}),
+        ):
+            self.assertContains(self.client.get(url), 'id="management-menu"')
         self.client.post(existing_url, {"delete": "1"})
         self.assertFalse(
             MachineryInstallation.objects.filter(
@@ -12126,6 +12138,8 @@ class ViewsTest(FixtureTestCase):
             "machinery-edit",
             kwargs={"project": self.project.slug, "machinery": str(installation.pk)},
         )
+        self.assertNotContains(response, 'id="management-menu"')
+        self.assertNotContains(self.client.get(inherited_url), 'id="management-menu"')
         self.client.post(inherited_url, {"delete": "1"})
         self.assertTrue(
             MachineryInstallation.objects.filter(pk=installation.pk).exists()

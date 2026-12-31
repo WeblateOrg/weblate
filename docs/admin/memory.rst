@@ -231,8 +231,9 @@ when its restricted content must remain unavailable after removal. Category
 removal offers the equivalent option for every component in the category and
 its nested categories.
 
-The deletion option removes attributed entries and legacy entries matching the
-current component path. It does not infer paths used before a component or
+The deletion option removes attributed entries and legacy entries of the same
+project matching the current component path. Entries attributed to another
+existing component are kept. It does not infer paths used before a component or
 category rename or move. Such unmatched entries can be deleted by origin in the
 project or workspace translation memory management, or using the REST API. The
 REST API accepts the ``delete_memory`` boolean in the request body or query
@@ -262,7 +263,10 @@ before schema validation.
 For TMX, both translation units and source-target pairs count toward the limit,
 including repeated or empty entries and multiple target languages. Limit failures
 are rejected before any entries are written. Accepted imports write database
-changes in batches of 1,000 entries.
+changes in batches of up to 1,000 entries, with a separate batch UTF-8 byte
+target. An individual entry larger than the batch target is written alone.
+TMX imports also limit the combined source, target, and context text of
+expanded source-target pairs to :setting:`TRANSLATION_MAX_SIZE` bytes.
 
 Uploads through the web interface must also satisfy
 :setting:`TRANSLATION_UPLOAD_MAX_SIZE` and share the per-user

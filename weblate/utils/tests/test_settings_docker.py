@@ -79,6 +79,120 @@ class DockerEmailValidationExpiryTest(SimpleTestCase):
                 )
 
 
+class DockerOpenSUSEAuthTest(SimpleTestCase):
+    oidc_backend = "social_core.backends.suse.OpenSUSEOpenIdConnect"
+    legacy_backend = "social_core.backends.suse.OpenSUSEOpenId"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.oidc_environment = {
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_KEY": "client-id",
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET": "client-secret",
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT": (
+                "https://id.suse.com/application/o/weblate"
+            ),
+        }
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                {
+                    "WEBLATE_SITE_DOMAIN": "example.com",
+                    "WEBLATE_DATABASES": "0",
+                    "WEBLATE_SECRET_KEY": "environment-secret",
+                },
+                clear=True,
+            )
+        )
+
+    def test_username_sync(self) -> None:
+        global_option = "SOCIAL_AUTH_SYNC_USERNAME"
+        backend_option = "SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME"
+        configuration = run_module("weblate.settings_docker")
+        self.assertNotIn(global_option, configuration)
+        self.assertNotIn(backend_option, configuration)
+        with patch.dict(
+            os.environ,
+            {f"WEBLATE_{global_option}": "0", f"WEBLATE_{backend_option}": "yes"},
+        ):
+            configuration = run_module("weblate.settings_docker")
+        self.assertIs(configuration[global_option], False)
+        self.assertIs(configuration[backend_option], True)
+
+    def test_backend_activation(self) -> None:
+        for oidc, legacy in (
+            (False, False),
+            (True, False),
+            (False, True),
+            (True, True),
+        ):
+            environment = self.oidc_environment.copy() if oidc else {}
+            if legacy:
+                environment["WEBLATE_SOCIAL_AUTH_OPENSUSE"] = "1"
+            with (
+                self.subTest(oidc=oidc, legacy=legacy),
+                patch.dict(os.environ, environment),
+            ):
+                configuration = run_module("weblate.settings_docker")
+                backends = configuration["AUTHENTICATION_BACKENDS"]
+                self.assertEqual(self.oidc_backend in backends, oidc)
+                self.assertEqual(self.legacy_backend in backends, legacy)
+                if oidc:
+                    self.assertIsNone(configuration["SOCIAL_AUTH_OPENSUSE_OIDC_TITLE"])
+                    for name, value in self.oidc_environment.items():
+                        self.assertEqual(
+                            configuration[name.removeprefix("WEBLATE_")], value
+                        )
+
+    def test_title_override(self) -> None:
+        with patch.dict(
+            os.environ,
+            self.oidc_environment
+            | {
+                "WEBLATE_SOCIAL_AUTH_OPENSUSE": "1",
+                "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_TITLE": "SUSEID",
+            },
+        ):
+            configuration = run_module("weblate.settings_docker")
+        self.assertEqual(configuration["SOCIAL_AUTH_OPENSUSE_OIDC_TITLE"], "SUSEID")
+
+    def test_missing_required_settings(self) -> None:
+        for name in (
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET",
+            "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT",
+        ):
+            environment = self.oidc_environment.copy()
+            del environment[name]
+            with (
+                self.subTest(name=name),
+                patch.dict(os.environ, environment),
+                self.assertRaisesMessage(
+                    ImproperlyConfigured, f"{name} has to be configured"
+                ),
+            ):
+                run_module("weblate.settings_docker")
+
+    def test_secret_file_precedence(self) -> None:
+        with (
+            patch.dict(
+                os.environ,
+                self.oidc_environment
+                | {
+                    "WEBLATE_SOCIAL_AUTH_OPENSUSE_OIDC_SECRET_FILE": "/run/secrets/suseid"
+                },
+            ),
+            patch.object(
+                Path, "read_text", autospec=True, return_value="secret-from-file"
+            ) as read_secret,
+        ):
+            configuration = run_module("weblate.settings_docker")
+        self.assertEqual(
+            configuration["SOCIAL_AUTH_OPENSUSE_OIDC_SECRET"], "secret-from-file"
+        )
+        read_secret.assert_called_once_with(
+            Path("/run/secrets/suseid"), encoding="utf-8"
+        )
+
+
 class DockerSecretKeyTest(SimpleTestCase):
     def setUp(self) -> None:
         super().setUp()
@@ -205,3 +319,27 @@ class DockerMediaStorageTest(SimpleTestCase):
                 "OPTIONS": {"bucket_name": "weblate-fonts"},
             },
         )
+
+
+class DockerLaunchBridgeTest(SimpleTestCase):
+    def test_default_and_override(self) -> None:
+        environment = {
+            "WEBLATE_SITE_DOMAIN": "example.com",
+            "WEBLATE_DATABASES": "0",
+            "WEBLATE_SECRET_KEY": "environment-secret",
+        }
+        for overrides, expected in (
+            ({}, []),
+            (
+                {"WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES": "idp_launch"},
+                ["idp_launch"],
+            ),
+        ):
+            with (
+                self.subTest(overrides=overrides),
+                patch.dict(os.environ, environment | overrides, clear=True),
+            ):
+                configuration = run_module("weblate.settings_docker")
+                self.assertEqual(
+                    configuration["SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES"], expected
+                )

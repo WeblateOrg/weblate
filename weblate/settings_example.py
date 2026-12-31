@@ -241,6 +241,7 @@ AUTHENTICATION_BACKENDS: tuple[str, ...] = (
     # "social_core.backends.github.GithubOAuth2",
     # "social_core.backends.github_enterprise.GithubEnterpriseOAuth2",
     # "social_core.backends.bitbucket.BitbucketOAuth2",
+    # "social_core.backends.suse.OpenSUSEOpenIdConnect",
     # "social_core.backends.suse.OpenSUSEOpenId",
     # "social_core.backends.ubuntu.UbuntuOpenId",
     # "social_core.backends.fedora.FedoraOpenId",
@@ -289,6 +290,11 @@ SOCIAL_AUTH_FACEBOOK_PROFILE_EXTRA_PARAMS = {"fields": "id,name,email"}
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = ""
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = ""
 
+# SUSEID application discovery URL without /.well-known/openid-configuration.
+SOCIAL_AUTH_OPENSUSE_OIDC_KEY = ""
+SOCIAL_AUTH_OPENSUSE_OIDC_SECRET = ""
+SOCIAL_AUTH_OPENSUSE_OIDC_OIDC_ENDPOINT = ""
+
 # Social auth settings
 SOCIAL_AUTH_PIPELINE = (
     "social_core.pipeline.social_auth.social_details",
@@ -296,6 +302,7 @@ SOCIAL_AUTH_PIPELINE = (
     "social_core.pipeline.social_auth.social_uid",
     "social_core.pipeline.social_auth.auth_allowed",
     "social_core.pipeline.social_auth.social_user",
+    "weblate.accounts.pipeline.bind_identity",
     "weblate.accounts.pipeline.verify_first_factor_sso",
     "weblate.accounts.pipeline.store_params",
     "weblate.accounts.pipeline.verify_open",
@@ -311,8 +318,10 @@ SOCIAL_AUTH_PIPELINE = (
     "weblate.accounts.pipeline.verify_username",
     "social_core.pipeline.user.create_user",
     "social_core.pipeline.social_auth.associate_user",
+    "weblate.accounts.pipeline.bind_identity",
     "social_core.pipeline.social_auth.load_extra_data",
     "weblate.accounts.pipeline.second_factor",
+    "weblate.accounts.pipeline.sync_username",
     "weblate.accounts.pipeline.user_full_name",
     "weblate.accounts.pipeline.store_email",
     "weblate.accounts.pipeline.handle_invite",
@@ -324,7 +333,6 @@ SOCIAL_AUTH_DISCONNECT_PIPELINE = (
     "social_core.pipeline.disconnect.allowed_to_disconnect",
     "social_core.pipeline.disconnect.get_entries",
     "social_core.pipeline.disconnect.revoke_tokens",
-    "weblate.accounts.pipeline.cycle_session",
     "weblate.accounts.pipeline.adjust_primary_mail",
     "weblate.accounts.pipeline.notify_disconnect",
     "social_core.pipeline.disconnect.disconnect",
@@ -332,6 +340,9 @@ SOCIAL_AUTH_DISCONNECT_PIPELINE = (
 
 # Custom authentication strategy
 SOCIAL_AUTH_STRATEGY = "weblate.accounts.strategy.WeblateStrategy"
+
+# To allow IdP-initiated OpenID Connect login, set this to ["idp_launch"].
+SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES = []
 
 # Raise exceptions so that we can handle them later
 SOCIAL_AUTH_RAISE_EXCEPTIONS = True

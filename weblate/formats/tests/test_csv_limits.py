@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import gzip
+from csv import excel_tab
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -49,6 +50,17 @@ class CSVRowLimitTest(SimpleTestCase):
             storage = CSVFormat(NamedBytesIO("test.csv", content))
         self.assertEqual(len(storage.content_units), 2)
         self.assertEqual(storage.content_units[0].source, "first\nsecond")
+
+    def test_explicit_header_policy_and_dialect_keep_row_limit(self) -> None:
+        store = WeblateCSVFile(fieldnames=["source", "target"])
+        with (
+            override_settings(TRANSLATION_MAX_UNITS=1),
+            self.assertRaisesRegex(TranslationLimitError, "1 data rows"),
+        ):
+            store.parse(
+                b"source\ttarget\none\tuno\n", dialect=excel_tab, has_header=False
+            )
+        self.assertEqual([unit.source for unit in store.units], ["source"])
 
     def test_empty_field_rows_consume_parser_budget(self) -> None:
         store = WeblateCSVFile()

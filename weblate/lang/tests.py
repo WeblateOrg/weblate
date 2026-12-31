@@ -312,7 +312,7 @@ class BasicLanguagesTest(TestCase):
 
 class LanguageTestSequenceMeta(type):
     # pylint: disable-next=redefined-builtin
-    def __new__(mcs, name, bases, dict):  # ruff: ignore[builtin-argument-shadowing]
+    def __new__(mcs, name, bases, dict):  # ruff: ignore[builtin-parameter-shadowing]
         def gen_test(original, expected, direction, plural, name, create):
             def test(self) -> None:
                 self.run_create(original, expected, direction, plural, name, create)
@@ -793,6 +793,24 @@ class LanguagesViewTest(FixtureTestCase):
         response = self.client.post(url)
         self.assertRedirects(response, reverse("languages"))
         self.assertCountEqual(invitation.limit_languages.all(), [breton])
+
+    def test_delete_secondary_language_in_use(self) -> None:
+        language = Language.objects.create(code="xx-secondary-view", name="Secondary")
+        self.component.secondary_language = language
+        self.component.save(update_fields=["secondary_language"])
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+
+        response = self.client.post(
+            reverse("show_language", kwargs={"lang": language.code})
+        )
+        self.assertContains(response, "Remove the language from components")
+        self.assertTrue(Language.objects.filter(pk=language.pk).exists())
+
+        output = StringIO()
+        call_command("cleanup_languages", delete=True, stdout=output, stderr=output)
+        self.assertIn("Remove the language from components", output.getvalue())
+        self.assertTrue(Language.objects.filter(pk=language.pk).exists())
 
     def test_edit(self) -> None:
         language = Language.objects.get(code="cs")

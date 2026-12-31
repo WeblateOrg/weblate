@@ -10,6 +10,7 @@ from unittest.mock import patch
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
+from django.utils.translation import override
 from packaging.version import Version
 
 from weblate.trans.tests.utils import get_test_file
@@ -131,3 +132,10 @@ class VersionDisplayTest(SimpleTestCase):
             "/latest/",
             get_doc_url("admin/config", doc_version="latest"),
         )
+
+    def test_doc_url_without_active_language(self) -> None:
+        with override(None):
+            self.assertEqual(
+                get_doc_url("admin/config", doc_version="latest"),
+                "https://docs.weblate.org/en/latest/admin/config.html",
+            )

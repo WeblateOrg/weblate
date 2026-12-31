@@ -672,7 +672,17 @@ class AccountSecurityTest(TestCase):
         self.assertNotContains(response, "Save selection")
         self.assertNotContains(response, "Dismiss selected findings")
         self.assertNotContains(response, "Reset passwords for selected accounts")
-        self.assertNotContains(response, "Validate leaked passwords")
+        tree = html.fromstring(response.content)
+        self.assertFalse(
+            tree.xpath(
+                '//*[@class="management-content"]//a[@href=$url]',
+                url=reverse("manage-security-upload"),
+            )
+        )
+        self.assertEqual(
+            tree.xpath('//*[@id="management-menu"]//a[@aria-current="page"]/@href'),
+            [reverse("manage-security")],
+        )
 
     def test_expired_upload_resumes_from_encrypted_storage(self) -> None:
         self.verification.stop()
@@ -1325,7 +1335,7 @@ class AccountSecurityTest(TestCase):
         self.assertTrue(
             self.client.login(
                 username=self.user.username,
-                password="synthetic-secret",  # ruff: ignore[hardcoded-password-func-arg]
+                password="synthetic-secret",  # ruff: ignore[hardcoded-password-argument]
             )
         )
         self.user.refresh_from_db()

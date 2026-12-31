@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from html import unescape
@@ -20,6 +20,7 @@ from django.utils.translation import gettext
 from lxml import etree
 from siphashc import siphash
 
+from weblate.checks.stats import defer_check_stats, schedule_component_check_stats
 from weblate.utils.classloader import ClassLoaderProtocol
 from weblate.utils.docs import DocVersionsMixin, get_doc_url
 from weblate.utils.html import format_html_join_comma
@@ -44,6 +45,7 @@ FixupType = (
     tuple[Literal["regex"], str, str, str] | tuple[Literal["plurals"], list[str]]
 )
 type HighlightKind = Literal["grammar", "markup", "syntax"]
+MAX_REPLACEMENT_LENGTH = 1_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -436,10 +438,12 @@ class BaseCheck(ClassLoaderProtocol, DocVersionsMixin):
         replacements = dict(
             replacements[pos : pos + 2] for pos in range(0, len(replacements), 2)
         )
+        replacement_limit = (
+            max_length if max_length is not None else MAX_REPLACEMENT_LENGTH
+        )
         if (
-            max_length is not None
-            and sum(len(key) + len(value) for key, value in replacements.items())
-            > max_length
+            sum(len(key) + len(value) for key, value in replacements.items())
+            > replacement_limit
         ):
             msg = "Replacement expansion limit exceeded"
             raise ValueError(msg)
@@ -448,21 +452,25 @@ class BaseCheck(ClassLoaderProtocol, DocVersionsMixin):
         pattern = re.compile("|".join(re.escape(key) for key in replacements))
 
         def replace_text(text: str) -> str:
+            if len(text) > replacement_limit:
+                msg = "Replacement expansion limit exceeded"
+                raise ValueError(msg)
             content = validate_length(replacement(text))
-            if max_length is None:
-                return pattern.sub(lambda m: replacements[m.group(0)], content)
+            if len(content) > replacement_limit:
+                msg = "Replacement expansion limit exceeded"
+                raise ValueError(msg)
             parts: list[str] = []
             length = 0
             previous = 0
             for match in pattern.finditer(content):
                 value = replacements[match.group(0)]
                 length += match.start() - previous + len(value)
-                if length > max_length:
+                if length > replacement_limit:
                     msg = "Replacement expansion limit exceeded"
                     raise ValueError(msg)
                 parts.extend((content[previous : match.start()], value))
                 previous = match.end()
-            if length + len(content) - previous > max_length:
+            if length + len(content) - previous > replacement_limit:
                 msg = "Replacement expansion limit exceeded"
                 raise ValueError(msg)
             parts.append(content[previous:])
@@ -522,27 +530,18 @@ class BatchCheckMixin(BaseCheck):
             check_component_session_read_lock,
         )
 
-        if self.check_id in {"inconsistent", "reused"}:
-            with check_component_session_read_lock(component):
-                boundary_lock = (
+        propagated = self.check_id in {"inconsistent", "reused"}
+        with defer_check_stats(), ExitStack() as stack:
+            if propagated:
+                stack.enter_context(check_component_session_read_lock(component))
+            if (propagated or self.batch_project_wide) and (
+                component.allow_translation_propagation
+            ):
+                stack.enter_context(
                     check_boundary_lock(component.project, component.name)
-                    if component.allow_translation_propagation
-                    else nullcontext()
                 )
-                with (
-                    boundary_lock,
-                    start_span(op="check.perform_batch", name=self.check_id),
-                ):
-                    self._perform_batch(component)
-            return
-
-        lock = (
-            check_boundary_lock(component.project, component.name)
-            if self.batch_project_wide and component.allow_translation_propagation
-            else nullcontext()
-        )
-        with lock, start_span(op="check.perform_batch", name=self.check_id):
-            self._perform_batch(component)
+            with start_span(op="check.perform_batch", name=self.check_id):
+                self._perform_batch(component)
 
     def _perform_batch(self, component: Component) -> None:
         # ruff: ignore[import-outside-top-level]
@@ -615,7 +614,7 @@ class BatchCheckMixin(BaseCheck):
                 for check in CHECKS.source.values():
                     if isinstance(check, BatchCheckMixin):
                         check._perform_batch(current)  # ruff: ignore[private-member-access]
-            current.invalidate_cache()
+            schedule_component_check_stats(current)
 
 
 class TargetCheck(BaseCheck):

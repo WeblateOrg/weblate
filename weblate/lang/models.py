@@ -76,6 +76,9 @@ validate_language_code = RegexValidator(
     regex=LANGUAGE_CODE_RE,
     message=gettext_lazy("Enter a valid language code."),
 )
+LANGUAGE_IN_USE_MESSAGE = gettext_lazy(
+    "Remove the language from components and settings before deleting it."
+)
 
 
 def get_plural_type(base_code: str, plural_formula: str) -> int:
@@ -1303,6 +1306,8 @@ class Language(models.Model, CacheKeyMixin):
         # This can be expensive as it fetches all the objects from the database.
         collector = NestedObjects(self.__class__.objects.db)
         collector.collect([self])
+        if collector.protected:
+            return False
 
         for nodes in collector.edges.values():
             for node in nodes:

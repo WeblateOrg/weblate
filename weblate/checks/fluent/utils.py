@@ -19,7 +19,10 @@ from translate.storage.fluent import (
 )
 
 from weblate.checks.base import Highlight
-from weblate.utils.fluent import fluent_ast_is_too_complex
+from weblate.utils.fluent import (
+    fluent_ast_has_empty_pattern,
+    fluent_ast_is_too_complex,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -244,7 +247,11 @@ class FluentPatterns:
                         unicode_point = int(chars[2:], 16)
                         try:
                             # Try unescape the unicode sequence.
-                            literal += chr(unicode_point)
+                            literal += (
+                                "\ufffd"
+                                if 0xD800 <= unicode_point <= 0xDFFF
+                                else chr(unicode_point)
+                            )
                         except ValueError:
                             # Number was too big (and not a valid unicode
                             # character).
@@ -337,7 +344,7 @@ class FluentUnitConverter:
         if not isinstance(entry, (ast.Message, ast.Term)):
             return []
         # Reported by get_syntax_error. Check before building the selector tree.
-        if fluent_ast_is_too_complex(entry):
+        if fluent_ast_is_too_complex(entry) or fluent_ast_has_empty_pattern(entry):
             return None
         parts = [FluentPart("", entry.value)] if entry.value else []
         parts.extend(FluentPart(attr.id.name, attr.value) for attr in entry.attributes)
@@ -358,4 +365,6 @@ class FluentUnitConverter:
         # Writing such a value to the file would fail.
         if entry is not None and fluent_ast_is_too_complex(entry):
             return fluent_too_complex_error()
+        if entry is not None and fluent_ast_has_empty_pattern(entry):
+            return gettext("the value contains an empty Fluent pattern")
         return None

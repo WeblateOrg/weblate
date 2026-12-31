@@ -51,6 +51,7 @@ class Command(BaseCommand):
             profile.dump_data(
                 subscriptions=profile.user.subscription_set.all(),
                 categories=categories,
+                watched=profile.watched.all(),
             )
             for profile in profiles
         ]

@@ -2,7 +2,7 @@
 
 {% block breadcrumbs %}
   <li class="breadcrumb-item">
-    <a href="{{ billing.workspace.get_absolute_url }}">{{ billing.workspace }}</a>
+    <a href="{{ billing.workspace.get_absolute_url }}">{{ billing.workspace.get_display_name }}</a>
   </li>
   <li class="breadcrumb-item">
     <a href="{{ billing.get_absolute_url }}">{{ billing }}</a>

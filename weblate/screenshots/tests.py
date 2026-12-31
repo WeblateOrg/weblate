@@ -2680,6 +2680,44 @@ class ScreenshotVCSTest(APITestCase, RepoTestCase):
         self.assertNotEqual(existing_ss_size, screenshot.image.size)
         self.assertNotEqual(existing_view_url, screenshot.get_view_url())
 
+    def test_update_duplicate_repository_screenshot_paths(self) -> None:
+        repository = self.component.repository
+        last_revision = repository.last_revision
+        original = Screenshot.objects.get(
+            translation__component=self.component,
+            repository_filename="test-update.png",
+        )
+        duplicate = Screenshot.objects.create(
+            name="another screenshot",
+            translation=self.component.source_translation,
+            repository_filename="test-update.png",
+        )
+        previous_url = original.get_view_url()
+        copyfile(TEST_SCREENSHOT, os.path.join(repository.path, "test-update.png"))
+
+        with repository.lock:
+            repository.commit(
+                "Test commit",
+                "Foo Bar <foo@bar.com>",
+                timezone.now(),
+                ["test-update.png"],
+            )
+            self.component.trigger_post_update(
+                previous_head=last_revision, skip_push=True, user=None
+            )
+
+        original.refresh_from_db()
+        duplicate.refresh_from_db()
+        self.assertNotEqual(original.get_view_url(), previous_url)
+        self.assertTrue(duplicate.image)
+        self.assertEqual(
+            Screenshot.objects.filter(
+                translation__component=self.component,
+                repository_filename="test-update.png",
+            ).count(),
+            2,
+        )
+
     def test_linked_screenshots_reuse_changed_files(self) -> None:
         repository = self.component.repository
         last_revision = repository.last_revision
