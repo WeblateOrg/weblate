@@ -4382,7 +4382,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             restore = ProjectBackup(temp_name)
             with (
                 patch(
-                    "weblate.utils.outbound.socket.getaddrinfo",
+                    "weblate.utils.outbound._bounded_getaddrinfo",
                     side_effect=resolve_private_example,
                 ),
                 self.assertRaises(ValidationError) as error,
@@ -4411,7 +4411,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 with (
                     remove_file_after(filename),
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         side_effect=resolve_private_example,
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -4434,7 +4434,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
             ),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 side_effect=resolve_private_example,
             ),
         ):
@@ -4465,7 +4465,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                         VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
                     ),
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         side_effect=resolve_private_example,
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -4601,7 +4601,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             restore = ProjectBackup(temp_name)
             with (
                 patch(
-                    "weblate.utils.outbound.socket.getaddrinfo",
+                    "weblate.utils.outbound._bounded_getaddrinfo",
                     side_effect=resolve_private_example,
                 ),
                 self.assertRaises(ValidationError) as error,
@@ -6045,7 +6045,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         )
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     def test_restore_github_app_uses_managed_push_settings(self, dns: Mock) -> None:
         workspace = Workspace.objects.create(name="GitHub workspace")
@@ -6083,7 +6084,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         )
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     def test_restore_github_app_requires_approved_destination(self, _dns: Mock) -> None:
         workspace = Workspace.objects.create(name="GitHub workspace")
@@ -6133,7 +6135,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         self.assertFalse(Path(project.full_path).exists())
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     @patch("weblate.trans.views.create.import_project_backup.delay")
     def test_view_restore_github_app_requires_installation_access(

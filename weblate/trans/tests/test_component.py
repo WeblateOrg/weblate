@@ -2474,7 +2474,7 @@ class ComponentValidationTest(RepoTestCase):
         with (
             patch("weblate.trans.models.component.Component.sync_git_repo"),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(ValidationError) as error,
@@ -2494,7 +2494,7 @@ class ComponentValidationTest(RepoTestCase):
                 component.filemask = "po-mono/*.po"
                 with (
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -2508,7 +2508,7 @@ class ComponentValidationTest(RepoTestCase):
         with (
             patch("weblate.trans.models.component.Component.sync_git_repo"),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(ValidationError) as error,
