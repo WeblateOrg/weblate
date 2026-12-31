@@ -75,6 +75,7 @@ from weblate.utils.tracing import start_span
 from weblate.utils.validators import validate_filename
 from weblate.utils.xml import parse_xml
 from weblate.utils.zip import (
+    ZipExtractionBudget,
     ZipSafetyError,
     ZipSafetyLimits,
     extract_zip_member,
@@ -4565,10 +4566,16 @@ class LocalRepository(GitRepository):
                 raise RepositoryError(1, str(error)) from error
 
             with cls.build_local_repo(target, "ZIP file uploaded into Weblate") as repo:
+                budget = ZipExtractionBudget(
+                    max_bytes=cls.ZIP_IMPORT_LIMITS.max_total_uncompressed_size
+                )
                 for info, destination in iter_safe_zip_members(
                     zipobj, target, skip_member=skip_member
                 ):
-                    extract_zip_member(zipobj, info, destination)
+                    try:
+                        extract_zip_member(zipobj, info, destination, budget=budget)
+                    except ZipSafetyError as error:
+                        raise RepositoryError(1, str(error)) from error
                 return repo
 
     @classmethod
