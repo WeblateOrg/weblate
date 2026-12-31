@@ -2207,6 +2207,14 @@ OpenID Connect
 
       :doc:`psa:backends/oidc`
 
+.. envvar:: WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES
+
+   .. versionadded:: 2027.1
+
+   Set to ``idp_launch`` to allow users to :ref:`sign in from an identity
+   provider <idp-launch>` with a configured OpenID Connect backend.
+   Disabled by default.
+
 .. _docker-weblate-auth:
 
 Weblate OpenID Connect

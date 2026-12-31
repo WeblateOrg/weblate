@@ -9,15 +9,17 @@ from unittest.mock import Mock, patch
 
 from django.contrib.messages import get_messages
 from django.core.cache import cache
+from django.db.models.query import QuerySet
 from django.test import override_settings
 from django.urls import reverse
 
-from weblate.auth.models import User
+from weblate.auth.models import Group, Role, User
 from weblate.trans.models import Suggestion
 from weblate.trans.tasks import (
     bulk_accept_user_suggestions as bulk_accept_user_suggestions_task,
 )
 from weblate.trans.tests.test_views import ViewTestCase
+from weblate.trans.tests.utils import clear_users_cache
 from weblate.utils.celery import delete_task_metadata, store_task_metadata
 from weblate.utils.state import STATE_APPROVED
 
@@ -76,7 +78,7 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
         self.assertIn("permission", data["error"].lower())
 
     def test_bulk_accept_invalid_username(self) -> None:
-        """Test that invalid username returns 400."""
+        """A missing username with no suggestions looks like an empty result."""
         response = self.client.post(
             reverse(
                 "bulk-accept-user-suggestions",
@@ -84,10 +86,12 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
             ),
             {"username": "nonexistent_user_12345"},
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertIn("error", data)
-        self.assertIn("not found", data["error"].lower())
+        self.assertTrue(data["success"])
+        self.assertEqual(data["total"], 0)
+        self.assertEqual(data["username"], "nonexistent_user_12345")
+        self.assertNotIn("error", data)
 
     def test_bulk_accept_preview_count(self) -> None:
         """Test that preview returns matching suggestion count."""
@@ -303,9 +307,20 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
                 user=user,
             )
         return_url = f"{self.unit.get_absolute_url()}#suggestions"
+        original_first = QuerySet.first
+
+        def first_with_large_total(queryset: QuerySet) -> object:
+            match = original_first(queryset)
+            if (
+                queryset.model is Suggestion
+                and isinstance(match, dict)
+                and match.get("user_id") == user.id
+            ):
+                return {**match, "total": 1001}
+            return match
 
         with (
-            patch.object(type(Suggestion.objects.filter()), "count", return_value=1001),
+            patch.object(QuerySet, "first", first_with_large_total),
             patch(
                 "weblate.trans.views.bulk_suggestions."
                 "bulk_accept_user_suggestions_task.delay",
@@ -427,7 +442,7 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
         def has_perm(_user: User, permission: str, _obj: object) -> bool:
             return permission in {"suggestion.accept", "contribution.view_author"}
 
-        with patch("weblate.trans.views.bulk_suggestions.User.has_perm", has_perm):
+        with patch("weblate.auth.models.User.has_perm", has_perm):
             response = self.client.post(
                 reverse(
                     "bulk-accept-user-suggestions",
@@ -483,6 +498,100 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
                 user=user,
             ).count(),
             1,
+        )
+
+    def test_bulk_accept_confirmed_when_suggestions_already_gone(self) -> None:
+        """A later Zen confirm should finish when another reviewer already accepted."""
+        user = User.objects.create_user(username="user", password="test")
+        other_user = User.objects.create_user(
+            username="other_user", email="other_user@example.org", password="test"
+        )
+        self.project.add_user(other_user, "Administration")
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        Suggestion.objects.create(
+            unit=self.unit, target="Test suggestion!\n", user=user
+        )
+
+        url = reverse(
+            "bulk-accept-user-suggestions",
+            kwargs={"path": self.translation.get_url_path()},
+        )
+        other_client = self.client_class()
+        self.assertTrue(other_client.login(username="other_user", password="test"))
+
+        first_preview = self.client.post(
+            url, {"username": user.username, "preview": "1"}
+        )
+        second_preview = other_client.post(
+            url, {"username": user.username, "preview": "1"}
+        )
+        self.assertTrue(first_preview.status_code == second_preview.status_code == 200)
+        self.assertTrue(
+            first_preview.json()["total"] == second_preview.json()["total"] == 1
+        )
+
+        second_accept = other_client.post(
+            url,
+            {"username": user.username, "confirmed": "1", "approve": "1"},
+        )
+        self.assertEqual(second_accept.status_code, 200)
+        self.assertEqual(second_accept.json()["accepted"], 1)
+        self.assertFalse(
+            Suggestion.objects.filter(
+                unit__translation=self.translation, user=user
+            ).exists()
+        )
+
+        first_accept = self.client.post(
+            url,
+            {
+                "username": user.username,
+                "confirmed": "1",
+                "approve": "1",
+                "zen": "1",
+            },
+        )
+        self.assertEqual(first_accept.status_code, 200)
+        data = first_accept.json()
+        self.assertTrue(data["success"])
+        self.assertTrue(data["completed"])
+        self.assertEqual(data["message"], "No suggestions found.")
+        self.assertNotIn("task_url", data)
+
+    def test_bulk_accept_survives_rename_after_grouped_lookup(self) -> None:
+        """The author ID from the count query still accepts after a rename."""
+        suggester = User.objects.create_user(username="suggester", password="test")
+        Suggestion.objects.create(
+            unit=self.unit, target="Rename race suggestion!\n", user=suggester
+        )
+        original_first = QuerySet.first
+
+        def first_then_rename(queryset: QuerySet) -> object:
+            match = original_first(queryset)
+            if (
+                queryset.model is Suggestion
+                and isinstance(match, dict)
+                and match.get("user_id") == suggester.id
+            ):
+                User.objects.filter(pk=suggester.pk).update(
+                    username="renamed-suggester"
+                )
+            return match
+
+        url = reverse(
+            "bulk-accept-user-suggestions",
+            kwargs={"path": self.translation.get_url_path()},
+        )
+        with patch.object(QuerySet, "first", first_then_rename):
+            accept = self.client.post(url, {"username": "suggester", "confirmed": "1"})
+
+        self.assertEqual(accept.status_code, 200)
+        self.assertEqual(accept.json()["accepted"], 1)
+        self.assertFalse(
+            Suggestion.objects.filter(
+                unit__translation=self.translation, user=suggester
+            ).exists()
         )
 
     def test_bulk_accept_partial_permission_failure(self) -> None:
@@ -685,3 +794,102 @@ class BulkAcceptSuggestionsTest(ViewTestCase):
             call.kwargs["meta"]["progress"] for call in task.update_state.call_args_list
         ]
         self.assertEqual(progress_values, [0, 50, 100])
+
+    def hide_directory_and_profiles(self) -> None:
+        for name in ("Guests", "Users"):
+            group = Group.objects.get(name=name)
+            group.roles.remove(Role.objects.get(name="View user profiles"))
+            group.roles.remove(Role.objects.get(name="Discover users"))
+        clear_users_cache()
+
+    def login_suggestion_acceptor(self) -> User:
+        self.hide_directory_and_profiles()
+        viewer = User.objects.create_user(
+            "accept-viewer", "accept-viewer@example.org", "testpassword"
+        )
+        viewer.groups.add(Group.objects.get(name="Users"))
+        clear_users_cache()
+        viewer = User.objects.get(pk=viewer.pk)
+        self.client.login(username="accept-viewer", password="testpassword")
+        self.assertFalse(viewer.has_perm("user.browse"))
+        self.assertFalse(viewer.has_perm("user.search"))
+        self.assertFalse(viewer.has_perm("user.profile"))
+        self.assertFalse(viewer.has_perm("user.view"))
+        self.assertFalse(viewer.has_perm("user.edit"))
+        self.assertTrue(viewer.has_perm("suggestion.accept", self.translation))
+        self.assertTrue(viewer.has_perm("contribution.view_author", self.translation))
+        return viewer
+
+    def bulk_accept_url(self) -> str:
+        return reverse(
+            "bulk-accept-user-suggestions",
+            kwargs={"path": self.translation.get_url_path()},
+        )
+
+    def assert_same_zero_count_response(
+        self, existing: str, missing: str, extra: dict[str, str] | None = None
+    ) -> None:
+        payload = extra or {}
+        existing_response = self.client.post(
+            self.bulk_accept_url(), {"username": existing, **payload}
+        )
+        missing_response = self.client.post(
+            self.bulk_accept_url(), {"username": missing, **payload}
+        )
+        self.assertEqual(existing_response.status_code, missing_response.status_code)
+        existing_data = existing_response.json()
+        missing_data = missing_response.json()
+        self.assertEqual(existing_data["username"], existing)
+        self.assertEqual(missing_data["username"], missing)
+        existing_data.pop("username")
+        missing_data.pop("username")
+        self.assertEqual(existing_data, missing_data)
+        self.assertEqual(existing_response.status_code, 200)
+        self.assertEqual(existing_data["total"], 0)
+        self.assertNotIn("error", existing_data)
+
+    def test_bulk_accept_hides_unrelated_usernames(self) -> None:
+        self.login_suggestion_acceptor()
+        unrelated = User.objects.create_user("probe_unrelated", password="test")
+        url = self.bulk_accept_url()
+
+        self.assert_same_zero_count_response(
+            unrelated.username, "probe_absent", {"preview": "1"}
+        )
+        self.assert_same_zero_count_response(unrelated.username, "probe_absent")
+
+        with patch(
+            "weblate.trans.views.bulk_suggestions.bulk_accept_user_suggestions_task.delay"
+        ) as mocked_delay:
+            self.assert_same_zero_count_response(
+                unrelated.username, "probe_absent", {"confirmed": "1"}
+            )
+            mocked_delay.assert_not_called()
+
+        suggester = User.objects.create_user("visible-suggester", password="test")
+        Suggestion.objects.create(
+            unit=self.unit, target="Visible suggestion!\n", user=suggester
+        )
+        preview = self.client.post(
+            url, {"username": suggester.username, "preview": "1"}
+        )
+        self.assertEqual(preview.status_code, 200)
+        preview_data = preview.json()
+        self.assertEqual(preview_data["total"], 1)
+        self.assertEqual(preview_data["username"], suggester.username)
+
+        accept = self.client.post(
+            url, {"username": suggester.username, "confirmed": "1"}
+        )
+        self.assertEqual(accept.status_code, 200)
+        self.assertEqual(accept.json()["accepted"], 1)
+
+        other_language = User.objects.create_user("other-language", password="test")
+        de_translation = self.component.translation_set.get(language_code="de")
+        de_unit = de_translation.unit_set.get(source="Hello, world!\n")
+        Suggestion.objects.create(
+            unit=de_unit, target="Other language suggestion!\n", user=other_language
+        )
+        self.assert_same_zero_count_response(
+            other_language.username, "probe_absent", {"preview": "1"}
+        )

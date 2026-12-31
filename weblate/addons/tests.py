@@ -897,8 +897,8 @@ class AddonBaseTest(TestAddonMixin, ComponentTestCase):
         with CaptureQueriesContext(connection) as queries:
             addon_change.run([change.pk])
 
-        # Includes prefetching the history actor.
-        self.assertEqual(12, len(queries), [query["sql"] for query in queries])
+        # Includes prefetching the history actor and current component project.
+        self.assertEqual(13, len(queries), [query["sql"] for query in queries])
         component_queries = [
             query["sql"]
             for query in queries
@@ -931,8 +931,8 @@ class AddonBaseTest(TestAddonMixin, ComponentTestCase):
         with CaptureQueriesContext(connection) as queries:
             addon_change.run([change.pk])
 
-        # Includes prefetching the history actor and category paths for rendering.
-        self.assertEqual(16, len(queries), [query["sql"] for query in queries])
+        # Includes the history actor, current project and category paths.
+        self.assertEqual(17, len(queries), [query["sql"] for query in queries])
         activity_log_select_queries = [
             query["sql"]
             for query in queries

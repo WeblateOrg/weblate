@@ -6,6 +6,8 @@ Weblate 2027.1.0
 .. rubric:: New features
 
 * Added :ref:`GitLab workspace connections <gitlab-integration>` for importing repositories, receiving signed push notifications, and opening merge requests.
+* Added optional :ref:`IdP-initiated sign-in <idp-launch>` for OpenID Connect.
+
 * Added an optional :ref:`commercial billing policy <billing-policy>` for integrations that manage payments externally.
 * Added :ref:`active session management <active-sessions>` to the user profile.
 
@@ -18,6 +20,8 @@ Weblate 2027.1.0
 * Added optional :ref:`local password setup for invited new superusers <invite-user>` from the management interface or command line.
 
 .. rubric:: Improvements
+
+* The :ref:`check-rst-references` check now detects missing captions in Sphinx ``:ref:`` roles.
 
 * Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
 * Grouped :ref:`management-interface` pages in a sidebar and kept navigation available when configuring site-wide add-ons and translation services.
@@ -33,6 +37,8 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Bound :ref:`automation <automation-workflows>` trigger approvals to the triggering text, including chained result scopes.
+* Bounded expanded translation memory text and import batch size for TMX files.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
 * Bounded Fluent HTML check work on repeated nested elements.
 * Rejected HTTP responses with multiple content encodings before decoding.
@@ -42,23 +48,31 @@ Weblate 2027.1.0
 * Bounded replacement expansion in maximum length and line quality checks.
 * Hide contributor names from shared background task logs while retaining actor attribution in history.
 * Bounded ITS rule namespace and attribute processing during add-on validation.
+* Keep history visibility and parent details aligned with current project and workspace access.
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
 * Prevent moving restricted components into projects with public-only billing plans.
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
+* Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 * Bounded component discovery matching work across paths, masks, and templates.
+* Bound actual bytes extracted from project backups and uploaded Git ZIP archives.
+* Block removal of languages used as component source or secondary settings to preserve team scope.
+* Bound complete :ref:`IDML <idml>` and :ref:`OpenDocument <odf>` archive expansion during import and save.
 
 .. rubric:: Bug fixes
 
+* Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 * Fixed :ref:`connecting a GitHub account <code-hosting-github-app-connect>` from an organization that has an installation of a deleted GitHub App.
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
 * Fixed account removal when :ref:`e-mail authentication is disabled <disable-email-auth>` and hid the password field for users without a password.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
+* Made :ref:`glossary <glossary>` terms imported from TBX entries that contain only the source language translatable in the other languages instead of read-only.
 
 .. rubric:: Compatibility
 
+* The REST API now queues repository operations, automatic translation, translation uploads and creation, and translation, component, and category deletion. Update clients to :ref:`follow task URLs <api-background-operations>` when receiving ``202 Accepted``.
 * Removed the undocumented ``AUTH_RESTRICT_ADMINS`` setting for the :ref:`Django admin interface <admin-interface>`.
 * Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
 * :ref:`REST API <api>` list responses no longer include ``count``. Paginated responses include ``next`` and ``previous``; follow those URLs as returned. See :ref:`api-pagination`.

@@ -11,7 +11,7 @@ import os
 import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 from copy import copy
 from datetime import UTC, date, datetime, timedelta
 from io import BytesIO, StringIO
@@ -23,7 +23,6 @@ from unittest.mock import MagicMock, PropertyMock, call, patch
 from uuid import uuid4
 
 import yaml
-from celery.backends.cache import CacheBackend
 from django.conf import settings
 from django.contrib import messages as django_messages
 from django.contrib.messages import get_messages
@@ -179,8 +178,6 @@ from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.repository import (
     QueuedRepositoryOperation,
     RepositoryOperationConflictError,
-    acquire_repository_operation,
-    release_repository_operation,
 )
 from weblate.trans.tasks import (
     auto_translate,
@@ -194,6 +191,7 @@ from weblate.trans.tests.utils import (
     create_test_billing,
     get_test_actor,
     get_test_file,
+    store_eager_results,
 )
 from weblate.trans.util import join_plural
 from weblate.trans.validators import (
@@ -204,7 +202,6 @@ from weblate.trans.validators import (
 )
 from weblate.utils.celery import (
     TASK_METADATA_TTL,
-    app,
     get_task_metadata_key,
     handle_task_failure,
     handle_task_failure_result,
@@ -6124,7 +6121,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 request={"operation": operation},
             )
 
-    def test_repo_operation_can_be_queued(self) -> None:
+    def test_repo_operation_is_queued(self) -> None:
         task_id = "01234567-89ab-cdef-0123-456789abcdef"
         with patch(
             "weblate.api.views.queue_repository_operation",
@@ -6136,7 +6133,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 method="post",
                 superuser=True,
                 code=202,
-                request={"operation": "pull", "background": True},
+                request={"operation": "pull"},
             )
 
         self.assertEqual(
@@ -6174,7 +6171,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         group.roles.add(role)
         self.user.groups.add(group)
         url = reverse("api:project-repository", kwargs=self.project_kwargs)
-        data = {"operation": "reset", "background": True}
+        data = {"operation": "reset", "background": False}
         with patch(
             "weblate.api.views.queue_repository_operation",
             return_value=QueuedRepositoryOperation("task-id"),
@@ -6206,7 +6203,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 self.project_kwargs,
                 method="post",
                 superuser=True,
-                request={"operation": "pull", "background": True},
+                request={"operation": "pull"},
             )
 
         self.assertEqual(response.status_code, 200)
@@ -6221,48 +6218,6 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 "skipped_components": [],
                 "permission_blockers": [],
             },
-        )
-
-    def test_synchronous_repo_operation_releases_before_followups(self) -> None:
-        events = []
-
-        @contextmanager
-        def reserve(*args, **kwargs):
-            events.append("reserved")
-
-            def release() -> None:
-                events.append("released")
-
-            try:
-                yield release
-            finally:
-                events.append("reservation context exited")
-
-        def update(*args, **kwargs) -> bool:
-            transaction.on_commit(lambda: events.append("follow-up"))
-            return True
-
-        with (
-            self.captureOnCommitCallbacks(execute=True),
-            patch("weblate.api.views.reserve_repository_operation", reserve),
-            patch.object(Project, "do_update", update),
-        ):
-            self.do_request(
-                "api:project-repository",
-                self.project_kwargs,
-                method="post",
-                superuser=True,
-                request={"operation": "pull"},
-            )
-
-        self.assertEqual(
-            events,
-            [
-                "reserved",
-                "reservation context exited",
-                "released",
-                "follow-up",
-            ],
         )
 
     def test_repo_operation_queue_conflict(self) -> None:
@@ -6283,7 +6238,7 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 method="post",
                 superuser=True,
                 code=423,
-                request={"operation": "push", "background": True},
+                request={"operation": "push"},
             )
 
         self.assertEqual(
@@ -6318,36 +6273,9 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
                 method="post",
                 superuser=True,
                 code=423,
-                request={"operation": "push", "background": True},
+                request={"operation": "push"},
             )
 
-        self.assertNotIn("task_url", response.data)
-
-    def test_synchronous_repo_operation_honors_reservation(self) -> None:
-        task_id = "01234567-89ab-cdef-0123-456789abcdef"
-        with (
-            patch(
-                "weblate.api.views.reserve_repository_operation",
-                side_effect=RepositoryOperationConflictError(task_id),
-            ),
-            patch(
-                "weblate.api.views.can_access_repository_operation_task",
-                return_value=False,
-            ),
-        ):
-            response = self.do_request(
-                "api:project-repository",
-                self.project_kwargs,
-                method="post",
-                superuser=True,
-                code=423,
-                request={"operation": "pull"},
-            )
-
-        self.assertEqual(
-            response.data["detail"],
-            "Another repository operation is already in progress.",
-        )
         self.assertNotIn("task_url", response.data)
 
     def test_repo_file_sync_returns_true(self) -> None:
@@ -12163,7 +12091,7 @@ class ComponentAPITest(APIBaseTest):
 
         self.assertIs(response.data["result"], True)
 
-    def test_repo_operation_error_is_sanitized(self) -> None:
+    def test_repo_operation_error_hides_diagnostics(self) -> None:
         repository_error = RepositoryError(
             128,
             (
@@ -12191,11 +12119,7 @@ class ComponentAPITest(APIBaseTest):
                 request={"operation": "push"},
             )
 
-        self.assertEqual(response.data["result"], False)
-        self.assertIn("Could not push", response.data["detail"])
-        self.assertNotIn("internal.example.net", response.data["detail"])
-        self.assertNotIn(self.component.full_path, response.data["detail"])
-        self.assertIn(".../.git/index.lock", response.data["detail"])
+        self.assertEqual(response.data, {"result": False})
 
     def test_statistics(self) -> None:
         response = self.do_request(
@@ -13615,7 +13539,7 @@ class ComponentAPITest(APIBaseTest):
             ) as delay,
         ):
             response = self.do_request(
-                url + "?background=true&delete_memory=true",
+                url + "?delete_memory=true",
                 method="delete",
                 code=202,
                 superuser=True,
@@ -14474,19 +14398,13 @@ class ComponentAPITest(APIBaseTest):
                 superuser=True,
                 code=202,
                 request={
-                    "background": True,
                     "language_code": language.code,
                     "from_component": [source.full_slug],
                 },
             )
         delay.assert_called_once_with(target.pk, self.user.pk, language.pk, [source.pk])
         self.assertFalse(target.translation_set.filter(language=language).exists())
-        with patch.object(
-            type(app),
-            "backend",
-            new_callable=PropertyMock,
-            return_value=CacheBackend(app=app, backend="memory"),
-        ):
+        with store_eager_results():
             result = create_translation.apply(
                 args=delay.call_args.args, task_id=task_id
             ).get()
@@ -14522,20 +14440,15 @@ class ComponentAPITest(APIBaseTest):
             override_settings(CELERY_TASK_ALWAYS_EAGER=False),
             patch.object(create_translation, "delay") as delay,
         ):
-            for data in [
-                {"background": "invalid", "language_code": "fa"},
-                {"background": True, "language_code": "cs"},
-            ]:
-                with self.subTest(data=data):
-                    self.do_request(
-                        "api:component-translations",
-                        self.component_kwargs,
-                        method="post",
-                        code=400,
-                        superuser=True,
-                        request=data,
-                        format="json",
-                    )
+            self.do_request(
+                "api:component-translations",
+                self.component_kwargs,
+                method="post",
+                code=400,
+                superuser=True,
+                request={"language_code": "cs"},
+                format="json",
+            )
             delay.assert_not_called()
 
     def test_create_translation_background_eager(self) -> None:
@@ -14547,7 +14460,7 @@ class ComponentAPITest(APIBaseTest):
             superuser=True,
             format="json",
             code=201,
-            request={"background": True, "language_code": "fa"},
+            request={"language_code": "fa"},
         )
         self.assertEqual(
             response.data["data"]["id"],
@@ -15152,7 +15065,6 @@ class ComponentAPITest(APIBaseTest):
                 format="json",
                 request={
                     "language_code": "fa",
-                    "background": True,
                     "from_component": [source.pk],
                 },
             )
@@ -15631,35 +15543,6 @@ class RepositoryRecoveryAPITest(APIBaseTest):
                 for path in paths:
                     self.assertTrue((path / ".git" / "HEAD").exists())
 
-    def test_followup_is_queued_after_reservation_release(self) -> None:
-        remove_tree(self.component.full_path)
-        reserved: list[bool] = []
-
-        def delay(*args: object, **kwargs: object) -> None:
-            try:
-                acquire_repository_operation(
-                    [self.component.pk], "reset-keep", "followup-check"
-                )
-            except RepositoryOperationConflictError:
-                reserved.append(True)
-            else:
-                release_repository_operation([self.component.pk], "followup-check")
-                reserved.append(False)
-
-        # The test transaction holds on-commit callbacks, run them immediately
-        # as in autocommit mode.
-        with (
-            patch("weblate.trans.tasks.perform_commit.delay", side_effect=delay),
-            patch.object(
-                transaction,
-                "on_commit",
-                side_effect=lambda func, *_args, **_kwargs: func(),
-            ),
-        ):
-            response = self.reset_keep("component")
-        self.assertIs(response.data["result"], True)
-        self.assertEqual(reserved, [False])
-
     def test_recovery_failure_is_reported(self) -> None:
         for endpoint in ("component", "project"):
             with self.subTest(endpoint=endpoint):
@@ -15673,7 +15556,7 @@ class RepositoryRecoveryAPITest(APIBaseTest):
                 ):
                     response = self.reset_keep(endpoint)
                 self.assertIs(response.data["result"], False)
-                self.assertIn("Could not reset", response.data["detail"])
+                self.assertNotIn("detail", response.data)
                 for path in paths:
                     self.assertFalse((path / ".git").exists())
                 # Restore the checkouts for the next endpoint
@@ -15938,6 +15821,40 @@ class LanguageAPITest(APIBaseTest):
             list(membership.limit_languages.values_list("code", flat=True)), ["cs"]
         )
         self.assertFalse(is_project_admin())
+
+    def test_delete_source_language_rejects_team_scope_expansion(self) -> None:
+        component = self.create_po_mono(
+            name="Scoped source", slug="scoped-source", project=self.project
+        )
+        team = Group.objects.create(name="Source scope", defining_project=self.project)
+        team.projects.add(self.project)
+        team.components.add(component)
+
+        response = self.do_request(
+            "api:language-detail",
+            {"code": component.source_language.code},
+            method="delete",
+            superuser=True,
+            code=400,
+        )
+        self.assertIn("Remove the language", str(response.data))
+        self.assertTrue(Component.objects.filter(pk=component.pk).exists())
+
+    def test_delete_secondary_language_preserves_component(self) -> None:
+        language = Language.objects.create(code="xx-secondary-api", name="Secondary")
+        self.component.secondary_language = language
+        self.component.save(update_fields=["secondary_language"])
+
+        response = self.do_request(
+            "api:language-detail",
+            {"code": language.code},
+            method="delete",
+            superuser=True,
+            code=400,
+        )
+        self.assertIn("Remove the language", str(response.data))
+        self.component.refresh_from_db()
+        self.assertEqual(self.component.secondary_language_id, language.pk)
 
     def test_put(self) -> None:
         self.do_request(
@@ -18667,14 +18584,9 @@ class TranslationAPITest(APIBaseTest):
                 remove_translation, "delay", return_value=SimpleNamespace(id=task_id)
             ) as delay,
         ):
-            self.do_request(url + "?background=true", method="delete", code=403)
-            self.do_request(
-                url + "?background=invalid", method="delete", code=400, superuser=True
-            )
+            self.do_request(url, method="delete", code=403)
             delay.assert_not_called()
-            response = self.do_request(
-                url + "?background=true", method="delete", code=202, superuser=True
-            )
+            response = self.do_request(url, method="delete", code=202, superuser=True)
         delay.assert_called_once_with(translation.pk, self.user.pk)
         self.assertTrue(Translation.objects.filter(pk=translation.pk).exists())
         self.authenticate(superuser=False)
@@ -18714,44 +18626,46 @@ class TranslationAPITest(APIBaseTest):
             self.component.translation_set.filter(language_code="cs").exists()
         )
 
-    @override_settings(CELERY_TASK_STORE_EAGER_RESULT=True)
+    def get_upload_result(self, response) -> dict:
+        self.assertEqual(response.status_code, 202, response.data)
+        task = self.client.get(response.data["task_url"])
+        self.assertEqual(task.status_code, 200)
+        self.assertTrue(task.data["completed"])
+        return task.data["result"]
+
+    def get_upload_counts(self, response) -> dict:
+        result = self.get_upload_result(response)
+        return {
+            key: result[key]
+            for key in ("accepted", "count", "not_found", "result", "skipped", "total")
+        }
+
+    @store_eager_results()
     def test_upload_background(self) -> None:
         self.authenticate()
-        with patch.object(
-            type(app),
-            "backend",
-            new_callable=PropertyMock,
-            return_value=CacheBackend(app=app, backend="memory"),
-        ):
-            for method in ("post", "put"):
-                with self.subTest(method=method), open(TEST_PO, "rb") as handle:
-                    response = getattr(self.client, method)(
-                        reverse("api:translation-file", kwargs=self.translation_kwargs),
-                        {"file": handle, "background": True, "method": "suggest"},
-                    )
-                self.assertEqual(response.status_code, 202)
-                self.assertIn("/api/tasks/", response.data["task_url"])
-                task_response = self.client.get(response.data["task_url"])
-                self.assertEqual(task_response.status_code, 200)
-                self.assertTrue(task_response.data["completed"])
-                self.assertIn("accepted", task_response.data["result"])
+        for method in ("post", "put"):
+            with self.subTest(method=method), open(TEST_PO, "rb") as handle:
+                response = getattr(self.client, method)(
+                    reverse("api:translation-file", kwargs=self.translation_kwargs),
+                    {"file": handle, "method": "suggest"},
+                )
+                self.assertIn("accepted", self.get_upload_result(response))
 
-    def test_upload_background_false(self) -> None:
+    def test_upload_ignores_background_false(self) -> None:
         self.authenticate()
         with open(TEST_PO, "rb") as handle:
             response = self.client.post(
                 reverse("api:translation-file", kwargs=self.translation_kwargs)
-                + "?background=true",
+                + "?background=false",
                 {"file": handle, "background": False},
             )
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("accepted", response.data)
+        self.assertEqual(response.status_code, 202)
+        self.assertIn("task_url", response.data)
 
     def test_upload_raw_background(self) -> None:
         self.authenticate()
         response = self.client.put(
-            reverse("api:translation-file", kwargs=self.translation_kwargs)
-            + "?background=true",
+            reverse("api:translation-file", kwargs=self.translation_kwargs),
             Path(TEST_PO).read_bytes(),
             content_type="application/octet-stream",
             headers={"content-disposition": 'attachment; filename="test.po"'},
@@ -18780,11 +18694,11 @@ class TranslationAPITest(APIBaseTest):
         url = reverse("api:translation-file", kwargs=self.translation_kwargs)
         with open(TEST_PO, "rb") as handle:
             response = self.client.post(url, {"file": handle})
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 202)
         self.assertEqual(response["X-RateLimit-Remaining"], "1")
 
         with open(TEST_PO, "rb") as handle:
-            response = self.client.put(url, {"file": handle, "background": True})
+            response = self.client.put(url, {"file": handle})
         self.assertEqual(response.status_code, 202)
         self.assertEqual(response["X-RateLimit-Remaining"], "0")
 
@@ -19043,6 +18957,7 @@ class TranslationAPITest(APIBaseTest):
             self.assertEqual(change.author, self.user)
             self.assertEqual(change.details["change_origin"], {"scope": "api"})
 
+    @store_eager_results()
     def test_upload_bytes(self) -> None:
         self.authenticate()
         changes_start = self.component.change_set.count()
@@ -19052,7 +18967,7 @@ class TranslationAPITest(APIBaseTest):
         )
 
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 1,
                 "count": 4,
@@ -19070,6 +18985,7 @@ class TranslationAPITest(APIBaseTest):
         self.assertEqual(self.component.project.stats.suggestions, 0)
         self.check_upload_changes(changes_start, 2)
 
+    @store_eager_results()
     def test_upload(self) -> None:
         self.authenticate()
         changes_start = self.component.change_set.count()
@@ -19079,7 +18995,7 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle},
             )
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 1,
                 "count": 4,
@@ -19096,15 +19012,11 @@ class TranslationAPITest(APIBaseTest):
         self.assertEqual(self.component.project.stats.suggestions, 0)
         self.check_upload_changes(changes_start, 2)
 
+    @store_eager_results()
     def test_upload_language_mismatch(self) -> None:
         self.authenticate()
         content = Path(TEST_PO).read_bytes().replace(b"Language: cs", b"Language: de")
-        for override, status in (
-            (None, 400),
-            (False, 400),
-            ("invalid", 400),
-            (True, 200),
-        ):
+        for override in (None, False, "invalid", True):
             with self.subTest(override=override):
                 data: dict[str, object] = {
                     "file": SimpleUploadedFile("test.po", content)
@@ -19115,19 +19027,18 @@ class TranslationAPITest(APIBaseTest):
                     reverse("api:translation-file", kwargs=self.translation_kwargs),
                     data,
                 )
-                self.assertEqual(response.status_code, status)
                 if override == "invalid":
+                    self.assertEqual(response.status_code, 400)
                     self.assertEqual(
                         response.data["errors"][0]["attr"], "ignore_language"
                     )
-                elif status == 400:
-                    self.assertEqual(response.data["errors"][0]["attr"], "file")
+                elif override:
+                    self.assertEqual(self.get_upload_result(response)["accepted"], 1)
+                else:
                     self.assertIn(
                         "uploaded file language (de)",
-                        response.data["errors"][0]["detail"],
+                        self.get_upload_result(response)["detail"],
                     )
-                else:
-                    self.assertEqual(response.data["accepted"], 1)
 
     @override_settings(TRANSLATION_UPLOAD_MAX_SIZE=1)
     def test_upload_too_big(self) -> None:
@@ -19158,6 +19069,7 @@ class TranslationAPITest(APIBaseTest):
                         status_code=400,
                     )
 
+    @store_eager_results()
     def test_upload_string_too_long(self) -> None:
         self.authenticate(True)
         unit = Unit.objects.get(
@@ -19177,12 +19089,14 @@ class TranslationAPITest(APIBaseTest):
             },
         )
 
-        self.assertContains(
-            response, "contains a string that is too long", status_code=400
+        self.assertIn(
+            "contains a string that is too long",
+            self.get_upload_result(response)["detail"],
         )
         unit.refresh_from_db()
         self.assertNotEqual(unit.target, target)
 
+    @store_eager_results()
     def test_upload_parse_error(self) -> None:
         self.authenticate()
         with (
@@ -19198,9 +19112,9 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle},
             )
 
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Broken PO header", status_code=400)
+        self.assertIn("Broken PO header", self.get_upload_result(response)["detail"])
 
+    @store_eager_results()
     def test_upload_commit_error(self) -> None:
         self.authenticate()
         with (
@@ -19216,9 +19130,9 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle},
             )
 
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Commit failed", status_code=400)
+        self.assertIn("Commit failed", self.get_upload_result(response)["detail"])
 
+    @store_eager_results()
     def test_upload_parse_error_is_sanitized(self) -> None:
         self.authenticate()
         with (
@@ -19238,14 +19152,14 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle},
             )
 
-        self.assertEqual(response.status_code, 400)
-        detail = response.data["errors"][0]["detail"]
+        detail = self.get_upload_result(response)["detail"]
         self.assertIn("Broken PO header", detail)
         self.assertNotIn("internal.example.net", detail)
         self.assertNotIn("ssh://", detail)
         self.assertNotIn(self.component.full_path, detail)
         self.assertIn(".../secret", detail)
 
+    @store_eager_results()
     def test_upload_commit_error_is_sanitized(self) -> None:
         self.authenticate()
         with (
@@ -19265,14 +19179,14 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle},
             )
 
-        self.assertEqual(response.status_code, 400)
-        detail = response.data["errors"][0]["detail"]
+        detail = self.get_upload_result(response)["detail"]
         self.assertIn("Commit failed", detail)
         self.assertNotIn("internal.example.net", detail)
         self.assertNotIn("ssh://", detail)
         self.assertNotIn(self.component.full_path, detail)
         self.assertIn(".../secret", detail)
 
+    @store_eager_results()
     def test_upload_database_error_is_hidden(self) -> None:
         self.authenticate()
         with (
@@ -19283,7 +19197,7 @@ class TranslationAPITest(APIBaseTest):
                     "invalid page in block 876338 of relation base/16386/17990"
                 ),
             ),
-            patch("weblate.api.views.report_error") as mocked_report_error,
+            patch("weblate.trans.uploads.report_error") as mocked_report_error,
             open(TEST_PO, "rb") as handle,
         ):
             response = self.client.put(
@@ -19291,16 +19205,16 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle},
             )
 
-        self.assertEqual(response.status_code, 400)
-        detail = response.data["errors"][0]["detail"]
+        detail = self.get_upload_result(response)["detail"]
         self.assertIn("File upload has failed", detail)
         self.assertIn("Please try again later.", detail)
         self.assertNotIn("invalid page", detail)
         self.assertNotIn("base/16386/17990", detail)
         mocked_report_error.assert_called_once_with(
-            "Upload error", print_tb=True, project=self.component.project
+            "Upload error", project=self.component.project
         )
 
+    @store_eager_results()
     def test_upload_internal_error_is_sanitized(self) -> None:
         self.authenticate()
         with (
@@ -19316,11 +19230,12 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle},
             )
 
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "File upload has failed:", status_code=400)
-        self.assertNotContains(response, self.component.full_path, status_code=400)
-        self.assertContains(response, ".../secret", status_code=400)
+        detail = self.get_upload_result(response)["detail"]
+        self.assertIn("File upload has failed:", detail)
+        self.assertNotIn(self.component.full_path, detail)
+        self.assertIn(".../secret", detail)
 
+    @store_eager_results()
     def test_upload_source(self) -> None:
         self.authenticate(True)
 
@@ -19355,7 +19270,7 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle, "method": "source"},
             )
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 3,
                 "count": 3,
@@ -19396,6 +19311,7 @@ class TranslationAPITest(APIBaseTest):
             response.data["errors"][0]["detail"],
         )
 
+    @store_eager_results()
     def test_upload_content(self) -> None:
         self.authenticate()
         content = Path(TEST_PO).read_bytes()
@@ -19425,7 +19341,7 @@ class TranslationAPITest(APIBaseTest):
                         encode_multipart_form_field(BOUNDARY, upload),
                         content_type=MULTIPART_CONTENT,
                     )
-                self.assertEqual(response.data, expected)
+                self.assertEqual(self.get_upload_counts(response), expected)
                 unit = translation.unit_set.get(source="Hello, world!\n")
                 self.assertEqual(unit.target, "Ahoj světe!\n")
                 self.assertEqual(unit.state, STATE_TRANSLATED)
@@ -19444,6 +19360,7 @@ class TranslationAPITest(APIBaseTest):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.data["errors"][0]["attr"], "file")
 
+    @store_eager_results()
     def test_upload_conflicts(self) -> None:
         self.authenticate()
         changes_start = self.component.change_set.count()
@@ -19452,9 +19369,8 @@ class TranslationAPITest(APIBaseTest):
                 reverse("api:translation-file", kwargs=self.translation_kwargs),
                 {"file": handle, "conflicts": ""},
             )
-        self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 1,
                 "count": 4,
@@ -19469,9 +19385,8 @@ class TranslationAPITest(APIBaseTest):
                 reverse("api:translation-file", kwargs=self.translation_kwargs),
                 {"file": handle, "conflicts": "ignore"},
             )
-        self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 0,
                 "count": 4,
@@ -19483,6 +19398,7 @@ class TranslationAPITest(APIBaseTest):
         )
         self.check_upload_changes(changes_start, 3)
 
+    @store_eager_results()
     def test_upload_overwrite(self) -> None:
         self.test_upload()
         changes_start = self.component.change_set.count()
@@ -19492,7 +19408,7 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle, "conflicts": "replace-translated"},
             )
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 0,
                 "count": 4,
@@ -19504,6 +19420,7 @@ class TranslationAPITest(APIBaseTest):
         )
         self.check_upload_changes(changes_start, 1)
 
+    @store_eager_results()
     def test_upload_suggest(self) -> None:
         self.authenticate()
         changes_start = self.component.change_set.count()
@@ -19513,7 +19430,7 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle, "method": "suggest"},
             )
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 1,
                 "count": 4,
@@ -19531,7 +19448,7 @@ class TranslationAPITest(APIBaseTest):
                 {"file": handle, "method": "suggest"},
             )
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 0,
                 "count": 4,
@@ -19543,6 +19460,7 @@ class TranslationAPITest(APIBaseTest):
         )
         self.check_upload_changes(changes_start, 3)
 
+    @store_eager_results()
     def test_upload_suggest_plural(self) -> None:
         self.authenticate()
         translation = self.component.translation_set.get(language_code="cs")
@@ -19560,8 +19478,7 @@ class TranslationAPITest(APIBaseTest):
                 reverse("api:translation-file", kwargs=self.translation_kwargs),
                 {"file": handle, "method": "suggest"},
             )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["accepted"], 1)
+        self.assertEqual(self.get_upload_result(response)["accepted"], 1)
         unit.refresh_from_db()
         self.assertEqual(unit.target, original_target)
         suggestion = unit.suggestion_set.get()
@@ -19578,6 +19495,7 @@ class TranslationAPITest(APIBaseTest):
             ],
         )
 
+    @store_eager_results()
     def test_upload_replace(self) -> None:
         self.authenticate(superuser=True)
         changes_start = self.component.change_set.count()
@@ -19589,7 +19507,7 @@ class TranslationAPITest(APIBaseTest):
             {"file": BytesIO(content.encode()), "method": "replace"},
         )
         self.assertEqual(
-            response.data,
+            self.get_upload_counts(response),
             {
                 "accepted": 5,
                 "count": 5,
@@ -19630,6 +19548,7 @@ class TranslationAPITest(APIBaseTest):
                     "The submitted file is empty.",
                 )
 
+    @store_eager_results()
     def test_upload_error(self) -> None:
         self.authenticate()
         with open(TEST_BADPLURALS, "rb") as handle:
@@ -19637,19 +19556,9 @@ class TranslationAPITest(APIBaseTest):
                 reverse("api:translation-file", kwargs=self.translation_kwargs),
                 {"file": handle},
             )
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(
-            response.data,
-            {
-                "errors": [
-                    {
-                        "attr": "file",
-                        "code": "invalid",
-                        "detail": "Plural forms do not match the language.",
-                    }
-                ],
-                "type": "validation_error",
-            },
+        self.assertIn(
+            "Plural forms in the uploaded file do not match",
+            self.get_upload_result(response)["detail"],
         )
 
     def test_repo_status_denied(self) -> None:
@@ -19708,7 +19617,7 @@ class TranslationAPITest(APIBaseTest):
                 self.translation_kwargs,
                 method="post",
                 superuser=True,
-                request={"operation": "commit", "background": True},
+                request={"operation": "commit"},
             )
 
         self.assertEqual(response.data, {"result": False})
@@ -19930,45 +19839,42 @@ class TranslationAPITest(APIBaseTest):
 
     def test_autotranslate_provider_errors(self) -> None:
         self.configure_mt()
-        for background in (False, True):
-            with (
-                self.subTest(background=background),
-                patch(
-                    "weblate.trans.autotranslate.MACHINERY",
-                    {"weblate": DummyTranslation},
-                ),
-                patch.object(
-                    DummyTranslation,
-                    "batch_translate",
-                    side_effect=MachineTranslationError("Mismatching assistant reply."),
-                ),
-            ):
-                response = self.do_request(
-                    "api:translation-autotranslate",
-                    self.translation_kwargs,
-                    superuser=True,
-                    method="post",
-                    format="json",
-                    code=200,
-                    request={
-                        "mode": "translate",
-                        "q": "state:<translated",
-                        "auto_source": "mt",
-                        "threshold": 80,
-                        "engines": ["weblate"],
-                        "background": background,
-                    },
-                )
-            self.assertEqual(
-                response.data["details"],
-                "Automatic translation completed with errors, no strings were updated.",
+        with (
+            patch(
+                "weblate.trans.autotranslate.MACHINERY",
+                {"weblate": DummyTranslation},
+            ),
+            patch.object(
+                DummyTranslation,
+                "batch_translate",
+                side_effect=MachineTranslationError("Mismatching assistant reply."),
+            ),
+        ):
+            response = self.do_request(
+                "api:translation-autotranslate",
+                self.translation_kwargs,
+                superuser=True,
+                method="post",
+                format="json",
+                code=200,
+                request={
+                    "mode": "translate",
+                    "q": "state:<translated",
+                    "auto_source": "mt",
+                    "threshold": 80,
+                    "engines": ["weblate"],
+                },
             )
-            self.assertEqual(
-                response.data["errors"],
-                [
-                    f"{self.component.full_slug}/cs: Dummy (batch 1): Mismatching assistant reply."
-                ],
-            )
+        self.assertEqual(
+            response.data["details"],
+            "Automatic translation completed with errors, no strings were updated.",
+        )
+        self.assertEqual(
+            response.data["errors"],
+            [
+                f"{self.component.full_slug}/cs: Dummy (batch 1): Mismatching assistant reply."
+            ],
+        )
 
     def test_autotranslate_noop_has_no_errors(self) -> None:
         response = self.do_request(
@@ -20063,7 +19969,6 @@ class TranslationAPITest(APIBaseTest):
                     "q": "state:<translated",
                     "auto_source": "others",
                     "threshold": "100",
-                    "background": True,
                 },
                 code=202,
             )
@@ -20105,7 +20010,6 @@ class TranslationAPITest(APIBaseTest):
                 "q": "state:<translated",
                 "auto_source": "others",
                 "threshold": "100",
-                "background": True,
             },
             code=200,
         )
@@ -20114,13 +20018,12 @@ class TranslationAPITest(APIBaseTest):
         self.assertTrue(target_unit.suggestion_set.exists())
 
     @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
-    def test_autotranslate_background_rejected_synchronously(self) -> None:
+    def test_autotranslate_denied_before_queueing(self) -> None:
         request = {
             "mode": "suggest",
             "q": "state:<translated",
             "auto_source": "others",
             "threshold": "100",
-            "background": True,
         }
         with patch("weblate.api.views.auto_translate.delay") as delay:
             self.do_request(
@@ -20130,15 +20033,6 @@ class TranslationAPITest(APIBaseTest):
                 format="json",
                 request=request,
                 code=403,
-            )
-            self.do_request(
-                "api:translation-autotranslate",
-                self.translation_kwargs,
-                method="post",
-                format="json",
-                superuser=True,
-                request=request | {"background": "invalid"},
-                code=400,
             )
         delay.assert_not_called()
 
@@ -23937,6 +23831,46 @@ class ChangeAPITest(APIBaseTest):
                 )
         self.assertEqual(counts, [1, 1])
 
+    def test_moved_component_history_serialization_prefetches_live_projects(
+        self,
+    ) -> None:
+        destination = Project.objects.create(
+            name="History destination", slug="history-destination"
+        )
+        components = [
+            self.component,
+            self.create_po(project=self.project, name="Moved history peer one"),
+            self.create_po(project=self.project, name="Moved history peer two"),
+        ]
+        ids = [
+            component.change_set.create(action=ActionEvents.LOCK, user=self.user).pk
+            for component in components
+        ]
+        Component.objects.filter(pk__in=[item.pk for item in components]).update(
+            project=destination
+        )
+        request = Request(APIRequestFactory().get("/api/changes/"))
+        request.user = self.user
+
+        for selected in (ids[:1], ids):
+            changes = list(Change.objects.filter(pk__in=selected).prefetch_for_render())
+            Change.objects.preload_list(changes)
+            self.assertTrue(
+                all(
+                    change.project_id == self.project.pk
+                    and change.component.project_id == destination.pk
+                    for change in changes
+                )
+            )
+            with CaptureQueriesContext(connection) as queries:
+                data = ChangeSerializer(
+                    changes, many=True, context={"request": request}
+                ).data
+            self.assertEqual(len(data), len(selected))
+            self.assertFalse(
+                any('FROM "trans_project"' in query["sql"] for query in queries)
+            )
+
     def test_duplicate_filename_alert_details_are_redacted(self) -> None:
         alert = Alert.objects.create(
             component=self.component,
@@ -26481,7 +26415,7 @@ class CategoryAPITest(APIBaseTest):
             ) as delay,
         ):
             response = self.do_request(
-                url + "?background=true&delete_memory=true",
+                url + "?delete_memory=true",
                 method="delete",
                 code=202,
                 superuser=True,

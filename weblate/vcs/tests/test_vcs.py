@@ -8563,6 +8563,23 @@ remove the file manually to continue.
             with self.subTest(path=path):
                 self.assertTrue((target / path).is_file())
 
+    def test_from_zip_allows_disabled_aggregate_cap(self) -> None:
+        archive = BytesIO()
+        with ZipFile(archive, "w") as zipfile:
+            zipfile.writestr("translation.po", "msgid ''\nmsgstr ''\n")
+        archive.seek(0)
+        target = Path(self.tempdir) / "from-zip-no-aggregate-cap"
+
+        with patch.object(
+            LocalRepository,
+            "ZIP_IMPORT_LIMITS",
+            ZipSafetyLimits(max_total_uncompressed_size=None),
+        ):
+            repo = LocalRepository.from_zip(str(target), archive)
+
+        self.assertTrue(repo.is_valid())
+        self.assertTrue((target / "translation.po").is_file())
+
     def test_from_zip_rejects_too_many_entries(self) -> None:
         archive = BytesIO()
         with ZipFile(archive, "w") as zipfile:

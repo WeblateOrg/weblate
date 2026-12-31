@@ -613,6 +613,12 @@ class EndSemicolonCheckTest(CheckTestCase):
         self.test_failure_2 = ("string:", "string;", "")
         self.test_failure_3 = ("string", "string;", "")
 
+    def test_arabic_semicolon(self) -> None:
+        self.do_test(False, ("Save;", "ذخیره؛", ""), "fa")
+        self.do_test(False, ("حفظ؛", "Save;", ""), "en")
+        self.do_test(True, ("Save", "ذخیره؛", ""), "fa")
+        self.do_test(True, ("حفظ؛", "Save", ""), "en")
+
     def test_greek(self) -> None:
         self.do_test(False, ("Text?", "Texte;", ""), "el")
 

@@ -108,6 +108,7 @@ from weblate.utils.markdown import resolve_mentions
 from weblate.utils.validators import validate_filename
 from weblate.utils.version import VERSION
 from weblate.utils.zip import (
+    ZipExtractionBudget,
     ZipSafetyError,
     ZipSafetyLimits,
     extract_zip_member,
@@ -3794,13 +3795,19 @@ class ProjectBackup:
         def vcs_member_name(info: ZipInfo) -> str:
             return info.filename[self.VCS_PREFIX_LEN :]
 
+        budget = ZipExtractionBudget(
+            max_bytes=self.get_limit(
+                "PROJECT_BACKUP_IMPORT_MAX_TOTAL_UNCOMPRESSED_SIZE",
+                self.MAX_TOTAL_UNCOMPRESSED_SIZE,
+            )
+        )
         for info, targetpath in iter_safe_zip_members(
             zipfile,
             project_path,
             skip_member=skip_vcs_member,
             member_name=vcs_member_name,
         ):
-            extract_zip_member(zipfile, info, targetpath)
+            extract_zip_member(zipfile, info, targetpath, budget=budget)
             path = vcs_member_name(info)
             component = self.get_vcs_component(path)
             if component is not None:
