@@ -7067,17 +7067,19 @@ class Component(  # ruff: ignore[too-many-public-methods]
         # Create template in case intermediate file is present
         self.create_template_if_repository_updated(repository_update_succeeded)
 
-        # Rescan for possibly new translations if there were changes, needs to
-        # be done after actual creating the object above
+        # Rescan after updating the checkout. The component is already visible
+        # to users, so preserve additions that raced its initial scan.
         was_change = False
         if has_seed_source:
             was_change = False
         elif changed_setup and repository_update_succeeded:
             was_change = self.create_translations(
-                force=True, changed_template=changed_template
+                force=True,
+                changed_template=changed_template,
+                preserve_pending_units=create,
             )
         elif changed_git and repository_update_succeeded:
-            was_change = self.create_translations()
+            was_change = self.create_translations(preserve_pending_units=create)
 
         # Update variants (create_translation does this on change)
         if changed_variant and not was_change:

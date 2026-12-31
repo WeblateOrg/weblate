@@ -8175,6 +8175,74 @@ class ProjectAPITest(APIBaseTest):  # ruff: ignore[too-many-public-methods]
         self.assertEqual(response.data["repo"], "local:")
         self.assertEqual(Component.objects.count(), 3)
 
+    def test_create_unit_before_component_initialization(self) -> None:
+        with (
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch.object(
+                component_after_save,
+                "delay",
+                return_value=SimpleNamespace(id="component-task"),
+            ) as delay,
+            patch(
+                "weblate.trans.models.component.AsyncResult",
+                return_value=SimpleNamespace(id="component-task", ready=lambda: False),
+            ),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            self.do_request(
+                "api:project-components",
+                self.project_kwargs,
+                method="post",
+                code=201,
+                superuser=True,
+                request={
+                    "name": "Local JSON",
+                    "slug": "local-json",
+                    "repo": "local:",
+                    "vcs": "local",
+                    "filemask": "l10n/*.json",
+                    "template": "l10n/en.json",
+                    "file_format": "json",
+                    "edit_template": True,
+                    "manage_units": True,
+                },
+            )
+
+        delay.assert_called_once()
+        translation_kwargs = {
+            "language__code": "en",
+            "component__slug": "local-json",
+            "component__project__slug": self.project_kwargs["slug"],
+        }
+        unit = self.do_request(
+            "api:translation-units",
+            translation_kwargs,
+            method="post",
+            superuser=True,
+            request={"key": "greeting", "value": "Hello"},
+        )
+        self.assertTrue(unit.data["pending"])
+        self.assert_paginated_count(
+            self.do_request(
+                "api:translation-units", translation_kwargs, superuser=True
+            ),
+            1,
+        )
+
+        component_after_save.apply(
+            args=delay.call_args.args,
+            kwargs=delay.call_args.kwargs,
+            task_id="component-task",
+            throw=True,
+        )
+
+        listed_units = self.do_request(
+            "api:translation-units", translation_kwargs, superuser=True
+        )
+        self.assert_paginated_count(listed_units, 1)
+        self.assertEqual(listed_units.data["results"][0]["id"], unit.data["id"])
+        self.assertTrue(listed_units.data["results"][0]["pending"])
+
     def test_create_component_local_nonexisting(self) -> None:
         self.do_request(
             "api:project-components",
