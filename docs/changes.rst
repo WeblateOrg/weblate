@@ -43,6 +43,7 @@ Weblate 2027.1.0
 * Bounded expanded translation memory text and import batch size for TMX files.
 * Protected repository boundaries during Django gettext extraction, including when source directories are excluded.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
+* Protected repository failure diagnostics on :ref:`linked components <internal-urls>` and in change history.
 * Bounded nested key depth and list expansion in i18next, YAML, and TOML formats.
 * Bounded Fluent HTML check work on repeated nested elements.
 * Applied nested key limits to source strings used as identifiers in bilingual JSON files.

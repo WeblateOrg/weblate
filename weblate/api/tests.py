@@ -23991,6 +23991,51 @@ class ChangeAPITest(APIBaseTest):
                 any('FROM "trans_project"' in query["sql"] for query in queries)
             )
 
+    def test_repository_failure_details_stay_on_owner(self) -> None:
+        linked = self.create_link_existing()
+        self.component.add_alert("PushFailure", error="Owner diagnostic")
+        self.authenticate()
+        for component in (self.component, linked):
+            with self.subTest(component=component):
+                alert = component.alert_set.get(name="PushFailure")
+                created = component.change_set.get(
+                    alert=alert, action=ActionEvents.ALERT
+                )
+                dismissed = component.change_set.create(
+                    action=ActionEvents.ALERT_DISMISSED,
+                    user=self.user,
+                    alert=alert,
+                    details={
+                        "alert": alert.name,
+                        "alert_snapshot": {"details": alert.details},
+                    },
+                )
+                expected = (
+                    {"error": "Owner diagnostic"} if component == self.component else {}
+                )
+                for change in (created, dismissed):
+                    response = self.client.get(
+                        reverse("api:change-detail", kwargs={"pk": change.pk})
+                    )
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response.data["alert"]["details"], expected)
+                    self.assertNotIn("fingerprint", response.data["details"])
+                    if change == dismissed:
+                        self.assertEqual(
+                            response.data["details"]["alert_snapshot"]["details"],
+                            expected,
+                        )
+
+                alert.delete()
+                response = self.client.get(
+                    reverse("api:change-detail", kwargs={"pk": dismissed.pk})
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.data["alert"]["details"], expected)
+                self.assertEqual(
+                    response.data["details"]["alert_snapshot"]["details"], expected
+                )
+
     def test_duplicate_filename_alert_details_are_redacted(self) -> None:
         alert = Alert.objects.create(
             component=self.component,

@@ -781,6 +781,11 @@ the same project.
   Linking a component accepts the owner's authority over the shared checkout.
   Repository operations affect the whole checkout and its linked components.
   They do not grant access to otherwise inaccessible component pages.
+  Linked components show repository failure details only to users who can
+  view the owner’s repository status. In the REST API, consult the owner’s
+  change history for these details. Older alerts without a recorded owner
+  hide diagnostics until the next failure refreshes the alert. Only superusers
+  can see these older details in API history.
 
   Project-wide repository status and operations include repositories for which
   the member has permission on the owner. Other repositories are listed
