@@ -6,13 +6,17 @@ from __future__ import annotations
 
 import tempfile
 from io import BytesIO
-from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
+from pathlib import Path
+from unittest.mock import Mock
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 from django.test import SimpleTestCase
 
 from weblate.utils.zip import (
+    ZipExtractionBudget,
     ZipSafetyError,
     ZipSafetyLimits,
+    extract_zip_member,
     iter_safe_zip_members,
     validate_zip_member_path,
     validate_zip_members,
@@ -20,6 +24,37 @@ from weblate.utils.zip import (
 
 
 class ZipSafetyTest(SimpleTestCase):
+    def test_extract_zip_member_enforces_actual_cumulative_bytes(self) -> None:
+        archive = BytesIO()
+        with ZipFile(archive, "w") as output:
+            output.writestr("first", b"1234")
+            output.writestr("second", b"5678")
+        archive.seek(0)
+        with tempfile.TemporaryDirectory() as directory, ZipFile(archive) as source:
+            root = Path(directory)
+            budget = ZipExtractionBudget(max_bytes=7)
+            extract_zip_member(
+                source, source.getinfo("first"), root / "first", budget=budget
+            )
+            with self.assertRaises(ZipSafetyError):
+                extract_zip_member(
+                    source, source.getinfo("second"), root / "second", budget=budget
+                )
+            self.assertEqual((root / "first").read_bytes(), b"1234")
+            self.assertFalse((root / "second").exists())
+
+    def test_extract_zip_member_ignores_forged_size_metadata(self) -> None:
+        info = ZipInfo("forged")
+        info.file_size = 1
+        archive = Mock(open=Mock(return_value=BytesIO(b"1234")))
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "forged"
+            with self.assertRaises(ZipSafetyError):
+                extract_zip_member(
+                    archive, info, target, budget=ZipExtractionBudget(max_bytes=3)
+                )
+            self.assertFalse(target.exists())
+
     def test_validate_zip_members_compressed_entry_thresholds(self) -> None:
         limits = ZipSafetyLimits(
             max_compressed_entry_size=100,

@@ -3,13 +3,17 @@
 Management interface
 ====================
 
-The management interface offer administration settings under the
+The management interface offers administration settings under the
 :file:`/manage/` URL. It is available for users signed in with admin
 privileges, accessible by using the wrench icon top right:
 
 .. image:: /screenshots/support.webp
 
-It includes basic overview of your Weblate:
+The sidebar groups pages by task and shows the options available to your account.
+If an arrow appears next to a menu item, select it to show additional pages.
+On smaller screens, select :guilabel:`Management menu` to open the sidebar.
+
+The management interface includes:
 
 * Support status, see :doc:`support`.
 * Backups, see :doc:`backup`.
@@ -85,6 +89,10 @@ The Django admin interface
 
 Here you can manage objects stored in the database, such as users, translations
 and other settings.
+
+Access to this interface requires recent identity verification. Weblate requests
+a second factor when configured, or an existing sign-in credential otherwise.
+It prompts you again when verification expires.
 
 Use the search box to find users by team name or by the name or slug of the
 team's defining project, or by the workspace name. Team searches also match

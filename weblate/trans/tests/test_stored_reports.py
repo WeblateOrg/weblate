@@ -14,6 +14,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
+from weblate.api.test_utils import collect_paginated_results
 from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.trans.models import Project, Report
 from weblate.trans.tasks import cleanup_reports, generate_report
@@ -259,9 +260,11 @@ class StoredReportsTest(BaseReportsTest):
         response = self.client.get(reverse("api:report-list"), {"page_size": 10})
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["count"], 51)
-        self.assertEqual(len(response.json()["results"]), 10)
-        self.assertIsNotNone(response.json()["next"])
+        data = response.json()
+        self.assertEqual(len(data["results"]), 10)
+        self.assertIsNotNone(data["next"])
+        collected = collect_paginated_results(self.client, response)
+        self.assertEqual(len(collected), 51)
 
     def test_web_report_list_pagination(self) -> None:
         Report.objects.bulk_create(

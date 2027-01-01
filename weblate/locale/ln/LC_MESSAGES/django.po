@@ -2,15 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-10-16 04:35+0000\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:05+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
 "Language-Team: Lingala <https://hosted.weblate.org/projects/weblate/"
@@ -20,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -107,6 +107,11 @@ msgstr ""
 #| msgid "Start new translation"
 msgid "The user data file is too large."
 msgstr "Kobanda libóngoli lokótá la sika"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy, python-format
 #| msgid "Watched translations"
@@ -258,7 +263,7 @@ msgstr "Loloba lwa bolekisi la yɔ̌ lobóngwání."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -522,6 +527,14 @@ msgstr ""
 #. Translators: Audit log entry
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
 msgstr ""
 
 #. Translators: Audit log entry
@@ -1502,7 +1515,7 @@ msgstr "Okokí kosálela loloba lwa bolekisi losálelámí libosó tɛ́!"
 
 #, fuzzy
 #| msgid "Your password can't match password you have used in the past."
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Loloba lwa bolekisi la yɔ̌ lokokaní tɛ́ na loloba lwa bolekisi osálelakí kala."
 
@@ -1623,6 +1636,9 @@ msgstr ""
 msgid "User profile"
 msgstr ""
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Kɔ́nti na yɔ̌ elongolámí."
 
@@ -1714,6 +1730,11 @@ msgstr ""
 msgid "Password reset has been already completed."
 msgstr "Bobandisi bwa loloba lwa bolekisi bosɛ́ngámí."
 
+#, fuzzy
+#| msgid "Too many messages sent, please try again later!"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Nkomá ebelé etíndámí, bolímbisi meká nsima!"
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1730,6 +1751,16 @@ msgstr "Motángo mwa masakola"
 #| msgid "Your account has been removed."
 msgid "Your settings have been imported."
 msgstr "Kɔ́nti na yɔ̌ elongolámí."
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "All other sessions have been signed out."
+msgstr "Kɔ́nti na yɔ̌ elongolámí."
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "The session has been signed out."
+msgstr "Nkótá ibóngolámí"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -2603,6 +2634,40 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Watched translations"
+msgid "Discovery method"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+msgid "Included paths"
+msgstr ""
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "Nkómbó ya mosáleli"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
 msgid "Regular expression to match translation files against"
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
@@ -2613,13 +2678,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2708,6 +2773,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Bibómbelo bya VCS"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Automatically detect file masks and base files."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "monolingual base: %(base)s"
@@ -2773,6 +2843,37 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Start new translation"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Kobanda libóngoli lokótá la sika"
+msgstr[1] "Kobanda libóngoli lokótá la sika"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Number of strings"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Motángo mwa masakola"
+msgstr[1] "Motángo mwa masakola"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Automatically discover new components of this file format."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2917,6 +3018,12 @@ msgstr ""
 #| msgid "Source strings"
 msgid "Text expansion"
 msgstr "Ebandela ya masakola"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr ""
@@ -3158,6 +3265,21 @@ msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 msgid "ITS XPath expression is too long."
 msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Start new translation"
+msgid "ITS rule namespace URI is too long."
+msgstr "Kobanda libóngoli lokótá la sika"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "ITS rule file contains too many attributes."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3682,11 +3804,6 @@ msgstr "Loloba lwa bolekisi la sikáwa"
 
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
-
-#, fuzzy
-#| msgid "Watched translations"
-msgid "Regular expression is too complex."
-msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4403,6 +4520,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr ""
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Username or e-mail"
 msgid "E-mail addresses"
@@ -4635,10 +4758,21 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
+msgstr ""
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
 msgstr ""
 
 #, fuzzy
@@ -4772,6 +4906,11 @@ msgstr ""
 msgid "Adding strings is disabled in the component configuration."
 msgstr ""
 
+#, fuzzy
+#| msgid "Start new translation"
+msgid "Only reviewers can change approved strings."
+msgstr "Kobanda libóngoli lokótá la sika"
+
 msgid "Editing source strings is disabled in the component configuration."
 msgstr ""
 
@@ -4787,6 +4926,9 @@ msgstr "Kobanda libóngoli lokótá la sika"
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
+msgstr ""
+
+msgid "Propose this source term for review before adding it."
 msgstr ""
 
 msgid "Adding new translations is turned off in the component configuration."
@@ -4868,6 +5010,11 @@ msgstr "Nkótá ibóngolámí"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Number of strings"
+msgid "Create account"
+msgstr "Motángo mwa masakola"
 
 #, fuzzy, python-format
 #| msgid "Weblate administration"
@@ -5390,12 +5537,15 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr ""
 
@@ -6166,6 +6316,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6546,6 +6699,11 @@ msgstr "Kɔ́nti na yɔ̌ elongolámí."
 msgid "The reStructuredText is too long to check."
 msgstr "Ebandela ya masakola ebongwání"
 
+#, fuzzy
+#| msgid "Source string changed"
+msgid "The reStructuredText is too complex to check."
+msgstr "Ebandela ya masakola ebongwání"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6589,6 +6747,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Kobanda libóngoli lokótá la sika"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6596,9 +6759,6 @@ msgstr ""
 #| msgid "Translated languages"
 msgid "Translation is missing some placeholders."
 msgstr "Nkótá ibóngolámí"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Start new translation"
@@ -6714,6 +6874,14 @@ msgstr "Nkótá ibóngolámí"
 msgid "The string has not been translated for a long time."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
+#, fuzzy
+#| msgid "Strings limit"
+msgid "Reported source issue"
+msgstr "Ndelo ya masakola"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr ""
 
@@ -6734,6 +6902,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source string changed"
+msgid "The selected font cannot be rendered."
+msgstr "Ebandela ya masakola ebongwání"
 
 msgid "Font style"
 msgstr ""
@@ -6762,6 +6935,9 @@ msgid "Font"
 msgstr ""
 
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 msgid "Unsupported file format."
@@ -7085,6 +7261,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr ""
@@ -7246,6 +7430,12 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "Ndelo ya masakola"
 
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 #, fuzzy
 #| msgid "Generate SSH key"
@@ -7331,11 +7521,78 @@ msgid "Glossary"
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Ebandela ya masakola"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "Start new translation"
+msgid "Explanation"
+msgstr "Kobanda libóngoli lokótá la sika"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Mabóngoli lokótá mapésamí"
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Ebandela ya masakola"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "A translation key is required."
+msgstr "Kɔ́nti na yɔ̌ elongolámí."
+
+#, fuzzy
+#| msgid "Permissions"
+msgid "Permission denied."
+msgstr "Ndingisa"
+
+#, fuzzy
 #| msgid "Too many messages sent, please try again later!"
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Nkomá ebelé etíndámí, bolímbisi meká nsima!"
+
+#, fuzzy
+#| msgid "That was not correct, please try again."
+msgid "The component is busy. Please try again."
+msgstr "Ezalákí malamu tɛ́, bolímbisi meká lisúsu."
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "This term is already awaiting review."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Nkótá ibóngolámí"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Glossary term approved."
+msgstr "Nkótá ibóngolámí"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7435,6 +7692,9 @@ msgstr "Nkótá ya yɔ̌"
 #| msgid "Languages"
 msgid "Enter a valid language code."
 msgstr "Nkótá"
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr "Nkómbó ya lokótá"
@@ -8669,6 +8929,10 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Nsango ya yɔ̌ mɔ̌kɔ́"
 
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Strings limit"
 msgid "Unsupported file extension: %s"
@@ -9227,6 +9491,11 @@ msgid "Add e-mail address"
 msgstr "Nkombó ya mosáleli tǒ nkandá"
 
 msgid "Confirm"
+msgstr ""
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
 msgstr ""
 
 #, fuzzy
@@ -9898,6 +10167,44 @@ msgstr "Kolongola kɔ́nti"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Number of strings"
+msgid "Active sessions"
+msgstr "Motángo mwa masakola"
+
+msgid "Browser and device"
+msgstr ""
+
+msgid "IP address"
+msgstr ""
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Signed in"
+msgstr "Ebandela ya masakola"
+
+msgid "Last activity"
+msgstr ""
+
+msgid "Unknown"
+msgstr "Eyébání tɛ́"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "Kolongola kɔ́nti"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Current session"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "Sign out"
+msgstr ""
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr ""
 
@@ -9970,9 +10277,6 @@ msgid "Audit log"
 msgstr ""
 
 msgid "When"
-msgstr ""
-
-msgid "IP address"
 msgstr ""
 
 #, fuzzy
@@ -10751,6 +11055,9 @@ msgstr ""
 msgid "Matched files"
 msgstr "Kosála lifungóla SSH"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your account has been removed."
 msgid "The following errors were found"
@@ -10773,6 +11080,11 @@ msgstr "Kɔ́nti na yɔ̌ elongolámí."
 #| msgid "Your account has been removed."
 msgid "The following components would be created"
 msgstr "Kɔ́nti na yɔ̌ elongolámí."
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "Nkómbó ya mosáleli"
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -11033,6 +11345,11 @@ msgid "Response content"
 msgstr "Motángo mwa masakola"
 
 #, fuzzy
+#| msgid "Watched translations"
+msgid "Response content was truncated for display."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
 #| msgid "Translated languages"
 msgid "Request payload"
 msgstr "Nkótá ibóngolámí"
@@ -11236,9 +11553,6 @@ msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 msgid "Start new translation"
 msgstr "Kobanda libóngoli lokótá la sika"
 
-msgid "Try Weblate for free"
-msgstr ""
-
 msgid "Billing overview"
 msgstr ""
 
@@ -11246,9 +11560,6 @@ msgstr ""
 #| msgid "Start new translation"
 msgid "Translation memory"
 msgstr "Kobanda libóngoli lokótá la sika"
-
-msgid "Sign out"
-msgstr ""
 
 msgid "Help"
 msgstr ""
@@ -11476,6 +11787,14 @@ msgstr "Motángo mwa masakola"
 
 msgid "Current plan"
 msgstr ""
+
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Subscription management is temporarily unavailable."
+msgstr "Nkótá ibóngolámí"
 
 msgid "Extend trial"
 msgstr ""
@@ -12254,6 +12573,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Ndelo ya masakola"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Approve"
+msgstr "Ebandela ya masakola"
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Approve source term only"
+msgstr "Ebandela ya masakola"
+
+#, fuzzy
+#| msgid "Subject"
+msgid "Reject"
+msgstr "Mokonza"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add host key"
+msgid "Propose a glossary term"
+msgstr "Kobakisa lifungóla lya moyambi"
+
+#, fuzzy
+#| msgid "Add host key"
+msgid "Add a glossary term"
+msgstr "Kobakisa lifungóla lya moyambi"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Existing glossary terms"
+msgstr "Nkótá ibóngolámí"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Open translation"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Start new translation"
+msgid "Add translation for this term"
+msgstr "Kobanda libóngoli lokótá la sika"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new user"
+msgid "Add another meaning"
+msgstr "Kobakisa mosáleli mwa sika"
+
 #, fuzzy
 #| msgid "Watched translations"
 msgid "Some repository operations require additional permissions"
@@ -12696,6 +13074,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr ""
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Resolved source issue"
+msgstr "Ebandela ya masakola"
 
 #, fuzzy
 #| msgid "Number of strings"
@@ -14443,6 +14826,20 @@ msgstr ""
 msgid "The private key is needed to access the remote backup repository."
 msgstr ""
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Nkómbó ya lokótá"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Koyángela"
+
+#, python-format
+msgid "Toggle %(label)s navigation"
+msgstr ""
+
 msgid "SSH keys"
 msgstr "Lifungóla SSH"
 
@@ -14614,7 +15011,7 @@ msgstr "Kobanda libóngoli lokótá la sika"
 
 #, fuzzy, python-format
 #| msgid "Number of strings"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Motángo mwa masakola"
 
 #, fuzzy, python-format
@@ -14907,6 +15304,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15062,12 +15463,6 @@ msgid "Screenshot search documentation"
 msgstr "Boyángeli bwa Weblate"
 
 msgid "Sort By"
-msgstr ""
-
-msgid "Ascending"
-msgstr ""
-
-msgid "Descending"
 msgstr ""
 
 #, fuzzy, python-format
@@ -15227,6 +15622,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Start new translation"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Kobanda libóngoli lokótá la sika"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15384,6 +15787,11 @@ msgstr "Ebandela ya masakola"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translated languages"
+msgid "Translate “%(source)s”"
+msgstr "Nkótá ibóngolámí"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16186,6 +16594,10 @@ msgstr "Kɔ́nti na yɔ̌ elongolámí."
 msgid "Report history pagination"
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 msgid "Reviews are enabled for this language."
 msgstr "Nkótá Arabic"
@@ -16276,6 +16688,17 @@ msgstr ""
 msgid "Status widgets"
 msgstr ""
 
+#, fuzzy
+#| msgid "Source string changed"
+msgid "Sort descending"
+msgstr "Ebandela ya masakola ebongwání"
+
+msgid "Ascending"
+msgstr ""
+
+msgid "Descending"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Public SSH key"
 msgid "Public %(key_type)s SSH key"
@@ -16342,6 +16765,11 @@ msgstr ""
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Nkomá ya kobakisa"
+
+#, fuzzy
+#| msgid "Number of strings"
+msgid "Some suggestion checks could not be completed."
+msgstr "Motángo mwa masakola"
 
 msgid "Accept"
 msgstr ""
@@ -16520,6 +16948,11 @@ msgstr "Nkomá ya kobakisa"
 msgid "Watch component %(component)s"
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Sign in to Weblate"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16560,11 +16993,6 @@ msgstr "Kobanda libóngoli lokótá la sika"
 #| msgid "Weblate administration"
 msgid "Accept invitation"
 msgstr "Boyángeli bwa Weblate"
-
-#, fuzzy
-#| msgid "Number of strings"
-msgid "Create account"
-msgstr "Motángo mwa masakola"
 
 #, fuzzy, python-format
 #| msgid "Current password"
@@ -16945,6 +17373,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Manage GitLab connections"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16978,6 +17416,18 @@ msgstr "Kobanda libóngoli lokótá la sika"
 #| msgid "Watched translations"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Conflicting files"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Mabóngoli lokótá makɛ́ngɛlámí"
+msgstr[1] "Mabóngoli lokótá makɛ́ngɛlámí"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -17092,6 +17542,15 @@ msgstr ""
 msgid "Push the repository"
 msgstr "Bibómbelo bya VCS"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Password has been changed."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Loloba lwa bolekisi lobóngwaní."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17103,11 +17562,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17304,6 +17758,9 @@ msgid "Start from scratch"
 msgstr ""
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 #, fuzzy
@@ -17645,6 +18102,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "Ebandela ya masakola"
 
+#, fuzzy
+#| msgid "Source string changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Ebandela ya masakola ebongwání"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Lifungóla SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -17685,11 +18173,6 @@ msgstr ""
 #| msgid "Weblate languages"
 msgid "Intermediate language"
 msgstr "Nkótá ya Weblate"
-
-#, fuzzy
-#| msgid "Start new translation"
-msgid "Explanation"
-msgstr "Kobanda libóngoli lokótá la sika"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17969,8 +18452,18 @@ msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 msgid "Last approver"
 msgstr "Kobanda libóngoli lokótá la sika"
 
+#, fuzzy
+#| msgid "Start new translation"
+msgid "Edit explanation"
+msgstr "Kobanda libóngoli lokótá la sika"
+
 msgid "No explanation currently provided."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Edit labels"
+msgstr "Nkótá ibóngolámí"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18321,6 +18814,11 @@ msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 msgid "Connected accounts"
 msgstr "Kolongola kɔ́nti"
 
+#, fuzzy
+#| msgid "Username"
+msgid "GitLab host"
+msgstr "Nkómbó ya mosáleli"
+
 msgid "Provider ID"
 msgstr ""
 
@@ -18334,6 +18832,11 @@ msgstr "Bibómbelo bya VCS"
 msgid "No connected accounts yet."
 msgstr "Kolongola kɔ́nti"
 
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Boyángeli bwa Weblate"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18341,6 +18844,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Boyángeli bwa Weblate"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18351,7 +18859,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Remove account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Kolongola kɔ́nti"
 
 msgid ""
@@ -18415,6 +18923,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Motángo mwa masakola"
 
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Kolongola kɔ́nti"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18436,6 +18949,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "Nkómbó ya mosáleli"
 
+msgid "Access"
+msgstr ""
+
 #, fuzzy
 #| msgid "VCS repositories"
 msgid "Repositories updated"
@@ -18451,10 +18967,10 @@ msgstr "Bibómbelo bya VCS"
 msgid "Visibility"
 msgstr "Ebandela ya masakola ebongwání"
 
-#, fuzzy
-#| msgid "Strings limit"
-msgid "Import"
-msgstr "Ndelo ya masakola"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18467,9 +18983,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Nkótá ya Weblate"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18480,47 +18996,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Translated languages"
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Nkótá ibóngolámí"
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Kolongola"
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Remove connected accounts first."
-msgstr "Kolongola kɔ́nti"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Kolongola kɔ́nti"
-msgstr[1] "Kolongola kɔ́nti"
-
-#, fuzzy
-#| msgid "Watched translations"
-msgid "View connections"
-msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -18528,52 +19005,27 @@ msgid "View all connections"
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Kolongola kɔ́nti"
+#| msgid "Watched translations"
+msgid "GitLab applications"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Kolongola kɔ́nti"
+#| msgid "Watched translations"
+msgid "Register GitLab application"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Repositories from these accounts"
-msgstr "Kolongola kɔ́nti"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "Translated languages"
+msgid "No GitLab application is registered yet."
+msgstr "Nkótá ibóngolámí"
 
 #, fuzzy
-#| msgid "Number of strings"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Motángo mwa masakola"
-
-#, fuzzy
-#| msgid "VCS repositories"
-msgid "Try refreshing the repository list."
-msgstr "Bibómbelo bya VCS"
+#| msgid "Watched translations"
+msgid "View all GitLab connections"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy, python-format
 #| msgid "Weblate languages"
@@ -18659,23 +19111,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Nkomá ya kobakisa"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "Connect GitLab account"
+msgstr "Kolongola kɔ́nti"
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "Connect GitLab to %(name)s"
+msgstr "Kolongola kɔ́nti"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Language name"
+msgid "GitLab namespace"
+msgstr "Nkómbó ya lokótá"
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Choose a namespace"
+msgstr "Nkótá ibóngolámí"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Connect"
+msgstr "Kolongola kɔ́nti"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Register or update GitLab application"
+msgstr "Kolongola kɔ́nti"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Weblate administration"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Boyángeli bwa Weblate"
 
 #, fuzzy
 #| msgid "Remove account"
-msgid "Remove connected account?"
+msgid "From connected account"
 msgstr "Kolongola kɔ́nti"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Kolongola kɔ́nti"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Repositories from these accounts"
+msgstr "Kolongola kɔ́nti"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Number of strings"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Motángo mwa masakola"
+
+#, fuzzy
+#| msgid "VCS repositories"
+msgid "Try refreshing the repository list."
+msgstr "Bibómbelo bya VCS"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Reconnect"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -18694,6 +19252,102 @@ msgstr[0] "Mabóngoli lokótá makɛ́ngɛlámí"
 msgstr[1] "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected account?"
+msgstr "Kolongola kɔ́nti"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Kolongola"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected accounts first."
+msgstr "Kolongola kɔ́nti"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "Remove GitLab application?"
+msgstr "Boyángeli bwa Weblate"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Kolongola kɔ́nti"
+msgstr[1] "Kolongola kɔ́nti"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "View connections"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Update credentials"
+msgstr "Ebandela ya masakola"
+
+msgid "Internal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Strings limit"
+msgid "Import"
+msgstr "Ndelo ya masakola"
+
+#, fuzzy
+#| msgid "Languages"
+msgid "Webhook registered"
+msgstr "Nkótá"
+
+#, fuzzy
+#| msgid "Languages"
+msgid "No webhook registered"
+msgstr "Nkótá"
+
+#, fuzzy
 #| msgid "Add new user"
 msgid "Find a workspace"
 msgstr "Kobakisa mosáleli mwa sika"
@@ -18707,14 +19361,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Number of strings"
 msgid "Migrate all eligible components"
 msgstr "Motángo mwa masakola"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Kɔ́nti na yɔ̌ elongolámí."
 
 #, fuzzy
 #| msgid "Weblate administration"
@@ -18731,6 +19390,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 #, fuzzy
@@ -18760,6 +19425,15 @@ msgstr ""
 #| msgid "Number of strings"
 msgid "Invitation to %(project_name)s"
 msgstr "Motángo mwa masakola"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr ""
@@ -18831,13 +19505,18 @@ msgstr ""
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
+#, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Kolongola kɔ́nti"
+
 msgid "I understand the consequences, delete this workspace"
 msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -19764,6 +20443,13 @@ msgstr ""
 msgid "Update quality checks"
 msgstr ""
 
+#, fuzzy
+#| msgid "Too many messages sent, please try again later!"
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Nkomá ebelé etíndámí, bolímbisi meká nsima!"
+
 msgid "Administrators"
 msgstr ""
 
@@ -19937,6 +20623,11 @@ msgstr ""
 msgid "Inexistent files."
 msgstr ""
 
+#, fuzzy
+#| msgid "Translated languages"
+msgid "The GitLab connection needs attention."
+msgstr "Nkótá ibóngolámí"
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -20073,6 +20764,11 @@ msgstr ""
 msgid ""
 "Automatic translation skipped some translations because no other source "
 "components were available."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains too many saved searches."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 msgid "The checksum has to be exactly 16 hexadecimal characters."
@@ -20317,10 +21013,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "Start new translation"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Kobanda libóngoli lokótá la sika"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -20358,6 +21067,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -20454,10 +21170,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "Kobanda libóngoli lokótá la sika"
 msgstr[1] "Kobanda libóngoli lokótá la sika"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 msgid "Backup file"
 msgstr ""
 
@@ -20545,6 +21257,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "Line %(line)d: %(error)s"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
 #, fuzzy
 #| msgid "Weblate administration"
 msgid "Discovery configuration"
@@ -20554,6 +21275,10 @@ msgstr "Boyángeli bwa Weblate"
 #| msgid "Username or email"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Nkombó ya mosáleli tǒ nkandá"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20580,6 +21305,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Could not detect translation files in the repository."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Translation discovery reached a resource limit."
+msgstr "Kɔ́nti na yɔ̌ elongolámí."
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21588,6 +22334,9 @@ msgstr "Nkomá ebelé etíndámí, bolímbisi meká nsima!"
 msgid "You do not have permission to edit this project."
 msgstr "Kobanda libóngoli lokótá la sika"
 
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+
 #, fuzzy
 #| msgid "Watched translations"
 msgid "ZIP file containing translations"
@@ -21630,9 +22379,6 @@ msgstr ""
 msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
-msgstr ""
-
-msgid "Access"
 msgstr ""
 
 #, fuzzy
@@ -21750,6 +22496,11 @@ msgstr ""
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -21966,6 +22717,10 @@ msgstr "Kolongola"
 msgid "A saved search with this name already exists."
 msgstr "Nkótá ibóngolámí"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage"
 msgid "Limit languages for %(team)s"
@@ -22084,6 +22839,11 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy
 #| msgid "Translated languages"
@@ -22442,9 +23202,14 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Source strings"
-msgid "Source needs review"
-msgstr "Ebandela ya masakola"
+#| msgid "Number of strings"
+msgid "General comment"
+msgstr "Motángo mwa masakola"
+
+#, fuzzy
+#| msgid "Source words"
+msgid "Source issue"
+msgstr "Ebandela ya ndoba"
 
 msgid "Merge"
 msgstr ""
@@ -22782,6 +23547,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Ebandela ya masakola"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Translated languages"
 msgid "Glossary color"
 msgstr "Nkótá ibóngolámí"
@@ -22812,14 +23585,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Nkótá ibóngolámí"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -22943,6 +23715,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Number of strings"
 msgid "Repository path for this component is not valid."
@@ -23011,6 +23788,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "Could not parse translation base file: %s"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Could not validate the file mask against the base file."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, python-brace-format
@@ -23482,6 +24264,11 @@ msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy, python-format
 #| msgid "Watched translations"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
 msgstr[0] "Mabóngoli lokótá makɛ́ngɛlámí"
@@ -23522,11 +24309,6 @@ msgstr ""
 #| msgid "Watched translations"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
-
-#, fuzzy
-#| msgid "Permissions"
-msgid "Permission denied."
-msgstr "Ndingisa"
 
 #, fuzzy
 #| msgid "Start new translation"
@@ -23578,11 +24360,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 #, fuzzy
@@ -23727,11 +24504,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "A translation key is required."
-msgstr "Kɔ́nti na yɔ̌ elongolámí."
-
-#, fuzzy
 #| msgid "Watched translations"
 msgid "Could not find the string in the translation file."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
@@ -23834,14 +24606,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "Source string changed"
 msgid "The target or permissions changed."
 msgstr "Ebandela ya masakola ebongwání"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24124,6 +24896,11 @@ msgstr "Kobanda libóngoli lokótá la sika"
 msgid "Join the translation."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
+#, fuzzy
+#| msgid "Start new translation"
+msgid "You do not have permission to introduce source terms."
+msgstr "Kobanda libóngoli lokótá la sika"
+
 msgid "Source upload is only supported on the source language."
 msgstr ""
 
@@ -24133,6 +24910,11 @@ msgid ""
 msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
+msgstr ""
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
 msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
@@ -24268,11 +25050,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Source string changed"
-msgid "User not found."
-msgstr "Ebandela ya masakola ebongwání"
 
 #, fuzzy
 #| msgid "Start new translation"
@@ -24465,21 +25242,16 @@ msgid "Comment has been resolved."
 msgstr "Kɔ́nti na yɔ̌ elongolámí."
 
 #, fuzzy
-#| msgid "Too many messages sent, please try again later!"
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Nkomá ebelé etíndámí, bolímbisi meká nsima!"
-
-#, fuzzy
 #| msgid "Password has been changed."
 msgid "New string has been added."
 msgstr "Loloba lwa bolekisi lobóngwaní."
 
 #, fuzzy
-#| msgid "That was not correct, please try again."
-msgid "The component is busy. Please try again."
-msgstr "Ezalákí malamu tɛ́, bolímbisi meká lisúsu."
+#| msgid "Too many messages sent, please try again later!"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Nkomá ebelé etíndámí, bolímbisi meká nsima!"
 
 #, fuzzy
 #| msgid "Source string changed"
@@ -24514,13 +25286,6 @@ msgstr ""
 #| msgid "Watched translations"
 msgid "Another repository operation is already in progress."
 msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
-
-#, fuzzy
-#| msgid "Too many messages sent, please try again later!"
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr "Nkomá ebelé etíndámí, bolímbisi meká nsima!"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -24724,6 +25489,14 @@ msgstr "Nkótá"
 msgid "A language in the category was removed."
 msgstr "Nkótá"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Number of strings"
+msgid "Open component settings"
+msgstr "Motángo mwa masakola"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24888,6 +25661,12 @@ msgstr "Kobanda libóngoli lokótá la sika"
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25583,6 +26362,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Regular expression is too complex."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -25904,6 +26688,16 @@ msgstr "Motángo mwa masakola"
 
 msgid "Customer care is currently unavailable."
 msgstr ""
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy, python-brace-format
 #| msgid "Watched translations"
@@ -26327,6 +27121,19 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgid "Your name"
+msgid "Application ID"
+msgstr "Nkómbó ya yɔ̌"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Languages"
+msgid "Enter a valid GitLab host."
+msgstr "Nkótá"
+
 msgid "This will force push changes to the upstream repository."
 msgstr ""
 
@@ -26448,6 +27255,96 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+msgid "Group access token"
+msgstr ""
+
+#, fuzzy
+#| msgid "Personal info"
+msgid "Personal OAuth access"
+msgstr "Nsango ya yɔ̌ mɔ̌kɔ́"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Reauthorization required"
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "Revoked"
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Boyángeli bwa Weblate"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "GitLab application saved."
+msgstr "Nkómbó ya yɔ̌"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "GitLab application credentials removed."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+msgid "GitLab authorization was cancelled."
+msgstr ""
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "GitLab account removed."
+msgstr "Kɔ́nti na yɔ̌ elongolámí."
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "This GitLab connection already exists."
+msgstr "Nkótá ibóngolámí"
+
+msgid "GitLab account connected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Ebandela ya masakola"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "VCS repositories"
+msgid "Repository list refreshed."
+msgstr "Bibómbelo bya VCS"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr ""
@@ -26643,6 +27540,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr ""
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Username or email"
 msgid "Could not read stored host keys."
@@ -26662,6 +27562,11 @@ msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Mabóngoli lokótá makɛ́ngɛlámí"
 
 #, fuzzy, python-format
 #| msgid "Source strings"
@@ -27262,6 +28167,14 @@ msgstr ""
 msgid "Weblate status"
 msgstr "Nkótá ya Weblate"
 
+#, fuzzy
+#| msgid "Number of strings"
+msgid "General"
+msgstr "Motángo mwa masakola"
+
+msgid "Maintenance"
+msgstr ""
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -27387,6 +28300,11 @@ msgid "Workspace created."
 msgstr "Motángo mwa masakola"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Workspace name"
+msgstr "Nkótá ibóngolámí"
+
+#, fuzzy
 #| msgid "Weblate languages"
 msgid "Weblate workspaces"
 msgstr "Nkótá ya Weblate"
@@ -27402,14 +28320,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Kobanda libóngoli lokótá la sika"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Name workspace automatically"
+msgstr "Nkótá ibóngolámí"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Number of strings"
 msgid "Inherited component defaults"
 msgstr "Motángo mwa masakola"
-
-#, fuzzy
-#| msgid "Translated languages"
-msgid "Workspace name"
-msgstr "Nkótá ibóngolámí"
 
 #, fuzzy
 #| msgid "Translated languages"
@@ -27460,6 +28386,16 @@ msgstr "Nkótá ibóngolámí"
 
 #, fuzzy
 #~| msgid "Source string changed"
+#~ msgid "User not found."
+#~ msgstr "Ebandela ya masakola ebongwání"
+
+#, fuzzy
+#~| msgid "Source strings"
+#~ msgid "Source needs review"
+#~ msgstr "Ebandela ya masakola"
+
+#, fuzzy
+#~| msgid "Source string changed"
 #~ msgid "Delete entry"
 #~ msgstr "Ebandela ya masakola ebongwání"
 
@@ -27472,11 +28408,6 @@ msgstr "Nkótá ibóngolámí"
 #~| msgid "Start new translation"
 #~ msgid "Unmark as forbidden translation"
 #~ msgstr "Kobanda libóngoli lokótá la sika"
-
-#, fuzzy
-#~| msgid "Remove account"
-#~ msgid "Connect accounts"
-#~ msgstr "Kolongola kɔ́nti"
 
 #, fuzzy
 #~| msgid "Watched translations"
@@ -27674,11 +28605,6 @@ msgstr "Nkótá ibóngolámí"
 #~ msgstr "Motángo mwa masakola"
 
 #, fuzzy
-#~| msgid "Strings limit"
-#~ msgid "Report issue"
-#~ msgstr "Ndelo ya masakola"
-
-#, fuzzy
 #~| msgid "Password has been changed."
 #~ msgid "Repository hook matched inexactly."
 #~ msgstr "Loloba lwa bolekisi lobóngwaní."
@@ -27853,11 +28779,6 @@ msgstr "Nkótá ibóngolámí"
 #~ msgid "Group"
 #~ msgstr "Nkómbó ya yɔ̌"
 
-#, fuzzy
-#~| msgid "Add host key"
-#~ msgid "Add new glossary term"
-#~ msgstr "Kobakisa lifungóla lya moyambi"
-
 #, fuzzy, python-format
 #~| msgid "Watched translations"
 #~ msgid "Forbidden translation: %s"
@@ -27942,11 +28863,6 @@ msgstr "Nkótá ibóngolámí"
 #, fuzzy
 #~| msgid "Source strings"
 #~ msgid "Edited string"
-#~ msgstr "Ebandela ya masakola"
-
-#, fuzzy
-#~| msgid "Source strings"
-#~ msgid "Approved string"
 #~ msgstr "Ebandela ya masakola"
 
 #, fuzzy

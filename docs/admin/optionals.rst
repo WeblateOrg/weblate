@@ -173,6 +173,29 @@ when appropriate, and exclude externally managed billings from local checkout
 and recurring payment processing. Local recurring payment inactivity assessment
 does not apply to externally managed billings.
 
+.. _billing-policy:
+
+Commercial billing policy
++++++++++++++++++++++++++
+
+Leave ``BILLING_POLICY`` unset for the built-in billing workflow. An integration
+can set it to the dotted path of a trusted Python module implementing policy
+version 1, advertised by ``weblate.billing.models.BILLING_POLICY_VERSION``.
+
+* ``allows_local(billing)`` must return ``True`` to permit local commercial
+  changes. Weblate rechecks this decision under the billing lock before
+  changes, merges, administrative writes and recurring cancellation.
+* ``authority(billing)`` returns ``local``, ``reserved``, ``external`` or
+  ``inconsistent``. For reserved and external billing, ``checkout_url(billing,
+  user)`` returns an authorized management URL or ``None``. The integration
+  must check workspace permissions and use a trusted destination.
+
+Protected billings retain invoices and recurring references. Weblate suppresses
+local payment prompts and renewal automation while continuing to enforce trial
+expiry, plan limits, grace and scheduled removal. Configure the provider on all
+web and worker processes before protecting a billing. Keep it configured during
+checkout pauses. The integration owns payment processing and entitlement updates.
+
 Usage
 +++++
 
@@ -526,7 +549,9 @@ The following operations are subject to rate limiting:
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Screenshot image text suggestions  | ``OCR``                | 6                | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
-| Translating                        | ``TRANSLATE``          | 30               | 60               | 600            |
+| Translating                        | ``TRANSLATE``          | 60               | 60               | 60             |
++------------------------------------+------------------------+------------------+------------------+----------------+
+| Interactive machine translation    | ``MACHINERY``          | 120              | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Adding to glossary                 | ``GLOSSARY``           | 30               | 60               | 600            |
 +------------------------------------+------------------------+------------------+------------------+----------------+
@@ -542,8 +567,9 @@ The following operations are subject to rate limiting:
 | Rendering a Markdown preview       | ``MARKDOWN_PREVIEW``   | 60               | 60               | 60             |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 
-Within each scope, the rate limiting is based on sessions when user is signed in
-and on IP address if not.
+Within each scope, rate limiting is based on the user account when signed in
+and on IP address if not. The ``LOGIN`` scope is always based on IP address,
+because attempts can target any account.
 
 Strict enforcement across concurrent workers requires a cache backend with
 atomic increment and decrement operations. The standard :ref:`production-cache`

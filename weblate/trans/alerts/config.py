@@ -22,6 +22,7 @@ from weblate.formats.models import FILE_FORMATS
 from weblate.trans.alerts.base import AlertSeverity, BaseAlert, MultiAlert
 from weblate.trans.alerts.registry import register
 from weblate.trans.util import PLURAL_SEPARATOR
+from weblate.utils.render_engine import render_series
 from weblate.utils.requests import (
     format_validation_error,
     get_uri_error,
@@ -270,50 +271,53 @@ class BrokenBrowserURL(BaseAlert):
         if component.source_language_id is None:
             return False
 
-        if component.repoweb:
-            translation = (
-                component.translation_set.filter(unit__state__gte=STATE_TRANSLATED)
-                .exclude(language_id=component.source_language_id)
-                .first()
-            )
-            if translation:
-                allunits = translation.unit_set
-            else:
-                allunits = component.source_translation.unit_set
-
-            unit = allunits.exclude(location="").first()
-            if unit:
-                for _location, filename, line in unit.get_locations():
-                    location_link = component.get_repoweb_link(filename, line)
-                    if location_link is None:
-                        continue
-                    location_error = _get_validated_uri_error(
-                        location_link,
-                        validators=(WeblateURLValidator(),),
-                    )
-                    if location_error:
-                        return {"link": location_link, "error": location_error}
-                    break
-
-        if component.repoweb_translations:
-            translation = (
-                component.translation_set.exclude(
-                    language_id=component.source_language_id
+        with render_series() as series:
+            if component.repoweb:
+                translation = (
+                    component.translation_set.filter(unit__state__gte=STATE_TRANSLATED)
+                    .exclude(language_id=component.source_language_id)
+                    .first()
                 )
-                .exclude(filename="")
-                .first()
-            )
-            if translation:
-                location_link = component.get_repoweb_link(
-                    translation.filename, "1", is_translation=True
-                )
-                if location_link is not None:
-                    location_error = _get_validated_uri_error(
-                        location_link,
-                        validators=(WeblateURLValidator(),),
+                if translation:
+                    allunits = translation.unit_set
+                else:
+                    allunits = component.source_translation.unit_set
+
+                unit = allunits.exclude(location="").first()
+                if unit:
+                    for _location, filename, line in unit.get_locations():
+                        if series.exhausted:
+                            break
+                        location_link = component.get_repoweb_link(filename, line)
+                        if location_link is None:
+                            continue
+                        location_error = _get_validated_uri_error(
+                            location_link,
+                            validators=(WeblateURLValidator(),),
+                        )
+                        if location_error:
+                            return {"link": location_link, "error": location_error}
+                        break
+
+            if component.repoweb_translations and not series.exhausted:
+                translation = (
+                    component.translation_set.exclude(
+                        language_id=component.source_language_id
                     )
-                    if location_error:
-                        return {"link": location_link, "error": location_error}
+                    .exclude(filename="")
+                    .first()
+                )
+                if translation:
+                    location_link = component.get_repoweb_link(
+                        translation.filename, "1", is_translation=True
+                    )
+                    if location_link is not None:
+                        location_error = _get_validated_uri_error(
+                            location_link,
+                            validators=(WeblateURLValidator(),),
+                        )
+                        if location_error:
+                            return {"link": location_link, "error": location_error}
         return False
 
 

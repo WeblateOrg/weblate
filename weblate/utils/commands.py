@@ -4,8 +4,15 @@
 
 from __future__ import annotations
 
+import locale
 import os
+import select
+import selectors
+import signal
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import sys
+import time
+from contextlib import suppress
 from pathlib import Path
 from shutil import which
 
@@ -123,3 +130,138 @@ def find_runtime_command(command: str, *, extra_path: str | None = None) -> str 
             os.environ.get("PATH", DEFAULT_PATH), extra_path=extra_path
         ),
     )
+
+
+class CommandOutputLimitError(subprocess.SubprocessError):
+    """The captured output of a command exceeded its byte budget."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(f"Command output exceeded {limit} bytes")
+        self.limit = limit
+
+
+def kill_process_group(process: subprocess.Popen[bytes]) -> None:
+    """
+    Kill a command and its session, falling back to its leader if needed.
+
+    A denied group signal can leave descendants running, but must not leave the
+    process leader alive while Popen waits for it during cleanup.
+    """
+    if hasattr(os, "killpg"):
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        else:
+            return
+    with suppress(ProcessLookupError):
+        process.kill()
+
+
+def _communicate_bounded(
+    process: subprocess.Popen[bytes],
+    input_data: bytes,
+    *,
+    timeout: float,
+    output_limit: int,
+) -> tuple[bytes, bytes | None]:
+    """Drain pipes forward-only while bounding cumulative captured bytes."""
+    if process.stdin is None or process.stdout is None:
+        msg = "Command must be started with pipes"
+        raise ValueError(msg)
+    deadline = time.monotonic() + timeout
+    pending = memoryview(input_data)
+    stdout = bytearray()
+    stderr = None if process.stderr is None else bytearray()
+    output_size = 0
+
+    def remaining() -> float:
+        seconds = deadline - time.monotonic()
+        if seconds <= 0:
+            raise subprocess.TimeoutExpired(process.args, timeout)
+        return seconds
+
+    try:  # ruff: ignore[too-many-statements-in-try-clause]
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ, stdout)
+            if process.stderr is not None:
+                selector.register(process.stderr, selectors.EVENT_READ, stderr)
+            if pending:
+                selector.register(process.stdin, selectors.EVENT_WRITE)
+            else:
+                process.stdin.close()
+            while selector.get_map():
+                for key, _mask in selector.select(remaining()):
+                    if key.fileobj is process.stdin:
+                        try:
+                            written = os.write(key.fd, pending[: select.PIPE_BUF])
+                        except BrokenPipeError:
+                            written = len(pending)
+                        pending = pending[written:]
+                        if not pending:
+                            selector.unregister(process.stdin)
+                            process.stdin.close()
+                        continue
+                    chunk = os.read(key.fd, 65536)
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    output_size += len(chunk)
+                    if output_size > output_limit:
+                        raise CommandOutputLimitError(output_limit)
+                    key.data.extend(chunk)
+        process.wait(timeout=max(0, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired as error:
+        raise subprocess.TimeoutExpired(
+            process.args,
+            timeout,
+            output=bytes(stdout),
+            stderr=None if stderr is None else bytes(stderr),
+        ) from error
+    return bytes(stdout), None if stderr is None else bytes(stderr)
+
+
+def run_bounded_process_group(
+    args: list[str],
+    *,
+    timeout: float,
+    output_limit: int,
+    env: dict[str, str] | None = None,
+    cwd: str | None = None,
+    stdin: str | None = None,
+    merge_err: bool = True,
+    text: bool = True,
+) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
+    """Run a command with bounded output and kill descendants on failure."""
+    encoding = locale.getpreferredencoding(False)
+    with subprocess.Popen(
+        args,
+        env=env,
+        cwd=cwd,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT if merge_err else subprocess.PIPE,
+        bufsize=0,
+        start_new_session=True,
+    ) as process:
+        try:
+            stdout, stderr = _communicate_bounded(
+                process,
+                stdin.encode(encoding) if stdin is not None else b"",
+                timeout=timeout,
+                output_limit=output_limit,
+            )
+        except BaseException:
+            kill_process_group(process)
+            raise
+
+    if text:
+        return subprocess.CompletedProcess(
+            args,
+            process.returncode,
+            stdout.decode(encoding).replace("\r\n", "\n").replace("\r", "\n"),
+            None
+            if stderr is None
+            else stderr.decode(encoding).replace("\r\n", "\n").replace("\r", "\n"),
+        )
+    return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)

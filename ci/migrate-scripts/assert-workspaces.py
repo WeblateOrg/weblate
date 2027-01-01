@@ -15,6 +15,6 @@ assert billing.workspace_id == project.workspace_id, (
     f"Billing workspace {billing.workspace_id} does not match "
     f"project workspace {project.workspace_id}"
 )
-assert project.workspace.name == "Workspace Migration", (
+assert not project.workspace.name, (
     f"Unexpected workspace name: {project.workspace.name}"
 )

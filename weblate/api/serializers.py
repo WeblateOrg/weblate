@@ -17,7 +17,7 @@ from zipfile import BadZipfile
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, models, router, transaction
 from django.db.models import Model, Q, TextChoices
 from django.utils.translation import gettext_lazy
 from drf_spectacular.extensions import (
@@ -114,12 +114,14 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.models.alert import conflict_component_ids
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.models.translation import NewUnitParams
 from weblate.trans.util import check_upload_method_permissions, cleanup_repo_url
 from weblate.trans.validators import (
     SUGGESTION_REJECTION_REASON_LENGTH,
     validate_changed_text_length,
     validate_translation_text_length,
+    validate_variant_regex,
 )
 from weblate.trans.workspace_move import (
     get_project_move_billing_error,
@@ -127,8 +129,9 @@ from weblate.trans.workspace_move import (
 )
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.change_origin import acting_user_context, get_acting_user
+from weblate.utils.email import email_key
 from weblate.utils.files import remove_tree
-from weblate.utils.forms import QueryField
+from weblate.utils.forms import AssetImageField, QueryField
 from weblate.utils.pii import mask_email
 from weblate.utils.search import MAX_SEARCH_QUERY_LENGTH
 from weblate.utils.site import get_site_url
@@ -669,7 +672,7 @@ class MultiFieldHyperlinkedIdentityField(serializers.HyperlinkedIdentityField):
         self.lookup_field = lookup_field
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         """
         Given an object, return the URL that hyperlinks to the object.
 
@@ -1133,7 +1136,15 @@ class ProfileSerializer(serializers.ModelSerializer[Profile]):
             raise serializers.ValidationError(errors)
 
     def update(self, instance, validated_data):
-        instance = super().update(instance, validated_data)
+        changed_data = {
+            field: value
+            for field, value in validated_data.items()
+            if getattr(instance, field) != value
+        }
+        for field, value in changed_data.items():
+            setattr(instance, field, value)
+        if changed_data:
+            instance.save(update_fields=changed_data)
         if isinstance(self.initial_data, dict):
             for field, (model, lookup) in PROFILE_M2M_FIELDS.items():
                 if field not in self.initial_data:
@@ -1193,9 +1204,21 @@ class ProfileUpdateMixin:
 
     def update(self, instance, validated_data):
         with transaction.atomic():
-            instance = super().update(instance, validated_data)
+            changed_data = {
+                field: value
+                for field, value in validated_data.items()
+                if getattr(instance, field) != value
+            }
+            for field, value in changed_data.items():
+                setattr(instance, field, value)
+            if changed_data:
+                update_fields = set(changed_data)
+                if "is_active" in update_fields and not instance.is_active:
+                    update_fields.add("date_expires")
+                instance.save(update_fields=update_fields)
             if self._profile_serializer is not None:
                 self._profile_serializer.save()
+            instance.refresh_from_db()
         return instance
 
 
@@ -1352,7 +1375,7 @@ class SelfUserSerializer(ProfileUpdateMixin, serializers.ModelSerializer[User]):
             if value is None and self.instance.email is None:
                 return value
             if value is not None and any(
-                value.casefold() == email.casefold()
+                email_key(value) == email_key(email)
                 for email in get_all_user_mails(self.instance)
             ):
                 if (
@@ -1502,6 +1525,10 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
 
 
 class CommentSerializer(serializers.Serializer[Comment]):
+    classification = serializers.ChoiceField(
+        choices=Comment.Classification.choices, read_only=True
+    )
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get("request")
@@ -1550,7 +1577,15 @@ class CommentSerializer(serializers.Serializer[Comment]):
 
     class Meta:
         model = Comment
-        fields = ("scope", "comment", "timestamp", "user_email", "id", "user")
+        fields = (
+            "scope",
+            "comment",
+            "timestamp",
+            "user_email",
+            "id",
+            "user",
+            "classification",
+        )
 
     def validate_scope(self, value):
         unit: Unit | None = self.context.get("unit", None)
@@ -2284,7 +2319,7 @@ class RelatedTaskField(serializers.HyperlinkedRelatedField):
         return instance
 
     # pylint: disable-next=redefined-builtin
-    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-argument-shadowing]
+    def get_url(self, obj, view_name, request: Request, format):  # ruff: ignore[builtin-parameter-shadowing]
         if not obj.in_progress():
             return None
         return super().get_url(obj, view_name, request, format)
@@ -2329,6 +2364,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         "auto_lock_error",
         "language_regex",
         "is_glossary",
+        "glossary_term_review",
         "glossary_color",
     )
     web_url = AbsoluteURLField(source="get_absolute_url", read_only=True)
@@ -2567,6 +2603,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
             "from_component",
             "addons",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
             "disable_autoshare",
             "category",
@@ -2654,7 +2691,12 @@ class ComponentSerializer(RemovableSerializer[Component]):
             raise serializers.ValidationError(
                 {"slug": "Repository path for this component is not valid."}
             ) from error
-        with repository.lock.hold_before_recovery():
+        # Match the order in Component.clean_repo(), including during cleanup.
+        using = router.db_for_write(Component, instance=component)
+        with (
+            Category.category_tree_lock(component.project_id, using=using),
+            repository.lock.hold_before_recovery(),
+        ):
             existed = os.path.lexists(path) or self.repository_path_is_owned(component)
             try:
                 yield
@@ -2727,6 +2769,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         ):
             attrs["repo"] = instance.repo = repo
             attrs["branch"] = instance.branch = ""
+            attrs["push"] = instance.push = ""
+            attrs["push_branch"] = instance.push_branch = ""
 
     def validate_enforced_checks(self, value):
         if not isinstance(value, list):
@@ -2736,6 +2780,15 @@ class ComponentSerializer(RemovableSerializer[Component]):
             if not isinstance(item, str) or item not in CHECKS:
                 msg = f"Unsupported enforced check: {item}"
                 raise serializers.ValidationError(msg)
+        return value
+
+    def validate_variant_regex(self, value: str) -> str:
+        if self.instance is not None and value == self.instance.variant_regex:
+            return value
+        try:
+            validate_variant_regex(value)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(error.messages) from error
         return value
 
     def to_representation(self, instance):
@@ -2754,6 +2807,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         if linked_component is not None:
             can_view_repository = (
                 can_view_repository
+                and linked_component.linked_component_id is None
                 and user.can_access_component(linked_component)
                 and user.has_perm("vcs.view", linked_component)
             )
@@ -2958,7 +3012,8 @@ class ComponentSerializer(RemovableSerializer[Component]):
         project = attrs.get("project") or self.context.get("project")
 
         for field in self.duplicated_component_fields:
-            if field in attrs:
+            # Form input validates omitted booleans to False.
+            if field in attrs and field in self.initial_data:
                 continue
             if not should_copy_component_field(field, self.initial_data):
                 continue
@@ -3515,19 +3570,7 @@ class RepositoryOperationSerializer(ReadOnlySerializer):
     task_url = serializers.URLField(required=False)
 
 
-class UploadResultSerializer(BooleanResultSerializer):
-    not_found = serializers.IntegerField()
-    skipped = serializers.IntegerField()
-    accepted = serializers.IntegerField()
-    total = serializers.IntegerField()
-    count = serializers.IntegerField()
-
-
-class BackgroundRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(required=False, default=False)
-
-
-class TranslationCreateSerializer(BackgroundRequestSerializer):
+class TranslationCreateSerializer(ReadOnlySerializer):
     language_code = serializers.CharField()
     from_component = ComponentReferenceListField(required=False)
 
@@ -3608,14 +3651,6 @@ class BinaryUploadField(serializers.FileField):
 
 
 class UploadRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text=(
-            "Process the upload in the background. Temporary option: in 2027.1 "
-            "this field will be removed and only background processing will be supported."
-        ),
-    )
     ignore_language = serializers.BooleanField(
         required=False,
         default=False,
@@ -3763,7 +3798,6 @@ class RepoRequestSerializer(ReadOnlySerializer):
     operation = serializers.ChoiceField(
         choices=RepoOperations.choices,
     )
-    background = serializers.BooleanField(required=False, default=False)
 
 
 class CommitInfoSerializer(ReadOnlySerializer):
@@ -4283,6 +4317,12 @@ class SavedSearchSerializer(serializers.ModelSerializer[SavedSearch]):
             existing = existing.exclude(pk=self.instance.pk)
         if existing.exists():
             msg = "A saved search with this name already exists."
+            raise serializers.ValidationError(msg)
+        if (
+            self.instance is None
+            and project.savedsearch_set.count() >= MAX_SAVED_SEARCHES
+        ):
+            msg = f"A project can have at most {MAX_SAVED_SEARCHES} saved searches."
             raise serializers.ValidationError(msg)
         return value
 
@@ -4837,13 +4877,16 @@ class ScreenshotCreateSerializer(ScreenshotSerializer):
             "image",
         )
         extra_kwargs: ClassVar[dict[str, Any]] = {
-            "url": {"view_name": "api:screenshot-detail"}
+            "url": {"view_name": "api:screenshot-detail"},
+            "image": {"_DjangoImageField": AssetImageField},
         }
 
 
 @extend_schema_field(OpenApiTypes.BINARY)
 class ScreenshotImageUploadField(serializers.ImageField):
-    pass
+    def __init__(self, *args, **kwargs) -> None:
+        kwargs.setdefault("_DjangoImageField", AssetImageField)
+        super().__init__(*args, **kwargs)
 
 
 class ScreenshotFileSerializer(serializers.ModelSerializer[Screenshot]):
@@ -5747,16 +5790,7 @@ class AutoTranslateRequestSerializer(serializers.Serializer):
             else:
                 msg = f"Unsupported AutoForm field {name}: {type(field).__name__}"
                 raise TypeError(msg)
-        fields.update(AutoTranslateBackgroundSerializer().get_fields())
         return fields
-
-
-class AutoTranslateBackgroundSerializer(serializers.Serializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text="Schedule automatic translation as a background task.",
-    )
 
 
 class AutoTranslateResponseSerializer(serializers.Serializer):

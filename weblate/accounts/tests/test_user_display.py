@@ -363,6 +363,7 @@ class UserDisplayTest(FixtureTestCase):
             author=self.target,
             unit=translation.unit_set.order_by("id")[0],
             details={"comment": f"@{self.target.username} مرحبا"},
+            mentions={self.target.username: self.target.pk},
         )
 
     def test_announcement_banner_mentions(self) -> None:
@@ -414,6 +415,7 @@ class UserDisplayTest(FixtureTestCase):
                 )
                 self.assert_profile_display(rendered, accessible=accessible)
                 self.assertIn(f"@{self.target.username}", rendered)
+                self.assertEqual(f"@{self.target.username}</a>" in rendered, accessible)
         digest = render_to_string(
             "mail/digest.html",
             {

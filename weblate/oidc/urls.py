@@ -10,13 +10,14 @@ from oauth2_provider import views
 from weblate.oidc.views import (
     WeblateAuthorizationView,
     WeblateDiscoveryView,
+    WeblateTokenView,
 )
 
 app_name = "oauth2_provider"
 
 urlpatterns = [
     path("authorize/", WeblateAuthorizationView.as_view(), name="authorize"),
-    path("token/", views.TokenView.as_view(), name="token"),
+    path("token/", WeblateTokenView.as_view(), name="token"),
     path("revoke_token/", views.RevokeTokenView.as_view(), name="revoke-token"),
     path("userinfo/", views.UserInfoView.as_view(), name="user-info"),
     path(

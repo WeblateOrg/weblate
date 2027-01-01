@@ -55,6 +55,7 @@ from weblate.auth.models import (
 from weblate.checks.models import Check
 from weblate.formats.base import UnitNotFoundError
 from weblate.formats.ttkit import ZeroCLDRPluralMixin
+from weblate.glossary.models import GlossaryTermProposal
 from weblate.lang.data import PLURAL_ZERO_ONE_OTHER
 from weblate.lang.models import Language, Plural
 from weblate.memory.models import Memory, MemoryScope
@@ -97,6 +98,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.backup import backup_author_context
 from weblate.trans.models.project import CommitPolicyChoices
+from weblate.trans.models.saved_search import MAX_SAVED_SEARCHES
 from weblate.trans.tasks import (
     cleanup_project_backup_download,
     cleanup_project_backups,
@@ -116,11 +118,13 @@ from weblate.utils.data import data_path
 from weblate.utils.files import remove_tree
 from weblate.utils.hash import calculate_hash, hash_to_checksum
 from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
+from weblate.utils.tests.network import mock_dns
 from weblate.vcs.base import RepositoryCommandError, RepositoryInternalError
 from weblate.vcs.git import GitRepository, SubversionRepository
 from weblate.vcs.github import GitHubInstallation
 from weblate.vcs.mercurial import HgRepository
-from weblate.vcs.worktree import GitUpdateWorktree, Publication
+from weblate.vcs.models import GitWorktreeUpdate
+from weblate.vcs.worktree import GitUpdateWorktree, Phase, journal_write_connection
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
@@ -383,6 +387,30 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             defaults={"is_superuser": True, "email": "backup-admin@example.org"},
         )
         return backup
+
+    def test_restore_comment_mentions(self) -> None:
+        unit = self.component.source_translation.unit_set.get(source="Hello, world!\n")
+        target = User.objects.create_user("mentioned")
+        comment = Comment.objects.create(
+            unit=unit, user=self.user, comment="@Mentioned @newcomer"
+        )
+        source = ProjectBackup()
+        source.backup_project(self.project)
+        target.username = "formerly-mentioned"
+        target.save()
+        replacement = User.objects.create_user("mentioned")
+        newcomer = User.objects.create_user("newcomer")
+        backup = ProjectBackup(source.filename)
+        backup.validate()
+        project = backup.restore("Mention restore", "mention-restore", self.user)
+        restored = Comment.objects.get(
+            unit__translation__component__project=project, comment=comment.comment
+        )
+        self.assertEqual(
+            restored.mentions, {"mentioned": replacement.pk, "newcomer": newcomer.pk}
+        )
+        comment.refresh_from_db()
+        self.assertEqual(comment.mentions, {"mentioned": target.pk})
 
     def test_restore_foreign_authorship_requires_acceptance(self) -> None:
         victim = self.anotheruser
@@ -790,6 +818,65 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 "suggestions": [],
             }
         return backup
+
+    def test_source_issue_round_trip(self) -> None:
+        source = self.get_unit().source_unit
+        Comment.objects.add(self.get_request(), source, "Review wording", "report")
+        source.check_set.filter(name="source_issue").update(dismissed=True)
+        archive = ProjectBackup()
+        archive.backup_project(self.project)
+        backup = ProjectBackup(archive.filename)
+        backup.validate()
+        project = backup.restore("Source issues", "source-issues", self.user)
+        report = Comment.objects.get(
+            unit__translation__component__project=project, comment="Review wording"
+        )
+        self.assertEqual(report.classification, Comment.Classification.SOURCE_ISSUE)
+        self.assertTrue(report.unit.check_set.get(name="source_issue").dismissed)
+        report.resolve(self.user)
+        self.assertFalse(report.unit.check_set.filter(name="source_issue").exists())
+
+    def test_restore_rejects_unknown_comment_classification(self) -> None:
+        comment = {
+            "user": self.user.username,
+            "comment": "Review wording",
+            "timestamp": "2026-12-01T12:00:00Z",
+            "resolved": False,
+            "classification": "future_kind",
+        }
+        filename = self.write_tampered_component_backup(
+            unit_updates={"comments": [comment]}
+        )
+        with remove_file_after(filename), self.assertRaises(ValidationError) as error:
+            ProjectBackup(filename).validate()
+        self.assertIn(
+            "comments[0].classification", next(iter(error.exception.message_dict))
+        )
+
+    def test_restore_legacy_source_label(self) -> None:
+        unit = self.get_unit().source_unit
+        backup = self.metadata_backup([unit])
+        backup.data = {"metadata": {"version": "2026.12.2"}}
+        unit.import_data["labels"] = ["Source needs review"]
+        unit.import_data["comments"] = [
+            {
+                "user": self.user.username,
+                "comment": "Existing discussion",
+                "resolved": False,
+            }
+        ]
+        backup.restore_unit_metadata([unit])
+        report = unit.comment_set.get(
+            classification=Comment.Classification.SOURCE_ISSUE
+        )
+        self.assertEqual(report.user.username, "weblate:update")
+        self.assertTrue(unit.check_set.filter(name="source_issue").exists())
+        self.assertEqual(
+            unit.comment_set.get(comment="Existing discussion").classification,
+            Comment.Classification.GENERAL,
+        )
+        report.resolve(self.user)
+        self.assertFalse(unit.check_set.filter(name="source_issue").exists())
 
     def test_restore_metadata_batches_across_units(self) -> None:
         units = list(self.component.source_translation.unit_set.order_by("pk")[:3])
@@ -1676,6 +1763,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         restored_component = restored.component_set.get(slug=self.component.slug)
         self.assertIs(restored_component.push_on_update, False)
 
+    @mock_dns("example.com")
     def test_backup_restore_repoweb_translations(self) -> None:
         repoweb_translations = (
             "https://example.com/{{branch}}/{{filename|parentdir}}#L{{line}}"
@@ -2857,10 +2945,8 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             set(team.roles.values_list("name", flat=True)),
             set(restored_team.roles.values_list("name", flat=True)),
         )
-        self.assertEqual(
-            set(team.admins.values_list("username", flat=True)),
-            set(restored_team.admins.values_list("username", flat=True)),
-        )
+        # A legacy administrator with a language restriction retains the limit.
+        self.assertFalse(restored_team.admins.exists())
         self.assertEqual(
             set(team.user_set.values_list("username", flat=True)),
             set(restored_team.user_set.values_list("username", flat=True)),
@@ -2918,6 +3004,28 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 zipfile.read(f"screenshots/{os.path.basename(shot.image.name)}"),
                 Path(TEST_SCREENSHOT).read_bytes(),
             )
+
+    def test_backup_inherited_flags_exceed_single_list_limit(self) -> None:
+        workspace = Workspace.objects.create(
+            name="Backup workspace", check_flags="placeholders" + ":word" * 600
+        )
+        project_flags = "replacements" + ":old:new" * 300
+        Project.objects.filter(pk=self.project.pk).update(
+            workspace=workspace, check_flags=project_flags
+        )
+        project = Project.objects.select_related("workspace").get(pk=self.project.pk)
+        backup = ProjectBackup()
+        backup.backup_project(project)
+        restore = ProjectBackup(backup.filename)
+        restore.validate()
+        restored = restore.restore(
+            project_name="Restored",
+            project_slug="restored",
+            user=self.user,
+            workspace=workspace,
+        )
+        self.assertEqual(restored.check_flags, project_flags)
+        self.assertEqual(restored.effective_check_flags, project.effective_check_flags)
 
     def test_backup_inherited_settings(self) -> None:
         workspace = Workspace.objects.create(
@@ -3190,6 +3298,24 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             list(membership.limit_languages.values_list("code", flat=True)), ["de"]
         )
 
+    def test_restore_team_members_preserves_limit_over_admin(self) -> None:
+        team = Group.objects.create(name="Limited team")
+        backup = self.trusted_backup()
+        backup.restore_team_members(
+            team,
+            [{"username": self.user.username, "limit_languages": ["cs"]}],
+            admins=[self.user.username],
+        )
+        self.assertTrue(
+            team.memberships.get(user=self.user)
+            .limit_languages.filter(code="cs")
+            .exists()
+        )
+        self.assertFalse(team.admins.filter(pk=self.user.pk).exists())
+        self.assertIn(
+            "Team administrator grants were skipped", str(backup.get_restore_warnings())
+        )
+
     def test_restore_team_members_restores_limit_languages(self) -> None:
         team = Group.objects.create(name="Restore bulk limit team")
         first_user = type(self.user).objects.create_user(
@@ -3353,9 +3479,31 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 backup.validate_project_objects()
             self.assertIn(path, error.exception.message_dict)
 
+        backup.data["saved_searches"] = [
+            {**valid, "name": f"Search {index}"} for index in range(MAX_SAVED_SEARCHES)
+        ]
+        backup.validate_data()
+        backup.data["saved_searches"].append({**valid, "name": "Extra"})
+        with (
+            patch("weblate.trans.backups.validate_schema") as validate_schema,
+            self.assertRaises(ValidationError) as error,
+        ):
+            backup.validate_data()
+        validate_schema.assert_not_called()
+        self.assertIn("saved_searches", error.exception.message_dict)
+
         # Backups created before saved searches existed
         del backup.data["saved_searches"]
         backup.validate_project_objects()
+
+    def test_backup_rejects_legacy_saved_search_excess(self) -> None:
+        SavedSearch.objects.bulk_create(
+            SavedSearch(project=self.project, name=f"Search {index}", query="a")
+            for index in range(MAX_SAVED_SEARCHES + 1)
+        )
+        with self.assertRaises(ValidationError) as error:
+            ProjectBackup().backup_data(self.project)
+        self.assertIn("saved_searches", error.exception.message_dict)
 
     def test_restore_rejects_invalid_autogroup_expression(self) -> None:
         with self.assertRaises(ValidationError):
@@ -3395,19 +3543,50 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         backup = ProjectBackup()
         backup.backup_project(self.project)
         language_count = Language.objects.count()
+        restore = ProjectBackup(backup.filename)
 
-        with patch.object(
-            Language.objects,
-            "auto_get_or_create",
-            wraps=Language.objects.auto_get_or_create,
-        ) as resolver:
-            ProjectBackup(backup.filename).validate()
+        with (
+            patch.object(
+                Language.objects,
+                "build_fuzzy_get_cache",
+                wraps=Language.objects.build_fuzzy_get_cache,
+            ) as build_cache,
+            patch.object(
+                Language.objects, "auto_create", wraps=Language.objects.auto_create
+            ) as create,
+        ):
+            restore.validate()
+            restore.validate()
 
-        self.assertGreater(resolver.call_count, 0)
+        self.assertEqual(build_cache.call_count, 2)
         self.assertTrue(
-            all(call.kwargs.get("create") is False for call in resolver.call_args_list)
+            all(call.kwargs.get("create") is False for call in create.call_args_list)
         )
         self.assertEqual(Language.objects.count(), language_count)
+
+    def test_validation_language_lookups_use_one_query(self) -> None:
+        backup = ProjectBackup()
+        with self.assertNumQueries(1):
+            for index in range(100):
+                self.assertEqual(
+                    backup.validate_language("en", f"teams[0].languages[{index}]").code,
+                    "en",
+                )
+                self.assertEqual(
+                    backup.validate_language(
+                        f"qq_Z{index:04}", f"teams[0].languages[{index + 100}]"
+                    ).code,
+                    f"qq_Z{index:04}",
+                )
+
+    def test_validation_language_errors_preserve_each_archive_path(self) -> None:
+        backup = ProjectBackup()
+        for path in ("teams[0].languages[0]", "teams[0].languages[1]"):
+            with self.assertRaises(ValidationError) as error:
+                backup.validate_language("bad!", path, file_code=True)
+            self.assertEqual(set(error.exception.message_dict), {path})
+        self.assertIsNotNone(backup.validation_languages_cache)
+        self.assertEqual(backup.validated_languages, {})
 
     def test_restore_file_language_alias(self) -> None:
         cases = (
@@ -3449,10 +3628,10 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
 
     def test_restore_bounds_raw_file_language_before_resolution(self) -> None:
         with (
-            patch.object(Language.objects, "auto_get_or_create") as resolve,
+            patch.object(Language.objects, "fuzzy_get") as resolve,
             self.assertRaises(ValidationError) as error,
         ):
-            ProjectBackup.validate_language(
+            ProjectBackup().validate_language(
                 "!" * 10000 + "en", "translations[0].language_code", file_code=True
             )
         resolve.assert_not_called()
@@ -4219,7 +4398,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             restore = ProjectBackup(temp_name)
             with (
                 patch(
-                    "weblate.utils.outbound.socket.getaddrinfo",
+                    "weblate.utils.outbound._bounded_getaddrinfo",
                     side_effect=resolve_private_example,
                 ),
                 self.assertRaises(ValidationError) as error,
@@ -4248,7 +4427,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 with (
                     remove_file_after(filename),
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         side_effect=resolve_private_example,
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -4271,7 +4450,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
             ),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 side_effect=resolve_private_example,
             ),
         ):
@@ -4302,7 +4481,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                         VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
                     ),
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         side_effect=resolve_private_example,
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -4438,7 +4617,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             restore = ProjectBackup(temp_name)
             with (
                 patch(
-                    "weblate.utils.outbound.socket.getaddrinfo",
+                    "weblate.utils.outbound._bounded_getaddrinfo",
                     side_effect=resolve_private_example,
                 ),
                 self.assertRaises(ValidationError) as error,
@@ -5882,7 +6061,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         )
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     def test_restore_github_app_uses_managed_push_settings(self, dns: Mock) -> None:
         workspace = Workspace.objects.create(name="GitHub workspace")
@@ -5920,7 +6100,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         )
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     def test_restore_github_app_requires_approved_destination(self, _dns: Mock) -> None:
         workspace = Workspace.objects.create(name="GitHub workspace")
@@ -5970,7 +6151,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         self.assertFalse(Path(project.full_path).exists())
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     @patch("weblate.trans.views.create.import_project_backup.delay")
     def test_view_restore_github_app_requires_installation_access(
@@ -6050,14 +6232,50 @@ class GitWorktreeBackupTest(ReusableViewTestCase):
             )
 
     def test_backup_rejects_interrupted_git_publication(self) -> None:
-        repository = self.component.repository
+        repository = cast("GitRepository", self.component.repository)
+        worktree = GitUpdateWorktree(repository)
+
+        def cleanup() -> None:
+            with journal_write_connection() as alias:
+                GitWorktreeUpdate.objects.using(alias).filter(
+                    pk=repository.lock.name
+                ).delete()
+
+        self.addCleanup(cleanup)
+        with repository.lock:
+            revision = repository.get_last_revision().strip()
+            worktree.create_journal(repository.get_current_branch(), revision)
+        for phase in (Phase.PUBLISHING, Phase.VERIFIED):
+            with self.subTest(phase=phase):
+                with repository.lock.without_recovery(), repository.lock:
+                    worktree.advance_journal(phase, result=revision)
+                backup = ProjectBackup()
+                with self.assertRaisesRegex(
+                    RepositoryInternalError, "interrupted Git update"
+                ):
+                    backup.backup_project(self.project)
+                self.assertEqual(
+                    GitWorktreeUpdate.objects.get(pk=repository.lock.name).phase,
+                    phase,
+                )
+                self.assertFalse(Path(backup.filename).exists())
+                self.assertFalse(Path(f"{backup.filename}.part").exists())
+
+    def test_backup_rejects_legacy_git_publication(self) -> None:
+        repository = cast("GitRepository", self.component.repository)
         worktree = GitUpdateWorktree(repository)
         with repository.lock:
             worktree.directory.mkdir(parents=True)
-            revision = repository.get_last_revision()
-            worktree.record_publication(
-                Publication(repository.get_current_branch(), revision)
+            worktree.marker.write_text(
+                json.dumps(
+                    {
+                        "branch": repository.get_current_branch(),
+                        "result": repository.get_last_revision().strip(),
+                    }
+                ),
+                encoding="utf-8",
             )
+        self.addCleanup(worktree.marker.unlink, missing_ok=True)
         backup = ProjectBackup()
         with self.assertRaisesRegex(RepositoryInternalError, "interrupted Git update"):
             backup.backup_project(self.project)
@@ -6151,6 +6369,10 @@ class BackupCompatibilityTest(ReusableViewTestCase):
                             filename=original["filename"].replace("cs.", "cs_CZ."),
                         )
                         rows.insert(0, duplicate)
+                        for proposal in data.get("glossary_term_proposals", []):
+                            proposal["translation_language"] = duplicate[
+                                "language_code"
+                            ]
                         units = [
                             dict(unit, translation_id=duplicate["id"])
                             for unit in data["units"]
@@ -6175,6 +6397,19 @@ class BackupCompatibilityTest(ReusableViewTestCase):
         return ProjectBackup(output.name)
 
     def test_restore_skips_confirmed_populated_target(self) -> None:
+        Component.objects.filter(pk=self.component.pk).update(
+            is_glossary=True, glossary_term_review=True
+        )
+        GlossaryTermProposal.objects.create(
+            component=self.component,
+            target_translation=self.component.translation_set.get(language_code="cs"),
+            source="Proposed term",
+            target="Navržený výraz",
+            id_hash=self.component.source_translation.get_new_unit_id_hash(
+                "Proposed term", ""
+            ),
+            user=self.user,
+        )
         backup = self.populated_duplicate_backup()
         with self.assertRaisesRegex(ValidationError, "SIMPLIFY_LANGUAGES"):
             backup.validate()
@@ -6208,6 +6443,11 @@ class BackupCompatibilityTest(ReusableViewTestCase):
         self.assertIn(skipped["filename"], stderr.getvalue())
         component = Component.objects.get(
             project__slug="duplicate", slug=self.component.slug
+        )
+        proposal = GlossaryTermProposal.objects.get(component=component)
+        self.assertEqual(
+            proposal.target_translation,
+            component.translation_set.get(language_code="cs"),
         )
         self.assertFalse(
             PendingUnitChange.objects.filter(

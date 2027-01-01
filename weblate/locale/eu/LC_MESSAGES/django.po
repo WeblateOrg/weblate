@@ -5,16 +5,16 @@
 # Alexander Gabilondo <alexgabi@openmailbox.org>, 2023, 2024, 2025, 2026.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2026.
 # Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
-# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
+# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026, 2027.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-10-16 04:35+0000\n"
-"Last-Translator: Automatic translation add-on <noreply-addon-"
-"autotranslate@weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:05+0000\n"
+"Last-Translator: GitHub webhook <noreply-webhook-github-"
+"integration@weblate.org>\n"
 "Language-Team: Basque <https://hosted.weblate.org/projects/weblate/"
 "application/eu/>\n"
 "Language: eu\n"
@@ -22,7 +22,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.11.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -107,6 +107,11 @@ msgstr ""
 #| msgid "Tweet this translation"
 msgid "The user data file is too large."
 msgstr "Txiokatu itzulpen hau"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Ikuskatutako itzulpenak"
 
 #, fuzzy, python-format
 #| msgid "Watched translations"
@@ -267,7 +272,7 @@ msgstr "Zure pasahitza aldatu da."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -534,6 +539,14 @@ msgstr "Pasahitza berrezarri da, pasahitza desgaituta dago."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Saio-hasiera konfiguratua {method} ({name}) erabiliz."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1531,7 +1544,9 @@ msgstr[1] "Pasahitz honek soilik karaktere bat du."
 msgid "Can not reuse previously used password."
 msgstr "Ezin duzu lehen erabilitako pasahitza berriz erabili."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "Zure pasahitzak ezin du bat etorri lehen erabili izan duzun pasahitz batekin."
 
@@ -1660,6 +1675,9 @@ msgstr "Zure profila eguneratu da."
 msgid "User profile"
 msgstr "Erabiltzaile-profila"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Zure kontua ezabatu da."
 
@@ -1756,6 +1774,11 @@ msgstr ""
 msgid "Password reset has been already completed."
 msgstr "Pasahitzaren berrezarpena jada burutu da."
 
+#, fuzzy
+#| msgid "Too many messages sent, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Mezu gehiegi bidali dira, mesedez, saia zaitez berriro geroago."
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1772,6 +1795,16 @@ msgstr "Osagai guztiak"
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Zure profila eguneratu da."
+
+#, fuzzy
+#| msgid "Your profile has been updated."
+msgid "All other sessions have been signed out."
+msgstr "Zure profila eguneratu da."
+
+#, fuzzy
+#| msgid "Translation key"
+msgid "The session has been signed out."
+msgstr "Itzulpen gakoa"
 
 msgid "Could not remove user identity"
 msgstr "Ezin izan da erabiltzailearen identitatea kendu"
@@ -2702,6 +2735,42 @@ msgstr ""
 msgid "Please review and confirm the missing language changes."
 msgstr ""
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Discovery method"
+msgstr "Lagundu Weblate"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Deskargatu"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "Erabiltzaile-izena"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Adierazpen erregularra itzulpen fitxategien aurka egiteko"
 
@@ -2712,13 +2781,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2805,6 +2874,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Biltegien muga"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Automatically detect file masks and base files."
+msgstr "Ikuskatutako itzulpenak"
+
 #, fuzzy, python-format
 #| msgid "Tweet this translation"
 msgid "monolingual base: %(base)s"
@@ -2870,6 +2944,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s translation"
+#| msgid_plural "%(count)s translations"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "itzulpen %(count)s"
+msgstr[1] "%(count)s itzulpen"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Project / Component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Proiektua / Osagaia"
+msgstr[1] "Proiektua / Osagaia"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Automatically discover new components of this file format."
+msgstr "Ikuskatutako itzulpenak"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3012,6 +3118,12 @@ msgstr ""
 #| msgid "Source strings"
 msgid "Text expansion"
 msgstr "Jatorrizko kateak"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr ""
@@ -3255,6 +3367,21 @@ msgstr "Ikuskatutako itzulpenak"
 
 msgid "ITS XPath expression is too long."
 msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Ikuskatutako itzulpenak"
+
+#, fuzzy
+#| msgid "Tweet this translation"
+msgid "ITS rule namespace URI is too long."
+msgstr "Txiokatu itzulpen hau"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "ITS rule file contains too many attributes."
+msgstr "Ikuskatutako itzulpenak"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3776,11 +3903,6 @@ msgstr "Iturburu kodearen biltegia"
 
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
-
-#, fuzzy
-#| msgid "Watched translations"
-msgid "Regular expression is too complex."
-msgstr "Ikuskatutako itzulpenak"
 
 #, fuzzy, python-format
 #| msgid "Source code repository"
@@ -4492,6 +4614,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Aktibazio e-maila hona bidaliko da."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4727,10 +4855,21 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
+msgstr ""
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
 msgstr ""
 
 #, fuzzy
@@ -4867,6 +5006,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "Osagaien mailako jakinarazpenak"
 
 #, fuzzy
+#| msgid "Translatable strings"
+msgid "Only reviewers can change approved strings."
+msgstr "Kate itzulgarriak"
+
+#, fuzzy
 #| msgid "Component wide notifications"
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Osagaien mailako jakinarazpenak"
@@ -4883,6 +5027,9 @@ msgstr "Txiokatu itzulpen hau"
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
+msgstr ""
+
+msgid "Propose this source term for review before adding it."
 msgstr ""
 
 #, fuzzy
@@ -4966,6 +5113,11 @@ msgstr "Aktibazio e-maila hona bidaliko da."
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project / Component"
+msgid "Create account"
+msgstr "Proiektua / Osagaia"
 
 #, fuzzy, python-format
 #| msgid "Authentication"
@@ -5513,12 +5665,15 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr ""
 
@@ -6282,6 +6437,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6658,6 +6816,11 @@ msgstr "({method}:{name}) autentifikazioa kendu da."
 msgid "The reStructuredText is too long to check."
 msgstr "Pasahitza aldatu da."
 
+#, fuzzy
+#| msgid "Password has been changed."
+msgid "The reStructuredText is too complex to check."
+msgstr "Pasahitza aldatu da."
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6701,6 +6864,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "JavaScript formatuko katea ez dator bat jatorrizkoarekin"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6708,9 +6876,6 @@ msgstr ""
 #| msgid "Translation key"
 msgid "Translation is missing some placeholders."
 msgstr "Itzulpen gakoa"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Translatable strings"
@@ -6826,6 +6991,14 @@ msgstr "itzuli"
 msgid "The string has not been translated for a long time."
 msgstr "Txandakatu nabigazioa"
 
+#, fuzzy
+#| msgid "Import"
+msgid "Reported source issue"
+msgstr "Inportatu"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr ""
 
@@ -6848,6 +7021,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Password has been changed."
+msgid "The selected font cannot be rendered."
+msgstr "Pasahitza aldatu da."
 
 msgid "Font style"
 msgstr ""
@@ -6878,6 +7056,9 @@ msgid "Font"
 msgstr ""
 
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 msgid "Unsupported file format."
@@ -7195,6 +7376,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Ikuskatutako itzulpenak"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr ""
@@ -7352,6 +7541,12 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "Txandakatu nabigazioa"
 
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 #, fuzzy
 #| msgid "Gettext PO file (unwrapped)"
@@ -7437,11 +7632,78 @@ msgid "Glossary"
 msgstr "Glosarioa"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Jatorrizko kateak"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translations"
+msgid "Explanation"
+msgstr "Itzulpenak"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Iradokitako itzulpenak"
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Jatorrizko kateak"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Authentication ({method}:{name}) has been removed."
+msgid "A translation key is required."
+msgstr "({method}:{name}) autentifikazioa kendu da."
+
+#, fuzzy
+#| msgid "Permissions"
+msgid "Permission denied."
+msgstr "Baimenak"
+
+#, fuzzy
 #| msgid "Source code repository"
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Iturburu kodearen biltegia"
+
+#, fuzzy
+#| msgid "That was not correct, please try again."
+msgid "The component is busy. Please try again."
+msgstr "Hori ez da zuzena, saiatu berriro."
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "This term is already awaiting review."
+msgstr "Ikuskatutako itzulpenak"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation key"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Itzulpen gakoa"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Glosarioa"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7541,6 +7803,9 @@ msgstr "Hizkuntzen muga"
 #| msgid "Translated languages"
 msgid "Enter a valid language code."
 msgstr "Itzulitako hizkuntzak"
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr ""
@@ -8751,6 +9016,10 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Informazio pertsonala"
 
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Strings limit"
 msgid "Unsupported file extension: %s"
@@ -9342,6 +9611,11 @@ msgid "Add e-mail address"
 msgstr "Kontuaren helbide-elektronikoa erabili"
 
 msgid "Confirm"
+msgstr ""
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
 msgstr ""
 
 #, fuzzy
@@ -10029,6 +10303,48 @@ msgstr "Kendu kontua"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Account activity"
+msgid "Active sessions"
+msgstr "Kontuaren jarduera"
+
+#, fuzzy
+#| msgid "Component discovery"
+msgid "Browser and device"
+msgstr "Osagaien aurkikuntza"
+
+msgid "IP address"
+msgstr "IP helbidea"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Sartu"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "Kontuaren jarduera"
+
+msgid "Unknown"
+msgstr "Ezezaguna"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "Kendu kontua"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "Oraingo plana"
+
+msgid "Sign out"
+msgstr ""
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr ""
 
@@ -10104,9 +10420,6 @@ msgstr ""
 
 msgid "When"
 msgstr ""
-
-msgid "IP address"
-msgstr "IP helbidea"
 
 msgid "User agent"
 msgstr "Erabiltzaile-agentea"
@@ -10891,6 +11204,9 @@ msgstr ""
 msgid "Matched files"
 msgstr ""
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following translations will be removed:"
 msgid "The following errors were found"
@@ -10911,6 +11227,11 @@ msgstr "({method}:{name}) autentifikazioa kendu da."
 #| msgid "Authentication ({method}:{name}) has been removed."
 msgid "The following components would be created"
 msgstr "({method}:{name}) autentifikazioa kendu da."
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "Erabiltzaile-izena"
 
 #, fuzzy
 #| msgid "Authentication ({method}:{name}) has been removed."
@@ -11175,6 +11496,11 @@ msgid "Response content"
 msgstr "Proiektua / Osagaia"
 
 #, fuzzy
+#| msgid "Tweet this translation"
+msgid "Response content was truncated for display."
+msgstr "Txiokatu itzulpen hau"
+
+#, fuzzy
 #| msgid "Translated languages"
 msgid "Request payload"
 msgstr "Itzulitako hizkuntzak"
@@ -11385,17 +11711,11 @@ msgstr "Ikuskatutako itzulpenak"
 msgid "Start new translation"
 msgstr ""
 
-msgid "Try Weblate for free"
-msgstr ""
-
 msgid "Billing overview"
 msgstr ""
 
 msgid "Translation memory"
 msgstr "Itzulpen memoria"
-
-msgid "Sign out"
-msgstr ""
 
 msgid "Help"
 msgstr ""
@@ -11624,6 +11944,14 @@ msgstr "Ordainketaren zain"
 
 msgid "Current plan"
 msgstr "Oraingo plana"
+
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#, fuzzy
+#| msgid "Activation e-mail will be sent here."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Aktibazio e-maila hona bidaliko da."
 
 msgid "Extend trial"
 msgstr ""
@@ -12405,6 +12733,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Kateen muga"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "New string"
+msgid "Approve"
+msgstr "Kate berria"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Katea onartuta"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Proiektua"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Propose a glossary term"
+msgstr "Glosarioa"
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Add a glossary term"
+msgstr "Glosarioa"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Existing glossary terms"
+msgstr "Glosarioa"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Open translation"
+msgstr "Ikuskatutako itzulpenak"
+
+#, fuzzy
+#| msgid "Translatable strings"
+msgid "Add translation for this term"
+msgstr "Kate itzulgarriak"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translatable strings"
+msgid "Add another meaning"
+msgstr "Kate itzulgarriak"
+
 #, fuzzy
 #| msgid "Source code repository"
 msgid "Some repository operations require additional permissions"
@@ -12854,6 +13241,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Tresnak"
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Resolved source issue"
+msgstr "Jatorrizko kateak"
 
 #, fuzzy
 #| msgid "Project / Component"
@@ -14620,6 +15012,21 @@ msgstr "Deskargatu"
 msgid "The private key is needed to access the remote backup repository."
 msgstr ""
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Management menu"
+msgstr "Kudeatu proiektuak"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Management"
+msgstr "Kudeatu proiektuak"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Txandakatu nabigazioa"
+
 msgid "SSH keys"
 msgstr ""
 
@@ -14789,7 +15196,7 @@ msgstr "Itzulpen gakoa"
 
 #, fuzzy, python-format
 #| msgid "All components"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Osagai guztiak"
 
 #, fuzzy, python-format
@@ -15086,6 +15493,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translation as TMX"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15251,12 +15662,6 @@ msgstr "Autentifikazioa"
 msgid "Sort By"
 msgstr ""
 
-msgid "Ascending"
-msgstr ""
-
-msgid "Descending"
-msgstr ""
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -15411,6 +15816,14 @@ msgid ""
 "Automatic translation uses active translation services to get the best "
 "possible translations and applies them in this project."
 msgstr ""
+
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Tweet this translation"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Txiokatu itzulpen hau"
 
 msgid "This might be caused by missing subscription."
 msgstr ""
@@ -15567,6 +15980,11 @@ msgstr "Jatorrizko kateak"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation key"
+msgid "Translate “%(source)s”"
+msgstr "Itzulpen gakoa"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16369,6 +16787,10 @@ msgstr "({method}:{name}) autentifikazioa kendu da."
 msgid "Report history pagination"
 msgstr "Txiokatu itzulpen hau"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Translated languages"
 msgid "Reviews are enabled for this language."
@@ -16457,6 +16879,17 @@ msgstr ""
 msgid "Status widgets"
 msgstr ""
 
+#, fuzzy
+#| msgid "Projects"
+msgid "Sort descending"
+msgstr "Proiektuak"
+
+msgid "Ascending"
+msgstr ""
+
+msgid "Descending"
+msgstr ""
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr ""
@@ -16525,6 +16958,11 @@ msgstr ""
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Utzi %(project)s proiektua zaintzeari"
+
+#, fuzzy
+#| msgid "All components"
+msgid "Some suggestion checks could not be completed."
+msgstr "Osagai guztiak"
 
 msgid "Accept"
 msgstr "Ados"
@@ -16705,6 +17143,11 @@ msgstr "Utzi %(project)s proiektua zaintzeari"
 msgid "Watch component %(component)s"
 msgstr "Ikuskatutako itzulpenak"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Sign in to Weblate"
+msgstr "Lagundu Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16749,11 +17192,6 @@ msgstr "Berehalako jakinarazpena"
 #| msgid "Authentication"
 msgid "Accept invitation"
 msgstr "Autentifikazioa"
-
-#, fuzzy
-#| msgid "Project / Component"
-msgid "Create account"
-msgstr "Proiektua / Osagaia"
 
 #, fuzzy, python-format
 #| msgid "Current password"
@@ -17134,6 +17572,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Manage GitLab connections"
+msgstr "Editatu osagaien ezarpenak"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -17167,6 +17615,18 @@ msgstr "Txiokatu itzulpen hau"
 #| msgid "Source code repository"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Iturburu kodearen biltegia"
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Garbitu itzulpen fitxategiak"
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Ikuskatutako itzulpenak"
+msgstr[1] "Ikuskatutako itzulpenak"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -17286,6 +17746,15 @@ msgstr "Iturburu kodearen biltegia"
 msgid "Push the repository"
 msgstr "Iturburu kodearen biltegia"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Password has been changed."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Pasahitza aldatu da."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17297,11 +17766,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17503,6 +17967,9 @@ msgid "Start from scratch"
 msgstr ""
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 #, fuzzy
@@ -17837,6 +18304,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "Jatorrizko kateak"
 
+#, fuzzy
+#| msgid "Password has been changed."
+msgid "The SSH host key for the repository has changed."
+msgstr "Pasahitza aldatu da."
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Source code repository"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Iturburu kodearen biltegia"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Manage SSH keys"
+msgstr "Kudeatu proiektuak"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -17877,11 +18375,6 @@ msgstr ""
 #| msgid "Interface Language"
 msgid "Intermediate language"
 msgstr "Interfazearen hizkuntza"
-
-#, fuzzy
-#| msgid "Translations"
-msgid "Explanation"
-msgstr "Itzulpenak"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18162,8 +18655,18 @@ msgstr "Ikuskatutako itzulpenak"
 msgid "Last approver"
 msgstr "Itzulpen gakoa"
 
+#, fuzzy
+#| msgid "Translations"
+msgid "Edit explanation"
+msgstr "Itzulpenak"
+
 msgid "No explanation currently provided."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Edit labels"
+msgstr "Itzulitako hizkuntzak"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18519,6 +19022,11 @@ msgid "Connected accounts"
 msgstr "Kendu kontua"
 
 #, fuzzy
+#| msgid "GitHub username"
+msgid "GitLab host"
+msgstr "GitHub-eko erabiltzaile-izena"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Hornitzailea"
@@ -18533,6 +19041,11 @@ msgstr "Biltegien muga"
 msgid "No connected accounts yet."
 msgstr "Kendu kontua"
 
+#, fuzzy
+#| msgid "Authentication"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Autentifikazioa"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18540,6 +19053,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Authentication"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Autentifikazioa"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18550,7 +19068,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Remove account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Kendu kontua"
 
 msgid ""
@@ -18614,6 +19132,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Osagai guztiak"
 
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Kendu kontua"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18636,6 +19159,11 @@ msgid "GitHub installation ID"
 msgstr "GitHub-eko erabiltzaile-izena"
 
 #, fuzzy
+#| msgid "Accept"
+msgid "Access"
+msgstr "ONARTU"
+
+#, fuzzy
 #| msgid "Start date"
 msgid "Repositories updated"
 msgstr "Hasiera-data"
@@ -18650,10 +19178,10 @@ msgstr "Biltegien muga"
 msgid "Visibility"
 msgstr "Erabiltzaileak aldatuta"
 
-#, fuzzy
-#| msgid "Import"
-msgid "Import"
-msgstr "Inportatu"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18666,9 +19194,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Kateen muga"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18679,47 +19207,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Activation e-mail will be sent here."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Aktibazio e-maila hona bidaliko da."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Kendu"
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Remove connected accounts first."
-msgstr "Kendu kontua"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Kendu kontua"
-msgstr[1] "Kendu kontua"
-
-#, fuzzy
-#| msgid "Tweet this translation"
-msgid "View connections"
-msgstr "Txiokatu itzulpen hau"
 
 #, fuzzy
 #| msgid "Tweet this translation"
@@ -18727,52 +19216,27 @@ msgid "View all connections"
 msgstr "Txiokatu itzulpen hau"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Kendu kontua"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Autentifikazioa"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Kendu kontua"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Autentifikazioa"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Repositories from these accounts"
-msgstr "Kendu kontua"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "Activation e-mail will be sent here."
+msgid "No GitLab application is registered yet."
+msgstr "Aktibazio e-maila hona bidaliko da."
 
 #, fuzzy
-#| msgid "All components"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Osagai guztiak"
-
-#, fuzzy
-#| msgid "Source code repository"
-msgid "Try refreshing the repository list."
-msgstr "Iturburu kodearen biltegia"
+#| msgid "Tweet this translation"
+msgid "View all GitLab connections"
+msgstr "Txiokatu itzulpen hau"
 
 #, fuzzy, python-format
 #| msgid "Strings limit"
@@ -18858,23 +19322,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Mezu gehigarria"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "Connect GitLab account"
+msgstr "Kendu kontua"
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "Connect GitLab to %(name)s"
+msgstr "Kendu kontua"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Full name"
+msgid "GitLab namespace"
+msgstr "Izen osoa"
+
+#, fuzzy
+#| msgid "Activation e-mail will be sent here."
+msgid "Choose a namespace"
+msgstr "Aktibazio e-maila hona bidaliko da."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Connect"
+msgstr "Kontuaren jarduera"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Register or update GitLab application"
+msgstr "Kendu kontua"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Authentication"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Autentifikazioa"
 
 #, fuzzy
 #| msgid "Remove account"
-msgid "Remove connected account?"
+msgid "From connected account"
 msgstr "Kendu kontua"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Kendu kontua"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Repositories from these accounts"
+msgstr "Kendu kontua"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "All components"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Osagai guztiak"
+
+#, fuzzy
+#| msgid "Source code repository"
+msgid "Try refreshing the repository list."
+msgstr "Iturburu kodearen biltegia"
+
+#, fuzzy
+#| msgid "Tweet this translation"
+msgid "Reconnect"
+msgstr "Txiokatu itzulpen hau"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -18893,6 +19463,104 @@ msgstr[0] "Deskargatu itzulpena TMX gisa"
 msgstr[1] "Deskargatu itzulpena TMX gisa"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected account?"
+msgstr "Kendu kontua"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Kendu"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected accounts first."
+msgstr "Kendu kontua"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Authentication"
+msgid "Remove GitLab application?"
+msgstr "Autentifikazioa"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Kendu kontua"
+msgstr[1] "Kendu kontua"
+
+#, fuzzy
+#| msgid "Tweet this translation"
+msgid "View connections"
+msgstr "Txiokatu itzulpen hau"
+
+#, fuzzy
+#| msgid "Overview"
+msgid "Update credentials"
+msgstr "Sarrera"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "interlingua"
+
+#, fuzzy
+#| msgid "Import"
+msgid "Import"
+msgstr "Inportatu"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "Webhook registered"
+msgstr "Proiektuaren izena"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "No webhook registered"
+msgstr "Proiektuaren izena"
+
+#, fuzzy
 #| msgid "Translated languages"
 msgid "Find a workspace"
 msgstr "Itzulitako hizkuntzak"
@@ -18906,14 +19574,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Project / Component"
 msgid "Migrate all eligible components"
 msgstr "Proiektua / Osagaia"
+
+#, fuzzy
+#| msgid "Authentication ({method}:{name}) has been removed."
+msgid "Use a connected GitLab account to import repositories."
+msgstr "({method}:{name}) autentifikazioa kendu da."
 
 #, fuzzy
 #| msgid "Authentication"
@@ -18930,6 +19603,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 #, fuzzy
@@ -18959,6 +19638,15 @@ msgstr ""
 #| msgid "All components"
 msgid "Invitation to %(project_name)s"
 msgstr "Osagai guztiak"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr ""
@@ -19031,13 +19719,18 @@ msgstr ""
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
+#, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Kendu kontua"
+
 msgid "I understand the consequences, delete this workspace"
 msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -19963,6 +20656,13 @@ msgstr ""
 msgid "Update quality checks"
 msgstr ""
 
+#, fuzzy
+#| msgid "Source code repository"
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Iturburu kodearen biltegia"
+
 msgid "Administrators"
 msgstr ""
 
@@ -20140,6 +20840,11 @@ msgstr ""
 msgid "Inexistent files."
 msgstr ""
 
+#, fuzzy
+#| msgid "Translation key"
+msgid "The GitLab connection needs attention."
+msgstr "Itzulpen gakoa"
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -20287,6 +20992,11 @@ msgid ""
 msgstr ""
 "Kateak automatikoki itzultzen ditu itzulpengintza automatikoa edo beste "
 "osagaietaz baliatuta."
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains too many saved searches."
+msgstr "Ikuskatutako itzulpenak"
 
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
@@ -20536,10 +21246,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Ikuskatutako itzulpenak"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "Tweet this translation"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Txiokatu itzulpen hau"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -20577,6 +21300,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -20674,10 +21404,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "itzulpen %(count)s"
 msgstr[1] "%(count)s itzulpen"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 msgid "Backup file"
 msgstr ""
 
@@ -20764,6 +21490,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "Line %(line)d: %(error)s"
+msgstr "Ikuskatutako itzulpenak"
+
 #, fuzzy
 #| msgid "New password confirmation"
 msgid "Discovery configuration"
@@ -20773,6 +21508,10 @@ msgstr "Pasahitz berriaren berrepena"
 #| msgid "Username or email"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Erabiltzaile-izena edo e-maila"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20799,6 +21538,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Ikuskatutako itzulpenak"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Ikuskatutako itzulpenak"
+
+#, fuzzy
+#| msgid "Source code repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Iturburu kodearen biltegia"
+
+#, fuzzy
+#| msgid "Authentication ({method}:{name}) has been removed."
+msgid "Translation discovery reached a resource limit."
+msgstr "({method}:{name}) autentifikazioa kendu da."
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21807,6 +22567,9 @@ msgstr "Mezu gehiegi bidali dira, mesedez, saia zaitez berriro geroago."
 msgid "You do not have permission to edit this project."
 msgstr "Txiokatu itzulpen hau"
 
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+
 #, fuzzy
 #| msgid "Watched translations"
 msgid "ZIP file containing translations"
@@ -21852,11 +22615,6 @@ msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
-
-#, fuzzy
-#| msgid "Accept"
-msgid "Access"
-msgstr "ONARTU"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -21967,6 +22725,11 @@ msgstr ""
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22185,6 +22948,10 @@ msgstr "Zaindutako proiektuak"
 msgid "A saved search with this name already exists."
 msgstr "Itzulpen gakoa"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Managed projects"
 msgid "Limit languages for %(team)s"
@@ -22297,6 +23064,11 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source code repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Iturburu kodearen biltegia"
 
 #, fuzzy
 #| msgid "Translation key"
@@ -22653,8 +23425,13 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Iruzkin berria"
+
+#, fuzzy
 #| msgid "Source strings"
-msgid "Source needs review"
+msgid "Source issue"
 msgstr "Jatorrizko kateak"
 
 msgid "Merge"
@@ -22989,6 +23766,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Review new source terms"
+msgstr "Jatorrizko kateak"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Glosarioa"
@@ -23019,14 +23804,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Itzulpen gakoa"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -23154,6 +23938,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "All components"
 msgid "Repository path for this component is not valid."
@@ -23222,6 +24011,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "Could not parse translation base file: %s"
+msgstr "Ikuskatutako itzulpenak"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Could not validate the file mask against the base file."
 msgstr "Ikuskatutako itzulpenak"
 
 #, python-brace-format
@@ -23698,6 +24492,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Ikuskatutako itzulpenak"
 
 #, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Ikuskatutako itzulpenak"
+
+#, fuzzy, python-format
 #| msgid "Toggle navigation"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -23739,11 +24538,6 @@ msgstr ""
 #| msgid "Watched translations"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Ikuskatutako itzulpenak"
-
-#, fuzzy
-#| msgid "Permissions"
-msgid "Permission denied."
-msgstr "Baimenak"
 
 #, fuzzy
 #| msgid "Tweet this translation"
@@ -23795,11 +24589,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 #, fuzzy
@@ -23948,11 +24737,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Authentication ({method}:{name}) has been removed."
-msgid "A translation key is required."
-msgstr "({method}:{name}) autentifikazioa kendu da."
-
-#, fuzzy
 #| msgid "Watched translations"
 msgid "Could not find the string in the translation file."
 msgstr "Ikuskatutako itzulpenak"
@@ -24055,14 +24839,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "Password has been changed."
 msgid "The target or permissions changed."
 msgstr "Pasahitza aldatu da."
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24350,6 +25134,11 @@ msgstr "Itzulpen gakoa"
 msgid "Join the translation."
 msgstr "Ikuskatutako itzulpenak"
 
+#, fuzzy
+#| msgid "Tweet this translation"
+msgid "You do not have permission to introduce source terms."
+msgstr "Txiokatu itzulpen hau"
+
 msgid "Source upload is only supported on the source language."
 msgstr ""
 
@@ -24359,6 +25148,11 @@ msgid ""
 msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
+msgstr ""
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
 msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
@@ -24504,11 +25298,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Translation notifications"
-msgid "User not found."
-msgstr "Itzulpenen jakinarazpenak"
 
 #, fuzzy
 #| msgid "Tweet this translation"
@@ -24704,21 +25493,16 @@ msgid "Comment has been resolved."
 msgstr "({method}:{name}) autentifikazioa kendu da."
 
 #, fuzzy
-#| msgid "Source code repository"
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Iturburu kodearen biltegia"
-
-#, fuzzy
 #| msgid "Password has been changed."
 msgid "New string has been added."
 msgstr "Pasahitza aldatu da."
 
 #, fuzzy
-#| msgid "That was not correct, please try again."
-msgid "The component is busy. Please try again."
-msgstr "Hori ez da zuzena, saiatu berriro."
+#| msgid "Source code repository"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Iturburu kodearen biltegia"
 
 #, fuzzy
 #| msgid "Source strings"
@@ -24752,13 +25536,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Source code repository"
 msgid "Another repository operation is already in progress."
-msgstr "Iturburu kodearen biltegia"
-
-#, fuzzy
-#| msgid "Source code repository"
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Iturburu kodearen biltegia"
 
 #, fuzzy
@@ -24969,6 +25746,14 @@ msgstr "Hizkuntzen muga"
 msgid "A language in the category was removed."
 msgstr "Hizkuntzen muga"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Editatu osagaien ezarpenak"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25135,6 +25920,12 @@ msgstr "Txiokatu itzulpen hau"
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25835,6 +26626,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Regular expression is too complex."
+msgstr "Ikuskatutako itzulpenak"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -26161,6 +26957,16 @@ msgstr "Osagaien aurkikuntza"
 
 msgid "Customer care is currently unavailable."
 msgstr ""
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Ikuskatutako itzulpenak"
 
 #, fuzzy, python-brace-format
 #| msgid "Watched translations"
@@ -26591,6 +27397,19 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Your name"
+msgid "Application ID"
+msgstr "Zure izena"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Enter a valid GitLab host."
+msgstr "Itzulitako hizkuntzak"
+
+#, fuzzy
 #| msgid "Source code repository"
 msgid "This will force push changes to the upstream repository."
 msgstr "Iturburu kodearen biltegia"
@@ -26733,6 +27552,100 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+msgid "Group access token"
+msgstr ""
+
+#, fuzzy
+#| msgid "Personal info"
+msgid "Personal OAuth access"
+msgstr "Informazio pertsonala"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Aktibatzeko tokena"
+
+msgid "Revoked"
+msgstr ""
+
+#, fuzzy
+#| msgid "New password confirmation"
+msgid "GitLab (via Weblate integration)"
+msgstr "Pasahitz berriaren berrepena"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "GitLab application saved."
+msgstr "Zure izena"
+
+#, fuzzy
+#| msgid "New translation component"
+msgid "GitLab application credentials removed."
+msgstr "Itzulpen osagai berria"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Autentifikazioa ezeztatuta."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "GitLab account removed."
+msgstr "Zure kontua ezabatu da."
+
+#, fuzzy
+#| msgid "Source code repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Iturburu kodearen biltegia"
+
+#, fuzzy
+#| msgid "Translation key"
+msgid "This GitLab connection already exists."
+msgstr "Itzulpen gakoa"
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Kontu hau ez dago aktibo."
+
+#, fuzzy
+#| msgid "Source strings"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Jatorrizko kateak"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repositories limit"
+msgid "Repository list refreshed."
+msgstr "Biltegien muga"
 
 #, fuzzy
 #| msgid "Source code repository"
@@ -26931,6 +27844,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr ""
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Source code repository"
 msgid "Could not read stored host keys."
@@ -26950,6 +27866,11 @@ msgstr "Iturburu kodearen biltegia"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Source code repository"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Iturburu kodearen biltegia"
 
 #, fuzzy, python-format
 #| msgid "Source strings"
@@ -27554,6 +28475,14 @@ msgstr ""
 msgid "Weblate status"
 msgstr ""
 
+#, fuzzy
+#| msgid "New comment"
+msgid "General"
+msgstr "Iruzkin berria"
+
+msgid "Maintenance"
+msgstr ""
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -27677,6 +28606,11 @@ msgid "Workspace created."
 msgstr "Osagaien zerrenda"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Workspace name"
+msgstr "Itzulitako hizkuntzak"
+
+#, fuzzy
 #| msgid "Source code repository"
 msgid "Weblate workspaces"
 msgstr "Iturburu kodearen biltegia"
@@ -27692,14 +28626,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Kate itzulgarriak"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Name workspace automatically"
+msgstr "Itzulitako hizkuntzak"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Project / Component"
 msgid "Inherited component defaults"
 msgstr "Proiektua / Osagaia"
-
-#, fuzzy
-#| msgid "Translated languages"
-msgid "Workspace name"
-msgstr "Itzulitako hizkuntzak"
 
 #, fuzzy
 #| msgid "Translation notifications"
@@ -27747,6 +28689,16 @@ msgstr ""
 #| msgid "Translation key"
 msgid "The workspace has been removed."
 msgstr "Itzulpen gakoa"
+
+#, fuzzy
+#~| msgid "Translation notifications"
+#~ msgid "User not found."
+#~ msgstr "Itzulpenen jakinarazpenak"
+
+#, fuzzy
+#~| msgid "Source strings"
+#~ msgid "Source needs review"
+#~ msgstr "Jatorrizko kateak"
 
 #, fuzzy
 #~| msgid "Default component list"
@@ -28025,11 +28977,6 @@ msgstr "Itzulpen gakoa"
 #~| msgid "Project / Component"
 #~ msgid "Configure component"
 #~ msgstr "Proiektua / Osagaia"
-
-#, fuzzy
-#~| msgid "Import"
-#~ msgid "Report issue"
-#~ msgstr "Inportatu"
 
 #, fuzzy
 #~| msgid "Password has been changed."
@@ -28366,9 +29313,6 @@ msgstr "Itzulpen gakoa"
 #~ msgid "Edited string"
 #~ msgstr "Jatorrizko kateak"
 
-#~ msgid "Approved string"
-#~ msgstr "Katea onartuta"
-
 #~ msgid "New language"
 #~ msgstr "Hizkuntza berria"
 
@@ -28494,11 +29438,6 @@ msgstr "Itzulpen gakoa"
 #~ msgctxt "Number of projects"
 #~ msgid "Projects"
 #~ msgstr "Proiektuak"
-
-#, fuzzy
-#~| msgid "Account activity"
-#~ msgid "Daily activity"
-#~ msgstr "Kontuaren jarduera"
 
 #, fuzzy
 #~| msgid "All components"
@@ -29048,9 +29987,6 @@ msgstr "Itzulpen gakoa"
 
 #~ msgid "Herero"
 #~ msgstr "herera"
-
-#~ msgid "Interlingua"
-#~ msgstr "interlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "indonesiera"

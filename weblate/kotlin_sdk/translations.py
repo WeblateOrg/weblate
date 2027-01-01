@@ -6,12 +6,14 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import TYPE_CHECKING, NamedTuple, cast
 from xml.sax.saxutils import escape
 
 from arsc_writer import ResourceValue, Text, android_text
 from lxml import etree
 
+from weblate.formats.limits import translation_max_size
 from weblate.utils.state import STATE_READONLY, STATE_TRANSLATED
 
 if TYPE_CHECKING:
@@ -29,6 +31,23 @@ class LocaleValues(NamedTuple):
 class LocaleSnapshot(NamedTuple):
     language: str
     values: LocaleValues
+
+
+def serialize_children(element: etree._Element) -> str:
+    """Serialize markup without repeating unused ancestor namespaces."""
+    copied = deepcopy(element)
+    limit = translation_max_size()
+    size = 0
+    result = []
+    for child in list(copied):
+        copied.remove(child)
+        markup = etree.tostring(child, encoding="unicode")
+        size += len(markup.encode("utf-8"))
+        if size > limit:
+            msg = "Kotlin SDK string markup exceeds the translation file size limit."
+            raise ValueError(msg)
+        result.append(markup)
+    return "".join(result)
 
 
 def get_resource_references(wrapper: AndroidUnit) -> dict[str | None, str]:
@@ -106,9 +125,9 @@ def extract_locale(
                 resource_name: str = name,
             ) -> Text | None:
                 raw = (
-                    escape(element.text or "") if len(element) else element.text or ""
-                ) + "".join(
-                    etree.tostring(child, encoding="unicode") for child in element
+                    escape(element.text or "") + serialize_children(element)
+                    if len(element)
+                    else element.text or ""
                 )
                 decoded = android_text(raw, markup=bool(len(element)))
                 if raw.startswith(("@", "?")) or decoded.value == references.get(

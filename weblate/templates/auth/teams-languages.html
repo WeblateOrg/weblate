@@ -1,9 +1,9 @@
-{% load i18n %}
+{% load i18n translations %}
 
 {% if group.language_selection %}
   <em>{% translate "All languages" %}</em>
 {% else %}
-  {% for language in group.languages.all %}
+  {% for language in group.languages.all|sort_languages %}
     <span class="badge text-bg-secondary" title="{{ language.code }}">{{ language }}</span>
   {% endfor %}
 {% endif %}

@@ -1,4 +1,4 @@
-{% load i18n icons %}
+{% load i18n %}
 
 <div class="btn-group search-group sort-field" role="group">
   <div class="btn-group" role="group">
@@ -28,10 +28,5 @@
       {% endfor %}
     </ul>
   </div>
-  <div class="btn-group" role="group">
-    <button type="button" class="btn btn-outline-primary search-field query-sort-toggle">
-      <span class="search-icon asc active">{% icon "sort-ascending.svg" %}</span>
-      <span class="search-icon desc">{% icon "sort-descending.svg" %}</span>
-    </button>
-  </div>
+  <div class="btn-group" role="group">{% include "snippets/sort-toggle.html" %}</div>
 </div>

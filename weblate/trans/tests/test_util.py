@@ -246,6 +246,19 @@ class BackendErrorSanitizationTest(SimpleTestCase):
 
         self.assertEqual(sanitized, "messages.po:123: unknown keyword")
 
+    def test_strip_url_after_scheme_characters(self) -> None:
+        sanitized = sanitize_backend_error_message(
+            "fatal: 1https://internal.example.net/repo.git and "
+            "git+ssh://internal.example.net/repo.git"
+        )
+
+        self.assertEqual(sanitized, "fatal: repository URL and repository URL")
+
+    def test_long_word_without_url(self) -> None:
+        for word in ("A" * 200_000, "1a" * 100_000):
+            message = f"Syntax error on line 1: '{word}'"
+            self.assertEqual(sanitize_backend_error_message(message), message)
+
     def test_preserve_repo_relative_refs(self) -> None:
         sanitized = sanitize_backend_error_message(
             "fatal: couldn't find remote ref refs/heads/main",

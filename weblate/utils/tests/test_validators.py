@@ -7,25 +7,31 @@ from __future__ import annotations
 import asyncio
 import base64
 import os
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.test import SimpleTestCase
-from django.test.utils import override_settings
+from django.db import connection
+from django.test import SimpleTestCase, TestCase
+from django.test.utils import CaptureQueriesContext, override_settings
 
 from weblate.utils.outbound import (
+    _bounded_getaddrinfo,
     async_resolve_runtime_hostname,
+    resolve_runtime_hostname,
     validate_runtime_ip,
     validate_runtime_url,
 )
 from weblate.utils.render import validate_editor, validate_repoweb
+from weblate.utils.tests.network import mock_dns
 from weblate.utils.validators import (
     EmailValidator,
     WeblateServiceURLValidator,
     WeblateURLValidator,
     clean_fullname,
+    resolve_repo_hostname,
     resolve_repo_url,
     validate_asset_url,
     validate_backup_path,
@@ -35,6 +41,7 @@ from weblate.utils.validators import (
     validate_fedora_messaging_url,
     validate_filename,
     validate_fullname,
+    validate_language_aliases,
     validate_machinery_hostname,
     validate_machinery_url,
     validate_profile_url,
@@ -50,6 +57,23 @@ from weblate.utils.validators import (
 if TYPE_CHECKING:
     from collections.abc import Callable
     from unittest.mock import Mock
+
+
+class LanguageAliasValidationTest(TestCase):
+    def test_language_lookups_do_not_scale_queries(self) -> None:
+        with CaptureQueriesContext(connection) as queries:
+            validate_language_aliases(
+                ",".join(["a:en"] * 50 + [f"a:q{i:04d}" for i in range(50)])
+            )
+        self.assertEqual(len(queries), 1)
+
+    def test_invalid_syntax_skips_language_query(self) -> None:
+        with (
+            CaptureQueriesContext(connection) as queries,
+            self.assertRaises(ValidationError),
+        ):
+            validate_language_aliases("invalid")
+        self.assertEqual(len(queries), 0)
 
 
 class EditorValidatorTest(SimpleTestCase):
@@ -102,6 +126,9 @@ class FullNameCleanTest(SimpleTestCase):
     def test_crud(self) -> None:
         with self.assertRaises(ValidationError):
             validate_fullname(".")
+        with self.assertRaises(ValidationError):
+            validate_fullname(", ,")
+        validate_fullname("Last, First")
 
     def test_html(self) -> None:
         with self.assertRaises(ValidationError):
@@ -307,7 +334,7 @@ class WebhookURLTest(SimpleTestCase):
     def test_mixed_public_and_private_resolution_rejected(self) -> None:
         with (
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[
                     (0, 0, 0, "", ("93.184.216.34", 443)),
                     (0, 0, 0, "", ("127.0.0.1", 443)),
@@ -444,6 +471,7 @@ class FedoraMessagingURLTest(SimpleTestCase):
 
 
 class WebsiteTest(SimpleTestCase):
+    @mock_dns("weblate.org")
     def test_regexp(self) -> None:
         validate_project_web("https://weblate.org")
         with (
@@ -840,6 +868,54 @@ class FediverseURLTest(SimpleTestCase):
 
 
 class OutboundAddressValidationTest(SimpleTestCase):
+    @override_settings(
+        VCS_ALLOW_HOSTS=[], VCS_PRIVATE_ALLOWLIST=[], VCS_RESTRICT_PRIVATE=True
+    )
+    def test_repository_resolution_uses_validation_deadline(self) -> None:
+        with (
+            patch(
+                "weblate.vcs.validation.remaining_validation_timeout",
+                return_value=0.25,
+            ),
+            patch(
+                "weblate.utils.outbound._bounded_getaddrinfo",
+                return_value=[(0, 0, 0, "", ("93.184.216.34", 0))],
+            ) as resolver,
+        ):
+            self.assertEqual(resolve_repo_hostname("example.org"), ("93.184.216.34",))
+            resolver.assert_called_once_with("example.org", 0.25)
+
+    def test_bounded_resolution_validates_returned_address(self) -> None:
+        with patch(
+            "weblate.utils.outbound._bounded_getaddrinfo",
+            return_value=[(0, 0, 0, "", ("93.184.216.34", 0))],
+        ) as resolver:
+            self.assertEqual(
+                resolve_runtime_hostname(
+                    "example.org", allow_private_targets=False, timeout=0.5
+                ),
+                ("93.184.216.34",),
+            )
+            resolver.assert_called_once_with("example.org", 0.5)
+
+        with (
+            patch(
+                "weblate.utils.outbound._bounded_getaddrinfo",
+                return_value=[(0, 0, 0, "", ("127.0.0.1", 0))],
+            ),
+            self.assertRaises(ValidationError),
+        ):
+            resolve_runtime_hostname(
+                "example.org", allow_private_targets=False, timeout=0.5
+            )
+
+    @patch("weblate.utils.outbound.subprocess.run")
+    def test_bounded_resolution_times_out(self, run: Mock) -> None:
+        run.side_effect = subprocess.TimeoutExpired("resolver", 0.1)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            _bounded_getaddrinfo("example.org", 0.1)
+        self.assertEqual(run.call_args.kwargs["timeout"], 0.1)
+
     @patch("weblate.utils.outbound.get_running_loop")
     def test_async_resolve_runtime_hostname(self, mocked_get_loop: Mock) -> None:
         resolver = AsyncMock(
@@ -969,7 +1045,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
             with (
                 self.subTest(character=repr(character)),
                 patch("weblate.vcs.ssh.resolve_ssh_destination") as resolve_destination,
-                patch("weblate.utils.outbound.socket.getaddrinfo") as getaddrinfo,
+                patch("weblate.utils.outbound._bounded_getaddrinfo") as getaddrinfo,
                 self.assertRaisesMessage(
                     ValidationError, "Repository URL contains unsafe characters."
                 ),
@@ -981,7 +1057,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
             getaddrinfo.assert_not_called()
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo",
+        "weblate.utils.outbound._bounded_getaddrinfo",
         return_value=[
             (0, 0, 0, "", ("93.184.216.34", 443)),
             (0, 0, 0, "", ("2001:4860:4860::8888", 443, 0, 0)),
@@ -999,6 +1075,27 @@ class RepoURLValidationTestCase(SimpleTestCase):
         self.assertEqual(target.port, 443)
         self.assertEqual(target.addresses, ("93.184.216.34", "2001:4860:4860::8888"))
         self.assertTrue(target.requires_pinning)
+
+    @override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"})
+    def test_repo_url_rejects_host_changed_by_python_lowercase(self) -> None:
+        with patch("weblate.utils.outbound._bounded_getaddrinfo") as getaddrinfo:
+            for url in (
+                "https://ΟΣ-x.example/repo.git",
+                "https://user:pass@ΟΣ-x.example:8443/repo.git",
+                "git@ΟΣ-x.example:repo.git",
+            ):
+                with self.subTest(url=url), self.assertRaises(ValidationError) as error:
+                    resolve_repo_url(url)
+                self.assertEqual(error.exception.code, "url_parse_invalid")
+            getaddrinfo.assert_not_called()
+
+    @override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_RESTRICT_PRIVATE=False)
+    def test_repo_url_accepts_ascii_case_with_underscore(self) -> None:
+        target = resolve_repo_url("git@Build_Server:repo.git")
+
+        self.assertIsNotNone(target)
+        assert target is not None
+        self.assertEqual(target.hostname, "build_server")
 
     def test_file_rejected(self) -> None:
         with (
@@ -1092,7 +1189,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
                 validate_repo_url(url)
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo",
+        "weblate.utils.outbound._bounded_getaddrinfo",
         return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
     )
     def test_https(self, mocked_getaddrinfo: Mock) -> None:
@@ -1115,7 +1212,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
                 validate_repo_url("https://user@gitlab.com/weblate.git")
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo",
+        "weblate.utils.outbound._bounded_getaddrinfo",
         return_value=[(0, 0, 0, "", ("93.184.216.34", 22))],
     )
     def test_ssh(self, mocked_getaddrinfo: Mock) -> None:
@@ -1171,7 +1268,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
                 return_value=("effective.example", 2222),
             ) as resolve_destination,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("93.184.216.34", 2222))],
             ) as getaddrinfo,
         ):
@@ -1206,11 +1303,74 @@ class RepoURLValidationTestCase(SimpleTestCase):
             with self.assertRaises(ValidationError):
                 validate_repo_url("user@gitlab.com/weblate.git")
 
+    def test_ssh_allow_git_host(self) -> None:
+        """The host policy applies to the host Git connects to."""
+        with override_settings(
+            VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_ALLOW_HOSTS={"example.com"}
+        ):
+            for url in (
+                # Git percent-decodes the URL before looking for the host
+                "ssh://internal.example%2f@example.com/repo.git",
+                "ssh://internal.example:2222%2f@example.com/repo.git",
+                "ssh://internal.example%3a2222%2F@example.com/repo.git",
+                "ssh://internal.example%2F%40example.com/repo.git",
+                "ssh://git@%5binternal.example:2222%5d@example.com/repo.git",
+                "ssh://example.com%3a2222/repo.git",
+                # Git ends the host at the path only
+                "ssh://example.com?@internal.example/repo.git",
+                "ssh://example.com#@internal.example:2222/repo.git",
+                "example.com?@internal.example:repo.git",
+                # Git accepts a bracketed host after any user name
+                "ssh://example.com/user@[internal.example]:2222/repo.git",
+                "ssh://example.com/repo.git?user@[internal.example]/repo.git",
+                "git@example.com:path/user@[internal.example]:repo.git",
+                # Git ends the host at the first colon
+                "git@internal.example:user@example.com/repo.git",
+                # Git does not read a port after a password
+                "ssh://user:password@example.com:2222/repo.git",
+                # Git does not ignore whitespace
+                "ssh://exam\tple.com/repo.git",
+                "ssh:/\t/example.com/repo.git",
+                "ss\th://example.com/repo.git",
+            ):
+                with self.subTest(url=url), self.assertRaises(ValidationError):
+                    validate_repo_url(url)
+
+    def test_ssh_git_host(self) -> None:
+        with override_settings(
+            VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_ALLOW_HOSTS={"example.com"}
+        ):
+            for url, port in (
+                ("ssh://user%40corp@Example.com:2222/repo.git", 2222),
+                ("ssh://user:password@example.com/user@internal.example", 22),
+                ("ssh://example.com:/repo.git?ref=main#fragment", 22),
+                ("git@example.com:user@internal.example/repo.git", 22),
+                ("git@example.com:2222/repo.git", 22),
+            ):
+                with self.subTest(url=url):
+                    target = resolve_repo_url(url)
+                    assert target is not None
+                    self.assertEqual(target.hostname, "example.com")
+                    self.assertEqual(target.port, port)
+        with override_settings(
+            VCS_ALLOW_SCHEMES={"https", "ssh"}, VCS_ALLOW_HOSTS={"2001:db8::1"}
+        ):
+            for url, port in (
+                ("ssh://git@[2001:db8::1]:2222/repo.git", 2222),
+                ("git@[2001:db8::1]:repo.git", 22),
+                ("[2001:db8::1]:repo.git", 22),
+            ):
+                with self.subTest(url=url):
+                    target = resolve_repo_url(url)
+                    assert target is not None
+                    self.assertEqual(target.hostname, "2001:db8::1")
+                    self.assertEqual(target.port, port)
+
     def test_private(self) -> None:
         with (
             override_settings(VCS_ALLOW_SCHEMES={"https", "ssh"}),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(ValidationError) as error,
@@ -1225,14 +1385,14 @@ class RepoURLValidationTestCase(SimpleTestCase):
                 VCS_RESTRICT_PRIVATE=False,
             ),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
         ):
             validate_repo_url("https://private.example/repo.git")
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo",
+        "weblate.utils.outbound._bounded_getaddrinfo",
         side_effect=OSError("Name or service not known"),
     )
     def test_unresolved_rejected(self, mocked_getaddrinfo: Mock) -> None:
@@ -1243,10 +1403,10 @@ class RepoURLValidationTestCase(SimpleTestCase):
             validate_repo_url("https://unresolved.example/repo.git")
 
         self.assertIn("Could not resolve the URL domain", str(error.exception))
-        mocked_getaddrinfo.assert_called_once_with("unresolved.example", None, type=1)
+        mocked_getaddrinfo.assert_called_once_with("unresolved.example", 30)
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo",
+        "weblate.utils.outbound._bounded_getaddrinfo",
         side_effect=OSError("Name or service not known"),
     )
     def test_proxy_resolves_repository_hostname(self, mocked_getaddrinfo: Mock) -> None:
@@ -1278,7 +1438,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
             validate_repo_url("https://127.0.0.1/repo.git")
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo",
+        "weblate.utils.outbound._bounded_getaddrinfo",
         side_effect=OSError("Name or service not known"),
     )
     def test_unresolved_allowlisted_host(self, mocked_getaddrinfo: Mock) -> None:
@@ -1297,7 +1457,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
                 VCS_ALLOW_HOSTS={"private.example"},
             ),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
         ):
@@ -1316,7 +1476,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
         self.assertFalse(target.requires_pinning)
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo",
+        "weblate.utils.outbound._bounded_getaddrinfo",
         return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
     )
     def test_private_allowlist_preserves_public_hosts(
@@ -1357,7 +1517,7 @@ class RepoURLValidationTestCase(SimpleTestCase):
                 return_value=("private.example", 22),
             ),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 22))],
             ),
             self.assertRaises(ValidationError) as error,

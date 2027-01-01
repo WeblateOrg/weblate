@@ -217,8 +217,8 @@ Needs rewriting
 Needs checking
    State used for source/template strings that need developer review. It is
    typically set for new source strings imported from the VCS when the
-   Source edit addon is enabled, or when a source string is reported for
-   checking.
+   Source edit addon is enabled, or when the :ref:`check-source-issue` check
+   is enforced on a writable source string.
 Translated / Waiting for review
     Translation is made. The translated state is shown as "Waiting for review" if reviews are enabled.
 Approved
@@ -609,19 +609,20 @@ them into a single translation, which is then used as a baseline for other work.
 Source strings reviews
 ----------------------
 
-With :ref:`project-source_review` enabled, the review process can be applied for
-source strings. Once enabled, users can report issues with source strings.
-The actual process depends on whether bilingual or monolingual formats are in use.
+With :ref:`project-source_review` enabled, choose :guilabel:`Report issue with the source string`
+when adding a comment. Weblate records the report on the source string used
+for your translation, including an intermediate source language if configured.
 
-For monolingual formats, source string review functions similarly to
-:ref:`reviews` — once an issue with a source string is reported, the source
-string is marked as :guilabel:`Needs editing`.
+For both monolingual and bilingual formats, search for ``check:source_issue``
+to find strings with the :ref:`check-source-issue` check. Review the comments
+and correct the source in Weblate or in the upstream repository.
+Resolve each report when you have addressed it. Resolving or deleting the
+last open report clears the check. Editing the text alone keeps the report open.
 
-Bilingual formats do not allow direct editing of source strings (these
-are typically extracted directly from the source code). In this case, a
-:guilabel:`Source needs review` label is attached to strings reported by
-translators. You should review such strings and either edit them in the source
-code, or remove the label.
+Reporting an issue preserves approval by default. To reopen editable strings
+automatically, add :guilabel:`Reported source issue` to
+:ref:`component-enforced_checks`. Reviewers must approve these strings again
+after resolving the reports.
 
 .. seealso::
 

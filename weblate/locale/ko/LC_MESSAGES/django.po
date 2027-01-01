@@ -12,21 +12,23 @@
 # Hyeonjeong Lee <h9101654@gmail.com>, 2026.
 # PICOPress <picopress@users.noreply.hosted.weblate.org>, 2026.
 # justcontributor <kty5663@gmail.com>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
-# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
+# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026, 2027.
 # suyeon kim <tndusdl3579@gmail.com>, 2026.
 # suyeon kim <suyeonkim20@users.noreply.hosted.weblate.org>, 2026.
 # justcontributor <kty5663@users.noreply.hosted.weblate.org>, 2026.
 # 김신애 <svikim1227@users.noreply.hosted.weblate.org>, 2026.
 # Hyeonjeong Lee <hayden@users.noreply.hosted.weblate.org>, 2026.
+# 나플 <napple7724@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-12-02 09:20+0000\n"
-"Last-Translator: Hyeonjeong Lee <hayden@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:04+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Korean <https://hosted.weblate.org/projects/weblate/"
 "application/ko/>\n"
 "Language: ko\n"
@@ -34,7 +36,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -43,10 +45,8 @@ msgstr "없음"
 msgid "User avatar"
 msgstr "사용자 아바타"
 
-#, fuzzy
-#| msgid "Too many suggestions ({count}). Please contact an administrator."
 msgid "The saved submission could not be completed. Please submit it again."
-msgstr "제안 수({count})가 너무 많습니다. 관리자에게 문의하세요."
+msgstr "저장된 제출 항목을 완료하지 못했습니다. 다시 시도해 주세요."
 
 msgid "No notification"
 msgstr "알림 없음"
@@ -105,20 +105,20 @@ msgstr "일반 알림 설정 가져오기"
 msgid "Import commit identity choices"
 msgstr "커밋 신원 선택 불러오기"
 
-#, fuzzy
-#| msgid "Uploaded file is too big."
 msgid "The user data file is too large."
-msgstr "업로드된 파일이 너무 큽니다."
-
-#, fuzzy, python-format
-#| msgid "The uploaded image was invalid."
-msgid "The uploaded file is not valid user data: %s"
-msgstr "업로드된 이미지가 유효하지 않습니다."
+msgstr "사용자 데이터 파일이 너무 큽니다."
 
 #, fuzzy
 #| msgid "The ZIP file contains too many entries."
-msgid "The uploaded file contains too many settings."
+msgid "The uploaded file contains too many saved searches."
 msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+
+#, python-format
+msgid "The uploaded file is not valid user data: %s"
+msgstr "업로드한 파일이 유효한 사용자 데이터가 아닙니다: %s"
+
+msgid "The uploaded file contains too many settings."
+msgstr "업로드한 파일에 너무 많은 설정이 포함되어 있습니다."
 
 msgid "Commit e-mail"
 msgstr "커밋 이메일"
@@ -240,7 +240,9 @@ msgstr "비밀번호가 변경되었습니다."
 msgid "User to add"
 msgstr "추가할 사용자"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "기존 Weblate 계정 이름 또는 이메일 주소를 입력하세요."
 
 msgid "Current password"
@@ -477,6 +479,14 @@ msgstr "비밀번호 재설정 확인됨, 기존 비밀번호 비활성화됨."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "{method}({name})을(를) 사용한 로그인 설정됨."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -743,43 +753,29 @@ msgctxt "User agent device type"
 msgid "iOS-Device"
 msgstr "iOS 기기"
 
-#, fuzzy
-#| msgid "site wide"
 msgid "Site-wide"
 msgstr "사이트 전체"
 
 msgid "Workspace"
 msgstr "작업공간"
 
-#, fuzzy
-#| msgid "Backup created"
 msgid "Team created"
-msgstr "백업 생성됨"
+msgstr "팀 생성됨"
 
-#, fuzzy
-#| msgid "Last change"
 msgid "Team changed"
-msgstr "최종 변경"
+msgstr "팀 변경됨"
 
-#, fuzzy
-#| msgid "Font deleted."
 msgid "Team deleted"
-msgstr "글꼴이 삭제되었습니다."
+msgstr "팀 삭제됨"
 
-#, fuzzy
-#| msgid "Label added"
 msgid "Team member added"
-msgstr "레이블 추가됨"
+msgstr "팀원 추가됨"
 
-#, fuzzy
-#| msgid "Label removed"
 msgid "Team member removed"
-msgstr "레이블 제거됨"
+msgstr "팀원 제거됨"
 
-#, fuzzy
-#| msgid "User access changed"
 msgid "Team member access changed"
-msgstr "사용자 접근 변경됨"
+msgstr "팀원 접근 변경됨"
 
 msgid "Account activity"
 msgstr "계정 활동"
@@ -1036,10 +1032,8 @@ msgstr "계정 이름 사용"
 msgid "Please provide an e-mail address for submitting translations."
 msgstr "번역을 제출하려면 이메일 주소를 입력하세요."
 
-#, fuzzy
-#| msgid "No matching strings found."
 msgid "No matching subscription."
-msgstr "일치하는 문자열이 없습니다."
+msgstr "일치하는 구독이 없습니다."
 
 #, fuzzy
 #| msgid "Inactive users can not be assigned to teams."
@@ -1202,11 +1196,9 @@ msgctxt "Notification name"
 msgid "String you contributed to received a comment"
 msgstr "기여한 문자열에 대한 의견"
 
-#, fuzzy
-#| msgid "Strings with source comments"
 msgctxt "Notification name"
 msgid "Strings you contributed to received comments"
-msgstr "원본 주석이 있는 문자열"
+msgstr "기여한 문자열에 대한 의견"
 
 msgctxt "Notification name"
 msgid "String was edited by user"
@@ -1320,7 +1312,9 @@ msgstr[0] "비밀번호는 최대 %(max_length)d자까지만 가능합니다."
 msgid "Can not reuse previously used password."
 msgstr "이전에 사용한 비밀번호를 다시 사용할 수 없습니다."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "과거에 사용한 비밀번호와 일치해서는 안 됩니다."
 
 msgid "The registration link has been invalidated."
@@ -1378,10 +1372,8 @@ msgstr ""
 "이 이메일은 더 이상 인증된 계정에 속하지 않으며, 이미 {0}(으)로 변경되었습니"
 "다."
 
-#, fuzzy
-#| msgid "Use security key (WebAuthn)"
 msgid "Use a passkey or security key (WebAuthn)"
-msgstr "보안 키 사용 (WebAuthn)"
+msgstr "패스키 또는 보안 키 사용 (WebAuthn)"
 
 msgid "Use authentication app (TOTP)"
 msgstr "인증 앱 사용 (TOTP)"
@@ -1404,11 +1396,8 @@ msgstr "어두운 테마"
 msgid "Please confirm your identity using a second factor before proceeding."
 msgstr "진행하기 전 2단계 인증으로 본인 확인을 완료해 주세요."
 
-#, fuzzy
-#| msgid ""
-#| "Please confirm your identity using a second factor before proceeding."
 msgid "Please confirm your identity before proceeding."
-msgstr "진행하기 전 2단계 인증으로 본인 확인을 완료해 주세요."
+msgstr "진행하기 전 본인 확인을 완료해 주세요."
 
 #, python-format
 msgid "Security key (%s)"
@@ -1445,6 +1434,9 @@ msgstr "프로필이 업데이트되었습니다."
 
 msgid "User profile"
 msgstr "사용자 프로필"
+
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
 
 msgid "Your account has been removed."
 msgstr "계정이 삭제되었습니다."
@@ -1528,6 +1520,9 @@ msgstr "비밀번호 지정"
 msgid "Password reset has been already completed."
 msgstr "비밀번호 재설정이 이미 완료되었습니다."
 
+msgid "Too many password reset attempts. Please try again later."
+msgstr "비밀번호 초기화 시도가 너무 많습니다. 잠시 후 다시 시도하세요."
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1535,16 +1530,22 @@ msgstr ""
 msgid " and %s more"
 msgstr ""
 
-#, fuzzy, python-format
-#| msgid "String could not be propagated to %d component."
-#| msgid_plural "String could not be propagated to %d components."
+#, python-format
 msgid "Some settings could not be imported: %s"
-msgstr "문자열을 %d개 구성요소로 전파할 수 없습니다."
+msgstr "일부 설정을 가져올 수 없습니다: %s"
+
+msgid "Your settings have been imported."
+msgstr "설정을 가져왔습니다."
 
 #, fuzzy
-#| msgid "Your profile has been updated."
-msgid "Your settings have been imported."
-msgstr "프로필이 업데이트되었습니다."
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "모든 저장소가 정리되었습니다."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "번역이 제거되었습니다."
 
 msgid "Could not remove user identity"
 msgstr "사용자 ID를 제거할 수 없습니다"
@@ -2173,10 +2174,8 @@ msgstr ""
 msgid "Comment extraction"
 msgstr "구성요소 경고"
 
-#, fuzzy
-#| msgid "words"
 msgid "Keywords"
-msgstr "단어"
+msgstr "키워드"
 
 msgid "Checks and ITS data"
 msgstr ""
@@ -2236,10 +2235,8 @@ msgstr ""
 "으로 해석됩니다. 매니페스트 옆에 POTFILES.skip이 있으면 나열된 파일이 추출에"
 "서 제외됩니다."
 
-#, fuzzy
-#| msgid "Font file"
 msgid "Input files"
-msgstr "글꼴 파일"
+msgstr "입력 파일"
 
 msgid "Invalid symbolic link in a repository."
 msgstr "저장소에 잘못된 심볼릭 링크가 있습니다."
@@ -2392,6 +2389,42 @@ msgstr "위의 작업이 올바른지 확인합니다"
 msgid "Please review and confirm the missing language changes."
 msgstr "누락된 언어 변경 사항을 검토하고 확인하세요."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Weblate 둘러보기"
+
+msgid "Regular expression"
+msgstr "정규 표현식"
+
+msgid "File format"
+msgstr "파일 형식"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "사용자 데이터 다운로드"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "제외할 작성자(사용자 이름)"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "번역 파일과 일치시킬 정규 표현식"
 
@@ -2402,16 +2435,14 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "파일 형식"
-
 msgid "Customize the component name"
 msgstr "구성요소 이름 사용자 정의"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
-"Django 템플릿 구문을 사용하세요. 이 템플릿에 {{ component }}가 포함되어야 합"
-"니다."
 
 msgid "Define the monolingual base filename"
 msgstr "단일 언어 기본 파일명 정의"
@@ -2497,6 +2528,11 @@ msgstr "일반 프리셋: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "형식 프리셋 없음"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "자동으로 언어 파일 추가"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "단일 언어 기본: %(base)s"
@@ -2552,6 +2588,35 @@ msgid ""
 "template."
 msgstr ""
 "중첩된 Java 프로퍼티 레이아웃과 일치하며 구성요소 이름 템플릿도 채웁니다."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s개의 복구 코드를 사용할 수 있습니다."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "제한된 구성요소"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Automattic 구성요소 형식"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2686,6 +2751,14 @@ msgstr "뒤에 추가되는 고정 텍스트"
 #| msgid "Text direction"
 msgid "Text expansion"
 msgstr "텍스트 방향"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "가중치 값은 0과 1 사이여야 합니다: %s"
 
 msgid "The source and target have to be different languages."
 msgstr "원문과 대상은 다른 언어여야 합니다."
@@ -2919,6 +2992,21 @@ msgstr "ITS 규칙 파일에 XPath 표현식이 포함되어 있습니다."
 
 msgid "ITS XPath expression is too long."
 msgstr "ITS XPath 표현식이 너무 깁니다."
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "ITS 규칙 파일이 너무 큽니다."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "ITS 규칙 파일에 너무 많은 요소가 포함되어 있습니다."
 
 msgid "Too many ITS rule files."
 msgstr "ITS 규칙 파일이 너무 많습니다."
@@ -3403,11 +3491,6 @@ msgstr "작업을 수행하기 위한 잠금을 얻을 수 없습니다."
 
 msgid "Specified unit id is not a translation source unit."
 msgstr "지정한 유닛 ID는 번역 원문 유닛이 아닙니다."
-
-#, fuzzy
-#| msgid "Search query is too complex."
-msgid "Regular expression is too complex."
-msgstr "검색 쿼리가 너무 복잡합니다."
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -3984,6 +4067,12 @@ msgstr "%(details)s; 외 %(count)d개 더"
 msgid "User invitation e-mail was sent."
 msgstr "사용자 초대 이메일이 발송되었습니다."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 msgid "E-mail addresses"
 msgstr "이메일 주소"
 
@@ -4193,11 +4282,22 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "사용자 차단에 대한 내부 메모로, 당사자에게는 보이지 않습니다."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "기존 Weblate 계정 이름 또는 이메일 주소를 입력하세요."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "사용자의 사용자 이름을 제안하세요. 나중에 변경할 수 있습니다."
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "사용자의 성명을 제안하세요. 나중에 변경할 수 있습니다."
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
 
 #, fuzzy
 #| msgid "You do not have permission to edit the target workspace."
@@ -4318,6 +4418,9 @@ msgstr "대신 원문 언어에 문자열을 추가하세요."
 msgid "Adding strings is disabled in the component configuration."
 msgstr "구성요소 설정에서 문자열 추가가 비활성화되어 있습니다."
 
+msgid "Only reviewers can change approved strings."
+msgstr "검토자만 승인된 문자열을 변경할 수 있습니다."
+
 #, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
 msgid "Editing source strings is disabled in the component configuration."
@@ -4334,6 +4437,9 @@ msgstr "대상 작업공간을 편집할 권한이 없습니다."
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "용어 번역을 제거할 수 없습니다. 대신 원문 문자열을 제거하세요."
+
+msgid "Propose this source term for review before adding it."
+msgstr ""
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "구성요소 설정에서 새 번역 추가가 비활성화되어 있습니다."
@@ -4414,6 +4520,11 @@ msgstr "사용자 초대가 제거되었습니다."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "초대를 수락하려면 등록을 완료해 주세요."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "다음으로 계정 만들기:"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -4913,12 +5024,15 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr "이러한 결제 항목은 병합할 수 없습니다."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr "긴급"
 
@@ -5625,6 +5739,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -5906,6 +6023,11 @@ msgstr "다음 reStructuredText 마크업이 불필요하게 추가되었습니�
 msgid "The reStructuredText is too long to check."
 msgstr "원문 문자열을 검토해야 합니다."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "원문 문자열을 검토해야 합니다."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText 구문 오류"
 
@@ -5947,14 +6069,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "번역의 XML 태그가 원문과 일치하지 않습니다."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "자리 표시자"
 
 msgid "Translation is missing some placeholders."
 msgstr "번역에 일부 자리 표시자가 없습니다."
-
-msgid "Regular expression"
-msgstr "정규 표현식"
 
 msgid "Translation does not match regular expression."
 msgstr "번역이 정규 표현식과 일치하지 않습니다."
@@ -6048,6 +6172,14 @@ msgstr "장기 미번역"
 msgid "The string has not been translated for a long time."
 msgstr "해당 문자열이 오랫동안 번역되지 않았습니다."
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "문제 보고"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "실패한 검사"
 
@@ -6064,6 +6196,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "원문 문자열을 편집할 수 없습니다."
 
 msgid "Font style"
 msgstr "글꼴 스타일"
@@ -6097,6 +6234,11 @@ msgstr "글꼴"
 #| msgid "Parent category has to be in the same project!"
 msgid "Font has to be in the same project as the font group."
 msgstr "상위 카테고리는 동일한 프로젝트에 있어야 합니다!"
+
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "결제 플랜의 한도를 초과했습니다."
 
 msgid "Unsupported file format."
 msgstr "지원되지 않는 파일 형식입니다."
@@ -6385,6 +6527,14 @@ msgstr "이 키는 기존의 계층형 키와 충돌합니다."
 msgid "JSON file"
 msgstr "JSON 파일"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON 파일"
@@ -6519,6 +6669,14 @@ msgstr "Haiku catkeys"
 msgid "Stringsdict file"
 msgstr "Stringsdict 파일"
 
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "HTML {tag} 태그에 일치하는 종료 태그 {end}가 없습니다."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Fluent 파일"
@@ -6609,12 +6767,77 @@ msgstr "잘못된 정수 목록입니다!"
 msgid "Glossary"
 msgstr "용어집"
 
+#, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "원문 문자열"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "문맥"
+
+msgid "Explanation"
+msgstr "설명"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "제안된 번역"
+
+#, fuzzy
+#| msgid "Select all source strings"
+msgid "Select an existing term in this glossary."
+msgstr "모든 원문 문자열 선택"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "번역 프로젝트가 제거되었습니다"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "접근 권한이 거부되었습니다"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "다른 백그라운드 작업이 진행 중이므로 용어집에 단어를 추가할 수 없습니다. 나중"
 "에 다시 시도해 주세요."
+
+#, fuzzy
+#| msgid "This component is already shared in %s."
+msgid "The component is busy. Please try again."
+msgstr "이 구성요소는 이미 %s에서 공유되고 있습니다."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "이 서비스는 사이트 전체에 설치되어 있습니다."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "번역을 테스트할 수 있는 곳 또는 번역 배포 일정."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "용어집 용어"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -6708,6 +6931,9 @@ msgstr "언어 제한 없음"
 
 msgid "Enter a valid language code."
 msgstr "유효한 언어 코드를 입력하세요."
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr "언어명"
@@ -7858,6 +8084,10 @@ msgid "Personal file"
 msgstr "개인 파일"
 
 #, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
+#, python-format
 msgid "Unsupported file extension: %s"
 msgstr "지원되지 않는 파일 확장자: %s"
 
@@ -8386,6 +8616,11 @@ msgstr "새 이메일 주소 추가 및 인증"
 msgid "Confirm"
 msgstr "확인"
 
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
+
 msgid "Contact server administrators"
 msgstr "서버 관리자에게 연락하기"
 
@@ -8706,7 +8941,7 @@ msgid "Component exceptions"
 msgstr "구성요소 경고"
 
 msgid "One-time"
-msgstr "단발성"
+msgstr "일회성"
 
 msgid ""
 "No inherited subscription. Matching settings are listed under component "
@@ -8962,11 +9197,10 @@ msgstr "보안 키 (WebAuthn)"
 msgid "No WebAuthn keys registered yet."
 msgstr "등록된 WebAuthn 키가 없습니다."
 
-#, fuzzy, python-format
-#| msgid "The security key %s was registered."
+#, python-format
 msgid "%(count)s security key registered."
 msgid_plural "%(count)s security keys registered."
-msgstr[0] "보안 키 %s이(가) 등록되었습니다."
+msgstr[0] "보안 키 %(count)s개가 등록되어 있습니다."
 
 msgid "Add security key"
 msgstr "보안 키 추가"
@@ -8978,16 +9212,15 @@ msgid "Authenticator apps (TOTP)"
 msgstr "인증 앱 (TOTP)"
 
 msgid "No authenticator apps registered yet."
-msgstr "등록된 인증기 앱이 없습니다."
+msgstr "등록된 인증 앱이 없습니다."
 
-#, fuzzy, python-format
-#| msgid "No authenticator apps registered yet."
+#, python-format
 msgid "%(count)s authenticator app registered."
 msgid_plural "%(count)s authenticator apps registered."
-msgstr[0] "등록된 인증기 앱이 없습니다."
+msgstr[0] "인증 앱 %(count)s개가 등록되어 있습니다."
 
 msgid "Register new authenticator app"
-msgstr "새 인증기 앱 등록"
+msgstr "새 인증 앱 등록"
 
 msgid "Recovery codes"
 msgstr "복구 코드"
@@ -9017,6 +9250,48 @@ msgstr "연동된 로그인 계정이 없습니다."
 
 msgid "Add sign-in method"
 msgstr "로그인 방식 추가"
+
+#, fuzzy
+#| msgid "Source (%(count)s)"
+msgid "Active sessions"
+msgstr "원본 (%(count)s)"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "발견 항목 보기"
+
+msgid "IP address"
+msgstr "IP 주소"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "로그인"
+
+#, fuzzy
+#| msgid "Daily activity"
+msgid "Last activity"
+msgstr "일일 활동"
+
+msgid "Unknown"
+msgstr "알 수 없음"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "연락 양식 열기"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "현재 링크"
+
+msgid "Sign out"
+msgstr "로그아웃"
+
+msgid "Sign out all other sessions"
+msgstr ""
 
 msgid "API access"
 msgstr "API 접근"
@@ -9089,9 +9364,6 @@ msgstr "감사 로그"
 
 msgid "When"
 msgstr "일시"
-
-msgid "IP address"
-msgstr "IP 주소"
 
 msgid "User agent"
 msgstr "사용자 에이전트"
@@ -9286,8 +9558,8 @@ msgid ""
 "Authenticator apps generate time-based one-time passwords that are used as a "
 "second factor to verify your identity when prompted during sign-in."
 msgstr ""
-"인증기 앱은 로그인 시 본인 확인을 위한 2단계 인증에 사용되는 시간 기반 일회"
-"용 비밀번호를 생성합니다."
+"인증 앱은 로그인 시 본인 확인을 위한 2단계 인증에 사용되는 시간 기반 일회용 "
+"비밀번호를 생성합니다."
 
 msgid "Scan the QR code"
 msgstr "QR 코드 스캔"
@@ -9832,6 +10104,9 @@ msgstr "일반"
 msgid "Matched files"
 msgstr "일치하는 파일"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "다음 오류가 발견되었습니다"
 
@@ -9846,6 +10121,11 @@ msgstr "다음 구성요소가 삭제됩니다"
 
 msgid "The following components would be created"
 msgstr "다음 구성요소가 생성됩니다"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "제외할 작성자(사용자 이름)"
 
 msgid "The following components matched existing ones"
 msgstr "다음 구성요소가 기존 구성요소와 일치합니다"
@@ -10105,6 +10385,11 @@ msgstr "HTTP 헤더"
 msgid "Response content"
 msgstr "응답 내용"
 
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "모든 구성요소가 번역 업데이트를 위해 잠겼습니다!"
+
 msgid "Request payload"
 msgstr "요청 페이로드"
 
@@ -10277,17 +10562,11 @@ msgstr "새 번역 구성요소 추가"
 msgid "Start new translation"
 msgstr "새 번역 시작"
 
-msgid "Try Weblate for free"
-msgstr "Weblate 무료 체험"
-
 msgid "Billing overview"
 msgstr "결제 개요"
 
 msgid "Translation memory"
 msgstr "번역 메모리"
-
-msgid "Sign out"
-msgstr "로그아웃"
 
 msgid "Help"
 msgstr "도움말"
@@ -10486,6 +10765,16 @@ msgstr "결제 대기 중"
 
 msgid "Current plan"
 msgstr "현재 플랜"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "웹레이트 저장소에서 누락된 커밋"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "서비스를 현재 사용할 수 없습니다."
 
 msgid "Extend trial"
 msgstr "체험판 연장"
@@ -10803,10 +11092,8 @@ msgstr "검사 문서 보기"
 msgid "Progress"
 msgstr "진행"
 
-#, fuzzy
-#| msgid "Repository changes alert"
 msgid "Repository changes are being processed…"
-msgstr "저장소 변경사항 알림"
+msgstr "저장소 변경 사항 처리 중…"
 
 #, python-format
 msgid "Continue to %(return_target)s"
@@ -11220,6 +11507,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Weblate 후원자 되기"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "승인됨"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "승인된 문자열"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "프로젝트"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "금지된 용어집 용어"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "새 용어집 용어 추가하기"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "용어집 용어 편집"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "새로운 번역"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "새 번역 문자열 추가"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "새 문자열 추가"
+
 msgid "Some repository operations require additional permissions"
 msgstr "일부 저장소 작업에 추가 권한 필요"
 
@@ -11554,7 +11900,7 @@ msgstr "번역의 편집 필요 표시를 해제하고 제출합니다."
 
 msgid ""
 "Approve the translation and save and continue. Only available to reviewers."
-msgstr ""
+msgstr "번역을 승인한 뒤 저장하고 진행합니다. 검토자만 이용할 수 있습니다."
 
 msgid ""
 "Submit the string as a suggestion; this works the same as pressing Suggest "
@@ -11646,6 +11992,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "도구"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "레이블이 지정된 원문 문자열"
 
 msgid "Resolved comment"
 msgstr "해결된 의견"
@@ -13336,6 +13687,21 @@ msgstr "개인 키 다운로드"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "원격 백업 저장소에 접근하려면 개인 키가 필요합니다."
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "관리 이름"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "관리"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "탐색 메뉴 전환"
+
 msgid "SSH keys"
 msgstr "SSH 키"
 
@@ -13480,7 +13846,7 @@ msgstr "번역 메모리 상태"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "%(project)s의 항목 수"
 
 #, python-format
@@ -13758,6 +14124,10 @@ msgstr ""
 "다."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "번역을 ZIP 파일의 %(format_name)s(으)로 다운로드"
 
@@ -13898,12 +14268,6 @@ msgstr "가져오기 속도 문서"
 
 msgid "Sort By"
 msgstr "정렬 기준"
-
-msgid "Ascending"
-msgstr "오름차순"
-
-msgid "Descending"
-msgstr "내림차순"
 
 #, python-format
 msgid "%(count)s string"
@@ -14066,6 +14430,16 @@ msgstr ""
 "기계 번역을 통한 자동 번역은 활성화된 기계 번역 엔진을 사용하여 최적의 번역"
 "을 가져와 이 프로젝트에 적용합니다."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "결제 플랜의 한도를 초과했습니다."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "프로젝트 또는 작업공간 중 하나를 선택하세요."
+
 msgid "This might be caused by missing subscription."
 msgstr "구독이 누락되어 발생한 것일 수 있습니다."
 
@@ -14138,10 +14512,8 @@ msgid_plural ""
 "The translation was automatically locked due to the following alerts:"
 msgstr[0] "다음 경고로 인해 번역이 자동으로 잠겼습니다:"
 
-#, fuzzy
-#| msgid "Source locations"
 msgid "More actions"
-msgstr "원문 위치"
+msgstr "추가 작업"
 
 msgid "Clear filters"
 msgstr "필터 초기화"
@@ -14202,6 +14574,11 @@ msgstr "대상 문자열"
 msgid "Loading results…"
 msgstr "결과 로딩 중…"
 
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "번역 라이선스"
+
 msgid "Configure two-factor authentication"
 msgstr "2단계 인증 설정"
 
@@ -14225,23 +14602,17 @@ msgstr "소스 코드 저장소"
 msgid "Repository URL copied to clipboard."
 msgstr "저장소 URL이 클립보드에 복사되었습니다."
 
-#, fuzzy
-#| msgid "Renamed component"
 msgid "Linked component"
-msgstr "구성요소 이름 변경됨"
+msgstr "연결된 구성요소"
 
 msgid "Repository branch"
 msgstr "저장소 브랜치"
 
-#, fuzzy
-#| msgid "Gitea pull request"
 msgid "Pull request"
-msgstr "Gitea 풀 리퀘스트"
+msgstr "끌어오기 요청"
 
-#, fuzzy
-#| msgid "Repository URL copied to clipboard."
 msgid "Pull request URL copied to clipboard."
-msgstr "저장소 URL이 클립보드에 복사되었습니다."
+msgstr "끌어오기 요청 URL이 클립보드에 복사되었습니다."
 
 msgid "Last remote commit"
 msgstr "최근 원격 커밋"
@@ -14537,15 +14908,11 @@ msgstr "이 번역은 잠겨 있습니다."
 msgid "View full change"
 msgstr "전체 변경 사항 보기"
 
-#, fuzzy
-#| msgid "View full change"
 msgid "View change"
-msgstr "전체 변경 사항 보기"
+msgstr "변경 사항 보기"
 
-#, fuzzy
-#| msgid "Internal Weblate team"
 msgid "Open related item"
-msgstr "내부 Weblate 팀"
+msgstr "관련 항목 열기"
 
 msgid "Revert"
 msgstr "되돌리기"
@@ -14886,13 +15253,9 @@ msgstr "데이터 내보내기"
 msgid "Previously generated reports"
 msgstr "이전에 번역되지 않았습니다"
 
-#, fuzzy
-#| msgid "Create"
 msgid "Creator"
-msgstr "만들기"
+msgstr "생성자"
 
-#, fuzzy
-#| msgid "Download"
 msgid "Downloads"
 msgstr "다운로드"
 
@@ -14911,6 +15274,10 @@ msgstr "생성된 복구 코드가 없습니다."
 #| msgid "Repository initialization"
 msgid "Report history pagination"
 msgstr "저장소 초기화"
+
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
 
 msgid "Reviews are enabled for this language."
 msgstr "이 언어에 대한 검토가 활성화되어 있습니다."
@@ -14991,6 +15358,17 @@ msgstr "참여 페이지"
 msgid "Status widgets"
 msgstr "상태 위젯"
 
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "내림차순"
+
+msgid "Ascending"
+msgstr "오름차순"
+
+msgid "Descending"
+msgstr "내림차순"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "공개 %(key_type)s SSH 키"
@@ -15022,18 +15400,15 @@ msgstr "IP 주소가 클립보드에 복사되었습니다."
 msgid "Strings"
 msgstr "문자열"
 
-#, fuzzy, python-format
-#| msgid "%(count)s word"
-#| msgid_plural "%(count)s words"
+#, python-format
 msgid "%(number)s word"
 msgid_plural "%(number)s words"
-msgstr[0] "%(count)s 개의 단어"
+msgstr[0] "%(number)s 단어"
 
-#, fuzzy, python-format
-#| msgid "Number of characters"
+#, python-format
 msgid "%(number)s character"
 msgid_plural "%(number)s characters"
-msgstr[0] "문자 개수"
+msgstr[0] "%(number)s 자"
 
 msgid "Vote for"
 msgstr "찬성"
@@ -15056,6 +15431,12 @@ msgctxt "String state"
 msgid "Failing checks:"
 msgstr "실패한 검사:"
 
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "문자열을 %d개 구성요소로 전파할 수 없습니다."
+
 msgid "Accept"
 msgstr "수락"
 
@@ -15069,10 +15450,8 @@ msgstr "수락 및 편집"
 msgid "Accept all suggestions from %(username)s in %(translation)s"
 msgstr "%(translation)s 에서 %(username)s 님의 모든 제안 수락"
 
-#, fuzzy
-#| msgid "Rejection reason"
 msgid "Rejection reason (optional)"
-msgstr "거부 사유"
+msgstr "거부 사유 (선택 사항)"
 
 msgid "Reject suggestion"
 msgstr "제안 거부"
@@ -15209,6 +15588,11 @@ msgid "Watch component %(component)s"
 msgstr "%(component)s 구성요소 알림 설정"
 
 #, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Weblate로 돌아가기"
+
+#, fuzzy
 #| msgid "Set password for your Weblate account"
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
@@ -15250,11 +15634,6 @@ msgstr "이메일 인증 계속"
 
 msgid "Accept invitation"
 msgstr "초대 수락"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "다음으로 계정 만들기:"
 
 #, python-format
 msgid "Configure %(addon)s"
@@ -15663,6 +16042,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Manage GitLab connections"
+msgstr "계정 설정으로 돌아가기"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -15697,6 +16086,18 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "저장소를 업데이트하는 동안 Weblate에서 업스트림 변경사항을 병합할 수 없었습니"
 "다."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "번역 파일 정리"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "영향을 받는 프로젝트가 %(count)s개 더 있습니다."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -15811,6 +16212,17 @@ msgstr "Weblate에서 업스트림 저장소에 변경사항을 푸시할 수 �
 msgid "Push the repository"
 msgstr "저장소 푸시"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "최소 3개월 이상 활발하게 개발된 프로젝트여야 합니다."
+
+#, fuzzy
+#| msgid "Repository changes were pushed upstream."
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "저장소 변경 사항이 업스트림으로 푸시되었습니다."
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -15825,13 +16237,6 @@ msgstr[0] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"VCS 저장소에 업스트림 대비 많은 변경사항이 있습니다. 수동으로 병합하거나 푸시"
-"를 설정하여 자동화하세요."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "VCS 저장소에 업스트림 대비 많은 변경사항이 있습니다. 수동으로 병합하거나 푸시"
 "를 설정하여 자동화하세요."
@@ -16032,6 +16437,9 @@ msgid "Start from scratch"
 msgstr "처음부터 시작"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -16374,6 +16782,44 @@ msgid "Edit source"
 msgstr "원문 편집"
 
 #, fuzzy
+#| msgid "User access changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "사용자 접근 변경됨"
+
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+"저장소의 SSH 호스트 키가 변경되었습니다. 새 지문을 확인하고, 저장된 호스트 키"
+"를 제거한 후, 관리 인터페이스의 SSH 페이지에서 새 키를 추가하세요."
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate에서 업스트림 저장소에 변경사항을 푸시할 수 없었습니다."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH 키"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr "사용자가 Weblate에서 변경사항을 가져올 수 있는 저장소 URL"
@@ -16409,9 +16855,6 @@ msgstr "원문 변경"
 
 msgid "Intermediate language"
 msgstr "중간 언어"
-
-msgid "Explanation"
-msgstr "설명"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -16635,8 +17078,18 @@ msgstr "대상 번역"
 msgid "Last approver"
 msgstr "번역 승인됨"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "설명"
+
 msgid "No explanation currently provided."
 msgstr "현재 제공된 설명이 없습니다."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "레이블 편집"
 
 msgid "No labels currently set."
 msgstr "현재 설정된 레이블이 없습니다."
@@ -16983,6 +17436,13 @@ msgid "Connected accounts"
 msgstr "계정 삭제"
 
 #, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "GitHub 스타"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "제공자"
@@ -16993,6 +17453,11 @@ msgstr "저장소"
 msgid "No connected accounts yet."
 msgstr "아직 연결된 계정이 없습니다."
 
+#, fuzzy
+#| msgid "Manage code-hosting connections"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "코드 호스팅 연결 관리"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -17000,6 +17465,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Manage code-hosting connections"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "코드 호스팅 연결 관리"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17010,7 +17480,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "사용자 계정 {}로 생성되었습니다."
 
 msgid ""
@@ -17078,6 +17548,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "%(project_name)s 초대"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub accounts:"
+msgid "Connected GitLab account: %(login)s"
+msgstr "연결된 GitHub 계정:"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -17099,6 +17574,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub 스타"
 
+msgid "Access"
+msgstr "접근"
+
 msgid "Repositories updated"
 msgstr "저장소 업데이트됨"
 
@@ -17112,8 +17590,10 @@ msgstr "저장소"
 msgid "Visibility"
 msgstr "공개 범위 변경됨"
 
-msgid "Import"
-msgstr "가져오기"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17126,9 +17606,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Weblate 상태"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -17139,46 +17619,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "등록된 인증기 앱이 없습니다."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "제거"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "내 계정 제거"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "계정 삭제"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "번역 호스팅"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -17186,52 +17628,27 @@ msgid "View all connections"
 msgstr "모든 경고 보기"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "계정 삭제"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "인증"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "계정 삭제"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "인증"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
-msgstr "새로고침"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "내 계정 제거"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Total number of entries in this Weblate instance"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "이 Weblate 인스턴스의 총 항목 수"
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "등록된 인증 앱이 없습니다."
 
 #, fuzzy
-#| msgid "Push the repository"
-msgid "Try refreshing the repository list."
-msgstr "저장소 푸시"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "모든 경고 보기"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -17320,22 +17737,136 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "현재 작업공간의 모든 구성요소"
 
 #, fuzzy
+#| msgid "Connected GitHub accounts:"
+msgid "Connect GitLab account"
+msgstr "연결된 GitHub 계정:"
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect GitLab to %(name)s"
+msgstr "사용자 계정 {}로 생성되었습니다."
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "레이블 이름"
+
+#, fuzzy
+#| msgid "No cleanup action was selected."
+msgid "Choose a namespace"
+msgstr "지우기 동작을 선택하지 않았습니다."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "연결성"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "이 계정 삭제"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Manage code-hosting connections"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "코드 호스팅 연결 관리"
 
-msgid "Remove connected account?"
-msgstr "연결된 계정 제거?"
+#, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "계정 삭제"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "계정 삭제"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Repositories from these accounts"
+msgstr "내 계정 제거"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
 msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+#, fuzzy
+#| msgid ""
+#| "No code-hosting connections are available. A site administrator needs to "
+#| "register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+"이용 가능한 코드 호스팅 연결이 없습니다. 먼저 사이트 관리자가 코드 호스팅 애"
+"플리케이션을 등록해야 합니다."
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries in this Weblate instance"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "이 Weblate 인스턴스의 총 항목 수"
+
+#, fuzzy
+#| msgid "Push the repository"
+msgid "Try refreshing the repository list."
+msgstr "저장소 푸시"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "연결 해제"
+
+msgid "Refresh"
+msgstr "새로고침"
 
 #, fuzzy, python-format
 #| msgid "The following components would be created"
@@ -17350,6 +17881,99 @@ msgstr[0] "다음 구성요소가 생성됩니다"
 msgid "and %(counter)s more component"
 msgid_plural "and %(counter)s more components"
 msgstr[0] "%(component)s의 %(count)s개 문자열에 작업이 필요합니다"
+
+msgid "Remove connected account?"
+msgstr "연결된 계정 제거?"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "제거"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "내 계정 제거"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "제거된 번역"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "계정 삭제"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "번역 호스팅"
+
+#, fuzzy
+#| msgid "Update frequency"
+msgid "Update credentials"
+msgstr "업데이트 주기"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "국제어"
+
+msgid "Import"
+msgstr "가져오기"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Webhook registered"
+msgstr "아직 측정되지 않음"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "No webhook registered"
+msgstr "아직 측정되지 않음"
 
 #, fuzzy
 #| msgid "Add workspace"
@@ -17371,14 +17995,19 @@ msgstr ""
 "플리케이션을 등록해야 합니다."
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Created component"
 msgid "Migrate all eligible components"
 msgstr "구성요소 생성됨"
+
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "연결된 저장소가 있는 구성요소 표시"
 
 msgid "Code-hosting app"
 msgstr "코드 호스팅 앱"
@@ -17393,6 +18022,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -17413,6 +18048,15 @@ msgstr "이 초대는 다른 사용자의 것입니다."
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "%(project_name)s 초대"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "위젯"
@@ -17484,6 +18128,11 @@ msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "내 계정 제거"
+
+#, fuzzy
 #| msgid "I understand the consequences, delete this translation"
 msgid "I understand the consequences, delete this workspace"
 msgstr "결과를 이해했으며, 이 번역을 삭제합니다"
@@ -17493,8 +18142,8 @@ msgstr "결과를 이해했으며, 이 번역을 삭제합니다"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "이 작업은 되돌릴 수 없습니다. %(object)s 구성요소와 모든 관련 콘텐츠가 영구적"
 "으로 삭제됩니다."
@@ -18236,6 +18885,12 @@ msgstr "VCS 저장소 업데이트"
 msgid "Update quality checks"
 msgstr "품질 검사 업데이트"
 
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"저장소에서 진행 중인 작업이 있는 것으로 보입니다. 나중에 다시 시도하세요."
+
 msgid "Administrators"
 msgstr "관리자"
 
@@ -18387,6 +19042,11 @@ msgstr "일치하는 파일 마스크가 없습니다."
 msgid "Inexistent files."
 msgstr "존재하지 않는 파일."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "이 번역은 편집이 필요합니다."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr "Weblate GitHub 앱 연동으로 마이그레이션 가능한 구성요소."
 
@@ -18521,6 +19181,11 @@ msgid ""
 msgstr ""
 "사용할 수 있는 다른 원본 구성요소가 없어 자동 번역이 일부 번역을 건너뛰었습니"
 "다."
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains too many saved searches."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
 
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
@@ -18763,10 +19428,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "You do not have permission to edit the target workspace."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "대상 작업공간을 편집할 권한이 없습니다."
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -18803,6 +19481,12 @@ msgstr[0] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 
 #, fuzzy
@@ -18882,17 +19566,13 @@ msgid "New revision: {}"
 msgstr "새 리비전: {}"
 
 msgid "Content is too long to show in the change list."
-msgstr ""
+msgstr "변경 사항 목록에 표시하기에는 내용이 너무 깁니다."
 
 #, python-format
 msgctxt "Number of edits on a change in Damerau–Levenshtein distance"
 msgid "%(count)d character edited"
 msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d자 편집됨"
-
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "문맥"
 
 msgid "Backup file"
 msgstr "백업 파일"
@@ -18969,6 +19649,15 @@ msgstr "심각도"
 msgid "Actionable by me"
 msgstr "조치 가능한 항목"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 msgid "Discovery configuration"
 msgstr "검색 구성"
 
@@ -18976,6 +19665,10 @@ msgstr "검색 구성"
 #| msgid "Could not render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "템플릿을 렌더링할 수 없습니다: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -19004,6 +19697,28 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "정규 표현식이 너무 복잡하고 평가하는 데 시간이 너무 오래 걸립니다."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression is too complex and took too long to evaluate."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "정규 표현식이 너무 복잡하고 평가하는 데 시간이 너무 오래 걸립니다."
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid "Could not detect translation files in the repository."
+msgstr "저장소의 번역 파일에서 가져왔습니다."
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "원문 업로드로 번역 업데이트됨"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -19890,6 +20605,11 @@ msgstr "저장소 브랜치를 불러오지 못했습니다. 다시 시도하세
 msgid "You do not have permission to edit this project."
 msgstr "대상 작업공간을 편집할 권한이 없습니다."
 
+#, fuzzy
+#| msgid "This billing plan covers the following projects:"
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "이 결제 플랜에 포함된 프로젝트:"
+
 msgid "ZIP file containing translations"
 msgstr "번역이 포함된 ZIP 파일"
 
@@ -19933,9 +20653,6 @@ msgid ""
 msgstr ""
 "승인된 번역만 커밋하는 정책에는 번역 검토가 필요합니다. 번역 검토를 비활성화"
 "하기 전에 다른 커밋 정책을 선택하세요."
-
-msgid "Access"
-msgstr "접근"
 
 #, fuzzy
 #| msgid ""
@@ -20047,6 +20764,11 @@ msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
 msgstr "원문 언어 그대로 유지해야 하는 문장에 이 옵션을 표시하세요."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
 
 #, fuzzy
 #| msgid "Invalid suggestion!"
@@ -20233,6 +20955,10 @@ msgid "A saved search with this name already exists."
 msgstr "해당 이름의 저장된 검색이 이미 존재합니다."
 
 #, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
+#, python-format
 msgid "Limit languages for %(team)s"
 msgstr "%(team)s의 언어 제한"
 
@@ -20339,6 +21065,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "저장소에서 여러 작업 수행됨"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -20634,8 +21366,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr "요청 기록 없이 Weblate에서 생성되었습니다."
 
-msgid "Source needs review"
-msgstr "원문 검토 필요"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "새 의견"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "원문"
 
 msgid "Merge"
 msgstr "병합"
@@ -20988,6 +21728,14 @@ msgstr ""
 "용어집은 일반 번역과 다르지만 일관된 용어를 추적하고 공유하는 데 도움이 됩니"
 "다."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "%s에 원본 문자열을 검토"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "용어집 색상"
 
@@ -21012,20 +21760,28 @@ msgstr "카테고리 또는 프로젝트에 구성된 보조 언어를 사용합
 msgid "The linked repository path is ambiguous."
 msgstr "로컬 저장소는 이미 최신 상태입니다."
 
+#, fuzzy
+#| msgid ""
+#| "The SSH host key for the repository has changed. Verify the new "
+#| "fingerprint, remove the stored host key, and add the new one on the SSH "
+#| "page in the admin interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
-msgstr ""
-"SSH 호스트 키를 확인할 수 없습니다. 관리자 인터페이스의 SSH 페이지에서 추가하"
-"세요."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 "저장소의 SSH 호스트 키가 변경되었습니다. 새 지문을 확인하고, 저장된 호스트 키"
 "를 제거한 후, 관리 인터페이스의 SSH 페이지에서 새 키를 추가하세요."
+
+#, fuzzy
+#| msgid ""
+#| "Could not verify the SSH host key. Please add it on the SSH page in the "
+#| "admin interface."
+msgid ""
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
+msgstr ""
+"SSH 호스트 키를 확인할 수 없습니다. 관리자 인터페이스의 SSH 페이지에서 추가하"
+"세요."
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -21167,6 +21923,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Weblate 프로젝트에 대한 잘못된 링크입니다. 자기 자신에게 연결할 수 없습니다!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Repository path for this category already exists and is not empty."
 msgid "Repository path for this component is not valid."
@@ -21230,6 +21991,11 @@ msgstr ".pot 파일을 기본 파일로 사용하는 것은 지원되지 않습�
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "번역 기본 파일을 파싱할 수 없습니다: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "새 번역 파일을 추가할 수 없습니다."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -21578,12 +22344,10 @@ msgid ""
 "file."
 msgstr "편집 필요로 표시된 번역은 번역 파일에 기록되지 않습니다."
 
-#, fuzzy
-#| msgid "Only approved translations are written to the translation file."
 msgid ""
 "For languages with reviews enabled, only approved translations are written "
 "to the translation file."
-msgstr "승인된 번역만 번역 파일에 기록됩니다."
+msgstr "검토가 활성화된 언어에서는, 승인된 번역만 번역 파일에 기록됩니다."
 
 msgid "Search description"
 msgstr "검색 설명"
@@ -21665,6 +22429,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "ZIP 파일에 너무 많은 항목이 포함되어 있습니다."
 
 #, fuzzy, python-format
+#| msgid "The uploaded image was invalid."
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "업로드된 이미지가 유효하지 않습니다."
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -21703,11 +22472,6 @@ msgstr ""
 #| msgid "Could not parse translation file: %s"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "번역 파일을 파싱할 수 없습니다: %s"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "접근 권한이 거부되었습니다"
 
 #, fuzzy
 #| msgid "You do not have permission to edit these flags."
@@ -21758,11 +22522,6 @@ msgstr ""
 "편집하는 동안 이 문자열의 검토 상태가 %(previous)s 에서 %(current)s (으)로 변"
 "경되었습니다. 편집기를 새로 고침한 후 저장하기 전에 변경 사항을 다시 확인하세"
 "요."
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
 
 msgid "Unmark as untranslatable for all languages"
 msgstr "모든 언어에 번역 불가로 표시 해제"
@@ -21893,11 +22652,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "번역 프로젝트가 제거되었습니다"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "새 번역 파일을 추가할 수 없습니다."
@@ -22000,14 +22754,14 @@ msgstr[0] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "대량 편집이 완료되었습니다. 업데이트된 문자열이 없습니다."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "User access changed"
 msgid "The target or permissions changed."
 msgstr "사용자 접근 변경됨"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22270,6 +23024,11 @@ msgstr "번역에 참여하거나 직접 프로젝트 번역을 시작하세요.
 msgid "Join the translation."
 msgstr "번역에 참여하세요."
 
+#, fuzzy
+#| msgid "You do not have permission to accept suggestions."
+msgid "You do not have permission to introduce source terms."
+msgstr "제안을 수락할 권한이 없습니다."
+
 msgid "Source upload is only supported on the source language."
 msgstr "원문 업로드는 원문 언어에서만 지원됩니다."
 
@@ -22282,6 +23041,11 @@ msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
 msgstr "이 형식에서는 원문 문자열 업데이트 업로드가 지원되지 않습니다."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "파일 마스크에 언어 자리 표시자 *가 포함되어 있지 않습니다!"
@@ -22414,10 +23178,7 @@ msgid ""
 msgstr "새 번역 요청이 프로젝트 유지관리자에게 전송되었습니다."
 
 msgid "All languages have been added, updates of translations are in progress."
-msgstr "모든 언어가 추가되었으며 번역 업데이트가 진행 중입니다."
-
-msgid "User not found."
-msgstr "사용자를 찾을 수 없습니다."
+msgstr "선택한 언어가 모두 추가되었으며 번역 업데이트가 진행 중입니다."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "제안을 수락할 권한이 없습니다."
@@ -22566,10 +23327,8 @@ msgstr "제안을 수락할 권한이 없습니다."
 msgid "Invalid suggestion!"
 msgstr "잘못된 제안!"
 
-#, fuzzy
-#| msgid "Rejection reason"
 msgid "Rejection reason is too long!"
-msgstr "거부 사유"
+msgstr "거부 사유가 너무 깁니다!"
 
 #, python-format
 msgid "You have shifted from %(previous)s to %(current)s."
@@ -22595,20 +23354,15 @@ msgstr "의견이 삭제되었습니다."
 msgid "Comment has been resolved."
 msgstr "의견이 해결되었습니다."
 
+msgid "New string has been added."
+msgstr "새 문자열이 추가되었습니다."
+
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "다른 백그라운드 작업이 진행 중이므로 문자열을 추가할 수 없습니다. 나중에 다"
 "시 시도해 주세요."
-
-msgid "New string has been added."
-msgstr "새 문자열이 추가되었습니다."
-
-#, fuzzy
-#| msgid "This component is already shared in %s."
-msgid "The component is busy. Please try again."
-msgstr "이 구성요소는 이미 %s에서 공유되고 있습니다."
 
 msgid "Source string updated."
 msgstr "원문 문자열이 업데이트되었습니다."
@@ -22638,12 +23392,6 @@ msgstr ""
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
 msgstr "저장소를 잠글 수 없습니다. 다른 작업이 진행 중입니다."
-
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"저장소에서 진행 중인 작업이 있는 것으로 보입니다. 나중에 다시 시도하세요."
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -22833,6 +23581,14 @@ msgstr "프로젝트의 언어가 제거되었습니다."
 msgid "A language in the category was removed."
 msgstr "카테고리의 언어가 제거되었습니다."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "구성 요소 설정 편집"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -22965,6 +23721,12 @@ msgstr "대상 작업공간에 프로젝트를 추가할 권한이 없습니다.
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -23684,6 +24446,11 @@ msgid ""
 msgstr ""
 "제공된 URL에서 에셋을 다운로드할 수 없습니다(HTTP 상태 코드: %(code)s)."
 
+#, fuzzy
+#| msgid "Search query is too complex."
+msgid "Regular expression is too complex."
+msgstr "검색 쿼리가 너무 복잡합니다."
+
 msgid "Search query is too complex."
 msgstr "검색 쿼리가 너무 복잡합니다."
 
@@ -23967,6 +24734,16 @@ msgstr "구성요소 및 우선순위"
 #| msgid "Service is currently not available."
 msgid "Customer care is currently unavailable."
 msgstr "서비스를 현재 사용할 수 없습니다."
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
+#, fuzzy
+#| msgid "The ZIP file contains too much uncompressed data."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "ZIP 파일에 비압축 데이터가 너무 많습니다."
 
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
@@ -24401,6 +25178,20 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "Application ID"
+msgstr "애플리케이션 기본 URL"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Enter a valid language code."
+msgid "Enter a valid GitLab host."
+msgstr "유효한 언어 코드를 입력하세요."
+
 msgid "This will force push changes to the upstream repository."
 msgstr "변경 사항이 업스트림 저장소에 강제로 푸시됩니다."
 
@@ -24525,6 +25316,104 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "프로젝트 액세스 관리"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "개인 API 키"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "활성화 토큰"
+
+msgid "Revoked"
+msgstr "거부됨"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Weblate 관리"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "GitLab application saved."
+msgstr "애플리케이션 기본 URL"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "번역 구성요소가 제거되었습니다."
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "인증이 취소되었습니다."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "계정 제거 확인"
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "저장소의 번역 파일에서 가져왔습니다."
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "이 문자열은 이미 존재하는 것 같습니다."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "이 계정은 비활성 상태입니다."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain: {}"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "URL 도메인을 확인할 수 없습니다: {}"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "저장소 리베이스됨"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "변경 사항이 업스트림 Mercurial 저장소에 푸시됩니다."
@@ -24718,6 +25607,11 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "선택 가능한 팀이 없습니다."
 
+#, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "Git 내보내기에 실패했습니다."
+
 msgid "Could not read stored host keys."
 msgstr "저장된 호스트 키를 읽을 수 없습니다."
 
@@ -24733,6 +25627,11 @@ msgid ""
 msgstr ""
 "지문 %(fingerprint)s (%(keytype)s)로 %(host)s에 대한 호스트 키가 제거되었습니"
 "다."
+
+#, fuzzy
+#| msgid "Could not determine Sphinx source directory."
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Sphinx 소스 디렉터리를 확인할 수 없습니다."
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -25361,6 +26260,14 @@ msgid "Weblate status"
 msgstr "Weblate 상태"
 
 #, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "생성"
+
+msgid "Maintenance"
+msgstr "유지보수"
+
+#, fuzzy
 #| msgid ""
 #| "Please change SITE_TITLE in settings to make your Weblate easy to "
 #| "recognize in discover."
@@ -25491,6 +26398,9 @@ msgstr "원문이 제거되었습니다."
 msgid "Workspace created."
 msgstr "작업공간 생성됨."
 
+msgid "Workspace name"
+msgstr "작업공간 이름"
+
 msgid "Weblate workspaces"
 msgstr "Weblate 작업공간"
 
@@ -25504,11 +26414,21 @@ msgstr "확인하려면 카테고리의 슬러그를 입력하세요."
 msgid "The workspace name does not match the one marked for removal!"
 msgstr "슬러그가 삭제 대상과 일치하지 않습니다!"
 
+#, fuzzy
+#| msgid "Workspace name"
+msgid "Name workspace automatically"
+msgstr "작업공간 이름"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
 msgid "Inherited component defaults"
 msgstr "상속된 구성요소 기본값"
-
-msgid "Workspace name"
-msgstr "작업공간 이름"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
@@ -25560,6 +26480,28 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "원문이 제거되었습니다."
+
+#~ msgid "User not found."
+#~ msgstr "사용자를 찾을 수 없습니다."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr ""
+#~ "Django 템플릿 구문을 사용하세요. 이 템플릿에 {{ component }}가 포함되어야 "
+#~ "합니다."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Weblate 무료 체험"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "VCS 저장소에 업스트림 대비 많은 변경사항이 있습니다. 수동으로 병합하거나 "
+#~ "푸시를 설정하여 자동화하세요."
+
+#~ msgid "Source needs review"
+#~ msgstr "원문 검토 필요"
 
 #~ msgid "Delete entry"
 #~ msgstr "항목 삭제"
@@ -26106,9 +27048,6 @@ msgstr "원문이 제거되었습니다."
 #~ "progress."
 #~ msgstr "모든 저장소가 재설정되었으며 번역 업데이트가 진행 중입니다."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "모든 저장소가 정리되었습니다."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -26192,9 +27131,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Configure component"
 #~ msgstr "구성 요소"
-
-#~ msgid "Report issue"
-#~ msgstr "문제 보고"
 
 #, python-format
 #~ msgid ""
@@ -26423,9 +27359,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "%s 님이 결제 관리자에서 제거되었습니다."
 
-#~ msgid "Revoke access"
-#~ msgstr "접근 권한 취소"
-
 #~ msgid "Add admin"
 #~ msgstr "관리자 추가"
 
@@ -26465,9 +27398,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Add team"
 #~ msgstr "팀 추가"
-
-#~ msgid "The ZIP file contains too much uncompressed data."
-#~ msgstr "ZIP 파일에 비압축 데이터가 너무 많습니다."
 
 #~ msgid "Verification failed. Try again later."
 #~ msgstr "인증에 실패했습니다. 나중에 다시 시도하세요."
@@ -27091,9 +28021,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "I confirm logout"
 #~ msgstr "로그아웃을 확인합니다"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "새 용어집 용어 추가하기"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "금지된 번역 : %s"
@@ -27137,9 +28064,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "Please request support through other means."
 #~ msgstr "다른 방법으로 지원을 요청하십시오."
 
-#~ msgid "New translation"
-#~ msgstr "새로운 번역"
-
 #~ msgid "Committed changes"
 #~ msgstr "커밋된 변경 사항"
 
@@ -27154,9 +28078,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Parse error"
 #~ msgstr "구문 분석 오류"
-
-#~ msgid "Removed translation"
-#~ msgstr "제거된 번역"
 
 #~ msgid "Changed visibility"
 #~ msgstr "변경된 가시성"
@@ -27252,9 +28173,6 @@ msgstr "원문이 제거되었습니다."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "문자열 편집"
-
-#~ msgid "Approved string"
-#~ msgstr "승인된 문자열"
 
 #~ msgid "New language"
 #~ msgstr "새로운 언어"
@@ -27365,9 +28283,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "원격 저장소로 변경사항을 올리기 (Push)"
 
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "웹레이트 저장소에서 누락된 커밋"
-
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "원격 저장소의 변경 사항으로 갱신"
 
@@ -27382,9 +28297,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr "빨리 감기 없이 원격 저장소에서 변경 사항 가져오기"
-
-#~ msgid "Maintenance"
-#~ msgstr "유지보수"
 
 #~ msgid ""
 #~ "No projects in this billing. You might have other billings with projects "
@@ -27803,9 +28715,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Failing checks found"
 #~ msgstr "검사를 통과하지 못한 번역 발견됨"
-
-#~ msgid "Daily activity"
-#~ msgstr "일일 활동"
 
 #~ msgid "Weekly activity"
 #~ msgstr "주간 활동"
@@ -28281,9 +29190,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "%(project)s 의 새로운 화이트보드 메시지"
 
-#~ msgid "Project access control"
-#~ msgstr "프로젝트 액세스 관리"
-
 #~ msgid "Import existing translations"
 #~ msgstr "기존 번역 내보내기"
 
@@ -28557,9 +29463,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "Dictionaries"
 #~ msgstr "사전"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "%s에 원본 문자열을 검토"
-
 #~ msgid "Message needs edit"
 #~ msgstr "메시지를 수정해야 합니다"
 
@@ -28693,9 +29596,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Host:"
 #~ msgstr "호스트:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "자동으로 언어 파일 추가"
 
 #~ msgid "No language additions"
 #~ msgstr "추가 언어 없음"
@@ -30050,9 +30950,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Herero"
 #~ msgstr "헤레로어"
-
-#~ msgid "Interlingua"
-#~ msgstr "국제어"
 
 #~ msgid "Indonesian"
 #~ msgstr "인도네시아어"

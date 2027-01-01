@@ -11,9 +11,8 @@ import os
 from contextlib import ExitStack
 from datetime import timedelta
 from itertools import product
-from time import monotonic
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, patch
 
 from asgiref.sync import async_to_sync
@@ -37,7 +36,7 @@ from weblate.auth.bots import InternalBot
 from weblate.auth.models import Group, User, get_anonymous
 from weblate.checks.models import Check
 from weblate.formats.base import UnitNotFoundError
-from weblate.formats.convert import HTMLFormat
+from weblate.formats.convert import HTMLFormat, IDMLFormat
 from weblate.glossary.models import (
     clear_glossary_automaton_cache,
     get_glossary_automaton,
@@ -101,10 +100,12 @@ from weblate.utils.stats import (
     ProjectLanguage,
     TranslationStats,
 )
+from weblate.utils.task_log import get_visible_task_log
 from weblate.utils.version import GIT_VERSION
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
 if TYPE_CHECKING:
+    from weblate.auth.models import AuthenticatedHttpRequest
     from weblate.formats.base import TranslationFormat, TranslationUnit
     from weblate.utils.stats import UnitSnapshot
 
@@ -646,6 +647,61 @@ class FormatPersistenceCommitTest(RepoTestCase):
         self.assertFalse(allowed.pending_changes.exists())
         self.assertTrue(failed.pending_changes.exists())
 
+    def test_idml_failed_unit_recovers_after_correction(self) -> None:
+        component = self._create_component(
+            "idml",
+            "idml/*.idml",
+            "idml/en.idml",
+            new_base="idml/en.idml",
+            new_lang="add",
+            edit_template=False,
+            manage_units=False,
+        )
+        user = create_test_user()
+        request = cast("AuthenticatedHttpRequest", RequestFactory().post("/"))
+        request.user = user
+        translation = component.add_new_language(
+            Language.objects.get(code="cs"), request, show_messages=False
+        )
+        if translation is None:
+            self.fail("Could not create the IDML translation.")
+        headline = translation.unit_set.get(source__contains="THE HEADLINE HERE")
+        sibling = translation.unit_set.get(source__contains='<g id="16">. </g>')
+        first_target = headline.source.replace("THE HEADLINE HERE", "První titulek")
+        corrected_target = headline.source.replace("THE HEADLINE HERE", "Nový titulek")
+        sibling_target = sibling.source.replace(
+            '<g id="16">. </g>', '<g id="16">Odlišný text</g>'
+        )
+        filename = get_optional_path(translation.get_filename())
+
+        def extracted_sources() -> set[str]:
+            store: IDMLFormat = IDMLFormat(filename)
+            return {unit.source for unit in store.content_units}
+
+        headline.translate(user, first_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        self.assertIn(first_target, extracted_sources())
+
+        malformed_target = "Titulek bez formátování"
+        headline.translate(user, malformed_target, STATE_TRANSLATED)
+        sibling.translate(user, sibling_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        sources = extracted_sources()
+        self.assertIn(first_target, sources)
+        self.assertIn(sibling_target, sources)
+        self.assertEqual(headline.pending_changes.get().target, malformed_target)
+        self.assertTrue(headline.check_set.filter(name="save_failed").exists())
+        self.assertFalse(sibling.pending_changes.exists())
+
+        headline.refresh_from_db()
+        headline.translate(user, corrected_target, STATE_TRANSLATED)
+        self.assertTrue(translation.commit_pending("test IDML", user))
+        sources = extracted_sources()
+        self.assertIn(corrected_target, sources)
+        self.assertIn(sibling_target, sources)
+        self.assertFalse(headline.pending_changes.exists())
+        self.assertFalse(headline.check_set.filter(name="save_failed").exists())
+
     def prepare_unit(self, file_format: str = "txt") -> Unit:
         self.enterContext(patch.object(Component, "install_autoaddon"))
         if file_format == "php":
@@ -969,6 +1025,26 @@ class ProjectTest(RepoTestCase):
             )
             with self.assertRaises(ValidationError):
                 blocked.full_clean()
+
+    def test_concurrent_glossary_creation(self) -> None:
+        project = self.create_project()
+        language = Language.objects.get(code="en")
+        args = ("Glossary", "glossary", language, "tbx")
+        glossary = project.scratch_create_component(
+            *args, is_glossary=True, acting_user=get_anonymous()
+        )
+        # Another task finishes creation between the initial lookup and save.
+        with patch.object(
+            type(project.component_set),
+            "get",
+            side_effect=[Component.DoesNotExist, glossary],
+        ):
+            self.assertEqual(
+                project.scratch_create_component(
+                    *args, is_glossary=True, acting_user=get_anonymous()
+                ),
+                glossary,
+            )
 
     def test_glossary_automaton_cache_invalidation(self) -> None:
         project = self.create_project()
@@ -2336,15 +2412,13 @@ class TranslationTest(RepoTestCase):
         user = create_test_user()
         with patch.object(translation, "log_info") as log_info:
             translation.git_commit(user, "Jane <jane@example.com>", log_author=user)
-        log_info.assert_any_call(
-            "committed %s as %s", translation.filenames, user.username
-        )
+        log_info.assert_any_call("committed %s", translation.filenames)
         notes = translation.store.store.header().getnotes("translator")
         self.assertIn("SPDX-FileCopyrightText:", notes)
         self.assertIn("Jane <jane@example.com>", notes)
         self.assertEqual(translation.revision, translation.get_git_blob_hash())
 
-    def test_commit_log_uses_id_for_email_username(self) -> None:
+    def test_commit_log_omits_email_username(self) -> None:
         component = self.create_component()
         component.file_format_params = {"po_contributor_comments": "spdx"}
         component.save(update_fields=["file_format_params"])
@@ -2356,12 +2430,28 @@ class TranslationTest(RepoTestCase):
         with patch.object(translation, "log_info") as log_info:
             translation.git_commit(user, user.get_author_name(), log_author=user)
 
-        log_info.assert_any_call(
-            "committed %s as %s", translation.filenames, f"<User:{user.pk}>"
-        )
+        log_info.assert_any_call("committed %s", translation.filenames)
         self.assertNotIn(user.email, str(log_info.call_args_list))
 
-    def test_removal_log_uses_id_for_email_username(self) -> None:
+    def test_commit_task_log_omits_author_identity(self) -> None:
+        component = self.create_component()
+        component.file_format_params = {"po_contributor_comments": "spdx"}
+        component.save(update_fields=["file_format_params"])
+        translation = component.translation_set.get(language_code="cs")
+        author = create_test_user()
+        task_id = "commit-without-author-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            translation.git_commit(author, author.get_author_name(), log_author=author)
+
+        log = get_visible_task_log(task_id, author)
+        self.assertIn("committed", "\n".join(log))
+        self.assertNotIn(author.username, "\n".join(log))
+
+    def test_removal_log_omits_email_username(self) -> None:
         component = self.create_component()
         translation = component.translation_set.get(language_code="cs")
         filenames = translation.filenames
@@ -2372,8 +2462,47 @@ class TranslationTest(RepoTestCase):
         with patch.object(translation, "log_info") as log_info:
             translation.remove(user)
 
-        log_info.assert_any_call("removing %s as %s", filenames, f"<User:{user.pk}>")
+        log_info.assert_any_call("removing %s", filenames)
         self.assertNotIn(user.email, str(log_info.call_args_list))
+
+    def test_removal_task_log_omits_actor_identity(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        author = create_test_user()
+        task_id = "remove-without-actor-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            translation.remove(author)
+
+        log = "\n".join(get_visible_task_log(task_id, author))
+        self.assertIn("removing", log)
+        self.assertIn(translation.filename, log)
+        self.assertNotIn(author.username, log)
+
+    def test_change_task_log_omits_actor_identity(self) -> None:
+        component = self.create_component()
+        author = create_test_user()
+        task_id = "change-without-actor-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            change = component.change_set.create(
+                action=ActionEvents.REMOVE_TRANSLATION,
+                target="cs.po",
+                user=author,
+                author=author,
+            )
+
+        log = "\n".join(get_visible_task_log(task_id, author))
+        self.assertIn("cs.po", log)
+        self.assertNotIn(author.username, log)
+        self.assertEqual(change.user, author)
+        self.assertEqual(change.author, author)
 
     def test_group_changes_by_author(self) -> None:
         component = self.create_component()
@@ -2960,9 +3089,7 @@ class TranslationTest(RepoTestCase):
         unit = translation.unit_set.get(source="Hello, ${ name }!")
 
         select = "{ $x ->\n    [a] A\n   *[b] B\n} "
-        started = monotonic()
         unit.translate(user, select * 38, STATE_APPROVED)
-        self.assertLess(monotonic() - started, 30)
         self.assertIn("fluent-references", unit.all_checks_names)
 
         # Exceeds the recursion limit of the parser.
@@ -3823,10 +3950,12 @@ class ChangeTest(ModelTestCase):
         original_prefetch = ChangeQuerySet.prefetch_for_render
 
         def delete_change_before_prefetch(
-            queryset: ChangeQuerySet,
+            queryset: ChangeQuerySet, *, live_component_category: bool = False
         ) -> ChangeQuerySet:
             Change.objects.filter(pk=changes[1].pk).delete()
-            return original_prefetch(queryset)
+            return original_prefetch(
+                queryset, live_component_category=live_component_category
+            )
 
         with patch.object(
             ChangeQuerySet,

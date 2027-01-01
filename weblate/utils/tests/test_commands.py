@@ -2,12 +2,19 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from __future__ import annotations
+
 import csv
 import json
 import os
+import select
+import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
 import tempfile
+from contextlib import ExitStack
 from io import StringIO
 from pathlib import Path
+from time import sleep
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -16,7 +23,13 @@ from django.test import SimpleTestCase, TestCase
 from django.test.utils import override_settings
 
 from weblate.trans.tests.utils import TempDirMixin
-from weblate.utils.commands import find_runtime_command, get_clean_env
+from weblate.utils.commands import (
+    CommandOutputLimitError,
+    find_runtime_command,
+    get_clean_env,
+    kill_process_group,
+    run_bounded_process_group,
+)
 from weblate.utils.management.base import DocGeneratorCommand
 from weblate.utils.version import GIT_VERSION
 from weblate.utils.version_display import VERSION_DISPLAY_HIDE
@@ -428,3 +441,105 @@ class RuntimeCommandTests(SimpleTestCase):
             env = get_clean_env()
 
         self.assertEqual(env["PATH"], "/venv/bin:/usr/bin")
+
+    def test_bounded_process_group_preserves_output_and_input(self) -> None:
+        result = run_bounded_process_group(
+            [
+                sys.executable,
+                "-c",
+                "import sys; print(sys.stdin.read()); print('error', file=sys.stderr)",
+            ],
+            stdin="input",
+            timeout=5,
+            output_limit=1024,
+            merge_err=False,
+        )
+        self.assertEqual(result.stdout, "input\n")
+        self.assertEqual(result.stderr, "error\n")
+
+    def test_bounded_process_group_stops_at_output_limit(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            started = Path(tempdir) / "started"
+            survived = Path(tempdir) / "survived"
+            command = (
+                "from pathlib import Path; import time; "
+                f"Path({str(started)!r}).write_text('started'); "
+                "print('x' * 4096, flush=True); time.sleep(.5); "
+                f"Path({str(survived)!r}).write_text('survived')"
+            )
+            with self.assertRaises(CommandOutputLimitError):
+                run_bounded_process_group(
+                    [sys.executable, "-c", command], timeout=5, output_limit=128
+                )
+            self.assertTrue(started.exists())
+            sleep(0.6)
+            self.assertFalse(survived.exists())
+
+    def test_group_signal_permission_falls_back_to_leader(self) -> None:
+        with (
+            patch("weblate.utils.commands.os.killpg", side_effect=PermissionError),
+            patch("weblate.utils.commands.subprocess.Popen") as process,
+        ):
+            kill_process_group(process)
+        process.kill.assert_called_once_with()
+
+    def test_bounded_process_group_kills_child_on_timeout(self) -> None:
+        timeout = 10
+        with tempfile.TemporaryDirectory() as tempdir, ExitStack() as cleanup:
+            release_pipe = Path(tempdir) / "release"
+            exit_pipe = Path(tempdir) / "exit"
+            os.mkfifo(release_pipe)
+            os.mkfifo(exit_pipe)
+
+            # Opening the reader first lets the test hold the writer open.
+            release_reader = os.open(release_pipe, os.O_RDONLY | os.O_NONBLOCK)
+            cleanup.callback(os.close, release_reader)
+            release_writer = os.open(release_pipe, os.O_WRONLY | os.O_NONBLOCK)
+            cleanup.callback(os.close, release_writer)
+            exit_reader = os.open(exit_pipe, os.O_RDONLY | os.O_NONBLOCK)
+            cleanup.callback(os.close, exit_reader)
+
+            child = (
+                "import os, sys; "
+                "release_reader = os.open(sys.argv[1], os.O_RDONLY); "
+                "exit_writer = os.open(sys.argv[2], os.O_WRONLY); "
+                # The first pipe read must receive the entire readiness signal.
+                "os.write(1, b'started'); "
+                "os.read(release_reader, 1)"
+            )
+            parent = (
+                "import subprocess, sys; "
+                f"subprocess.run([sys.executable, '-c', {child!r}, *sys.argv[1:]], "
+                "check=True)"
+            )
+            with (
+                patch("weblate.utils.commands.time") as clock,
+                self.assertRaises(subprocess.TimeoutExpired) as caught,
+            ):
+                # Expire the deadline after the first selector call drains stdout.
+                clock.monotonic.side_effect = [0, 0, timeout]
+                run_bounded_process_group(
+                    [sys.executable, "-c", parent, str(release_pipe), str(exit_pipe)],
+                    timeout=timeout,
+                    output_limit=1024,
+                )
+            self.assertEqual(caught.exception.timeout, timeout)
+            self.assertEqual(caught.exception.stdout, b"started")
+
+            ready, _, _ = select.select([exit_reader], [], [], timeout)
+            self.assertTrue(ready, "Descendant kept the exit pipe open after timeout")
+            self.assertEqual(os.read(exit_reader, 1), b"")
+
+    def test_bounded_process_group_reports_full_timeout_after_pipes_close(self) -> None:
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            run_bounded_process_group(
+                [
+                    sys.executable,
+                    "-c",
+                    "import os,time; os.close(1); os.close(2); time.sleep(1)",
+                ],
+                timeout=0.2,
+                output_limit=1024,
+                merge_err=False,
+            )
+        self.assertEqual(caught.exception.timeout, 0.2)

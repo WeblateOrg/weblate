@@ -17,6 +17,7 @@ from django.db import DatabaseError, connections, models, transaction
 from django.db import Error as DjangoDatabaseError
 from django.db.models import (
     Count,
+    Exists,
     F,
     ManyToManyField,
     Max,
@@ -38,6 +39,7 @@ from weblate.auth.results import PermissionResult
 from weblate.auth.scope import get_permission_scope_query
 from weblate.checks.flags import Flags, FlagsValidator
 from weblate.checks.models import CHECKS, Check
+from weblate.checks.parser import FlagLimitError
 from weblate.formats.helpers import CONTROLCHARS, CONTROLCHARS_TRANS
 from weblate.memory.tasks import (
     get_unit_memory_update,
@@ -74,6 +76,8 @@ from weblate.trans.util import (
     split_plural,
 )
 from weblate.trans.validators import (
+    TranslationTextTooLongError,
+    is_autofixed_text_too_long,
     is_translation_text_change_too_long,
     validate_check_flags,
     validate_translation_text_change,
@@ -88,6 +92,7 @@ from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
     STATE_FUZZY,
+    STATE_NEEDS_CHECKING,
     STATE_NEEDS_REWRITING,
     STATE_READONLY,
     STATE_TRANSLATED,
@@ -241,7 +246,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
         # unit content, including JSON, is passed through field preparation and
         # query parameters.
         sql = (
-            f"UPDATE {quote(model_meta.db_table)} AS existing SET {assignments} "  # ruff: ignore[hardcoded-sql-expression]
+            f"UPDATE {quote(model_meta.db_table)} AS existing SET {assignments} "  # ruff: ignore[suspicious-sql-string-construction]
             "FROM (VALUES "
             + ", ".join([row_sql] * len(units))
             + f") AS incoming ({', '.join(columns)}) "
@@ -333,7 +338,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
             ),
             models.Prefetch(
                 "translation__component__project__workspace",
-                queryset=Workspace.objects.defer_huge(),
+                queryset=Workspace.objects.defer_huge().with_display_names(),
             ),
             "translation__component__source_language",
             "translation__component__category__project__workspace",
@@ -390,6 +395,13 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
         fill_in_source_translation(self)
         return self
 
+    def with_source_issues(self) -> UnitQuerySet:
+        return self.annotate(
+            _has_source_issue=Exists(
+                Comment.objects.open_source_issues().filter(unit_id=OuterRef("pk"))
+            )
+        )
+
     def prefetch_all_checks(self):
         return self.prefetch_related(
             "source_unit",
@@ -404,7 +416,7 @@ class UnitQuerySet(models.QuerySet["Unit", "Unit"]):
                 queryset=Check.objects.order(),
                 to_attr="all_checks",
             ),
-        )
+        ).with_source_issues()
 
     def count_screenshots(self):
         return self.annotate(Count("screenshots"))
@@ -1312,6 +1324,7 @@ class Unit(models.Model, LoggerMixin):
         """
         # Avoid fetching empty list of checks from the database
         self.__dict__["all_checks"] = []
+        self.__dict__["_has_source_issue"] = False
         # Avoid fetching empty list of variants
         if not hasattr(self, "_prefetched_objects_cache"):
             self._prefetched_objects_cache = {}
@@ -1476,6 +1489,12 @@ class Unit(models.Model, LoggerMixin):
         return bool(self.active_checks)
 
     @property
+    def has_source_issue(self) -> bool:
+        if "_has_source_issue" in self.__dict__:
+            return self.__dict__["_has_source_issue"]
+        return self.pk is not None and self.comment_set.open_source_issues().exists()
+
+    @property
     def has_comment(self) -> bool:
         if "api_comments" in self.__dict__:
             return bool(self.__dict__["api_comments"])
@@ -1560,7 +1579,18 @@ class Unit(models.Model, LoggerMixin):
                 )
                 component.log_warning("variant regex timed out for %s", self.context)
 
-        if remove or new_variant or has_variant_match:
+        stale_regex_link = bool(
+            self.variant_id
+            and self.context != self.old_unit["context"]
+            and Variant.objects.filter(
+                pk=self.variant_id, variant_regex__gt=""
+            ).exists()
+        )
+        if stale_regex_link:
+            Unit.objects.filter(pk=self.pk).update(variant=None)
+            self.variant = None
+
+        if remove or new_variant or has_variant_match or stale_regex_link:
             if self.trigger_update_variants:
                 component.update_variants()
             else:
@@ -1676,7 +1706,7 @@ class Unit(models.Model, LoggerMixin):
                 "note": note,
                 "location": location,
                 "explanation": explanation,
-                "flags": flags.format(),
+                "flags": flags.format_for_storage(),
                 "details": {"tbx_terms": deepcopy(source_terms), "tbx_flags": tbx_flags}
                 if source_terms is not None
                 else {},
@@ -1734,7 +1764,7 @@ class Unit(models.Model, LoggerMixin):
             source_unit.source_updated = True
             source_unit.location = location
             source_unit.explanation = explanation
-            source_unit.flags = flags.format()
+            source_unit.flags = flags.format_for_storage()
             source_unit.note = note
             if (
                 same_flags
@@ -2037,7 +2067,7 @@ class Unit(models.Model, LoggerMixin):
         self.location = location
         if (not same_data and not preserve_pending_target) or not supports_explanation:
             self.explanation = explanation
-        self.flags = flags.format()
+        self.flags = flags.format_for_storage()
         self.source = source
         if not same_data and not preserve_pending_target:
             self.target = target
@@ -2428,8 +2458,10 @@ class Unit(models.Model, LoggerMixin):
         current = unit.get_target_plurals()
         if not is_translation_text_change_too_long(unit, target_plurals, current):
             return True
-        if submitted_target is not None and not is_translation_text_change_too_long(
-            unit, submitted_target, current
+        if (
+            submitted_target is not None
+            and not is_translation_text_change_too_long(unit, submitted_target, current)
+            and not is_autofixed_text_too_long(unit, target_plurals, submitted_target)
         ):
             return True
         component = unit.translation.component
@@ -2988,6 +3020,7 @@ class Unit(models.Model, LoggerMixin):
         return result
 
     def clear_checks_cache(self) -> None:
+        self.__dict__.pop("_has_source_issue", None)
         if "all_checks" in self.__dict__:
             del self.__dict__["all_checks"]
         if "_all_checks_names_cache" in self.__dict__:
@@ -3019,6 +3052,12 @@ class Unit(models.Model, LoggerMixin):
             and enforced_checks
             and not self._all_checks_names().isdisjoint(enforced_checks)
         ):
+            if (
+                self.is_source
+                and "source_issue" in enforced_checks
+                and self.has_check("source_issue")
+            ):
+                return STATE_NEEDS_CHECKING
             return STATE_NEEDS_REWRITING
         return state
 
@@ -3360,9 +3399,26 @@ class Unit(models.Model, LoggerMixin):
             self.details = deepcopy(old_unit.details)
             self.__dict__.pop("content_hash", None)
 
+    def fix_target_with_length_limit(
+        self,
+        target: list[str],
+        submitted_target: list[str],
+        validate_length: bool,
+    ) -> list[str]:
+        """Apply fixups without storing excessive expansion."""
+        if self.translation.is_template:
+            return target
+        fixed, self.fixups = fix_target(target, self)
+        if is_autofixed_text_too_long(self, fixed, submitted_target):
+            if validate_length:
+                raise TranslationTextTooLongError
+            self.fixups = []
+            return submitted_target
+        return fixed
+
     @transaction.atomic
     @source_operation_method
-    # ruff: ignore[too-many-arguments]
+    # ruff: ignore[too-many-parameters]
     def translate(
         self,
         user: User | None,
@@ -3425,8 +3481,9 @@ class Unit(models.Model, LoggerMixin):
         submitted_target = list(new_target_list)
 
         # Apply autofixes
-        if not self.translation.is_template:
-            new_target_list, self.fixups = fix_target(new_target_list, self)
+        new_target_list = self.fix_target_with_length_limit(
+            new_target_list, submitted_target, validate_length
+        )
 
         # Files containing these characters would fail validation on reload.
         new_target_list = [
@@ -3778,9 +3835,18 @@ class Unit(models.Model, LoggerMixin):
         if extra_flags is None:
             flags = self.get_unit_flags()
             flags.merge(flag)
-            extra_flags = flags.format()
-        if self.extra_flags != extra_flags and self._introduces_glossary_flag_conflict(
-            extra_flags
+            try:
+                extra_flags = flags.format_for_storage()
+            except FlagLimitError:
+                return FlagLimitError.get_message()
+        return self.get_glossary_flags_error(extra_flags)
+
+    def get_glossary_flags_error(self, extra_flags: str) -> str:
+        """Explain why storing these flags on this unit would create a glossary conflict."""
+        if (
+            self.translation.component.is_glossary
+            and self.extra_flags != extra_flags
+            and self._introduces_glossary_flag_conflict(extra_flags)
         ):
             return gettext(
                 "A glossary entry cannot be both untranslatable and forbidden in the same language."

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import time
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
@@ -66,6 +67,8 @@ from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.utils.views import get_sort_name
 
 if TYPE_CHECKING:
+    from typing import IO
+
     from weblate.checks.base import BaseCheck
 
 
@@ -1712,6 +1715,54 @@ class EditJSONTest(EditTest):
     def create_component(self):
         return self.create_json()
 
+    def test_bilingual_json_dense_append(self) -> None:
+        self.component.file_format = "json-nested"
+        self.component.save(update_fields=["file_format"])
+        self.component.refresh_from_db()
+        source = self.component.source_translation
+        cls = self.component.file_format_cls
+
+        def write_list(stream: IO[bytes]) -> None:
+            stream.write(b'{"items":["a","b","c","d"]}')
+
+        for target in self.component.translation_set.exclude(pk=source.pk):
+            filename = target.get_filename()
+            assert filename is not None
+            cls.save_atomic(filename, write_list)
+        with patch.object(cls, "max_list_padding", 3):
+            source.add_unit(None, "", ["items[4]"], "", author=self.user)
+            target = self.component.translation_set.get(pk=self.translation.pk)
+            target.validate_new_unit_data("", ["items[5]"])
+            with self.assertRaisesMessage(ValidationError, "hierarchical key"):
+                source.validate_new_unit_data("", ["items.child"])
+            target.store.new_unit("", "items[4]", "e")
+            with self.assertRaisesMessage(ValidationError, "empty list entries"):
+                target.store.new_unit("", "items[9]", "f")
+
+    def test_bilingual_json_batch_source_keys_share_padding_limit(self) -> None:
+        self.component.file_format = "json-nested"
+        self.component.save(update_fields=["file_format"])
+        self.component.refresh_from_db()
+        translation = self.component.source_translation
+        translation.add_unit(None, "", ["items[6000]"], "", author=self.user)
+        with self.assertRaisesMessage(ValidationError, "empty list entries"):
+            translation.add_unit(None, "", ["other[6000]"], "", author=self.user)
+
+    def test_bilingual_json_validates_source_key(self) -> None:
+        for format_id in ("json-nested", "i18next", "i18nextv4"):
+            with self.subTest(format_id=format_id):
+                self.component.file_format = format_id
+                self.component.manage_units = True
+                self.component.save(update_fields=["file_format", "manage_units"])
+                self.component.refresh_from_db()
+                translation = self.component.source_translation
+                with self.assertRaisesMessage(ValidationError, "empty list entries"):
+                    translation.validate_new_unit_data("", ["items[10001]"])
+                with self.assertRaisesMessage(ValidationError, "deeply nested"):
+                    translation.add_unit(
+                        None, "", [".".join(["a"] * 33)], "", author=self.user
+                    )
+
 
 class EditJoomlaTest(EditTest):
     has_plurals = False
@@ -2956,11 +3007,13 @@ class EditComplexTest(ReusableViewTestCase):
         target = "Nazdar svete!\n"
         target_2 = "Hei maailma!\n"
         self.edit_unit(source, target)
-        # Ensure other edit gets different timestamp
-        time.sleep(1)
         self.edit_unit(source, target_2)
         unit = self.get_unit()
         changes = Change.objects.content().filter(unit=unit).order()
+        newer = changes.get(target=target_2)
+        changes.filter(target=target).update(
+            timestamp=newer.timestamp - timedelta(seconds=1)
+        )
         self.assertEqual(changes[1].target, target)
         self.assertEqual(changes[0].target, target_2)
         self.assert_backend(1)
@@ -3675,11 +3728,13 @@ class EditComplexTest(ReusableViewTestCase):
             "Orangutan má %d banánů.\n",
         ]
         self.edit_unit(source, target[0], target_1=target[1], target_2=target[2])
-        # Ensure other edit gets different timestamp
-        time.sleep(1)
         self.edit_unit(source, target_2[0], target_1=target_2[1], target_2=target_2[2])
         unit = self.get_unit(source)
         changes = Change.objects.content().filter(unit=unit).order()
+        newer = changes.get(target=join_plural(target_2))
+        changes.filter(target=join_plural(target)).update(
+            timestamp=newer.timestamp - timedelta(seconds=1)
+        )
         self.assertEqual(changes[1].target, join_plural(target))
         self.assertEqual(changes[0].target, join_plural(target_2))
         self.assert_backend(1)

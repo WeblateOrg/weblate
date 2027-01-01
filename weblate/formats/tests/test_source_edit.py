@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from io import BytesIO
 from typing import TYPE_CHECKING, cast
+from unittest.mock import patch
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -22,6 +23,68 @@ from weblate.trans.util import join_plural
 
 if TYPE_CHECKING:
     from weblate.trans.file_format_params import FileFormatParams
+
+
+@pytest.mark.parametrize(
+    "format_id", ["i18next", "i18nextv4", "yaml", "ruby-yaml", "toml", "go-i18n-toml"]
+)
+def test_hierarchical_key_limits(format_id: str) -> None:
+    cls = FILE_FORMATS[format_id]
+    content = cls.get_new_file_content()
+    assert content is not None
+    store = cls(BytesIO(content), is_template=True)
+    with pytest.raises(ValidationError, match="empty list entries"):
+        store.validate_new_context("items[10001]")
+    separator = "->" if "yaml" in format_id else "."
+    cls.validate_context(separator.join(["a"] * 32))
+    if "yaml" in format_id:
+        cls.validate_context(".".join(["a"] * 40))
+    with pytest.raises(ValidationError, match="deeply nested"):
+        cls.validate_context(separator.join(["a"] * 33))
+    validate = store.get_new_context_validator()
+    validate("items[6000]")
+    with pytest.raises(ValidationError, match="empty list entries"):
+        validate("other[6000]")
+    validate("items[6001]")
+
+
+def test_json_nested_new_key_bounds_sparse_lists_and_depth() -> None:
+    cls = FILE_FORMATS["json-nested"]
+    with (
+        patch.object(cls, "max_list_padding", 3),
+        patch.object(cls, "max_depth", 5),
+    ):
+        store = cls(BytesIO(b'{"items": ["a", "b", "c", "d"]}'), is_template=True)
+        # A dense append beyond the standalone index limit remains valid.
+        with pytest.raises(ValidationError, match="empty list entries"):
+            cls.validate_context("items[4]")
+        store.validate_new_context("items[4]")
+        store.validate_new_context("items[5]", pending_contexts=["items[4]"])
+        with pytest.raises(ValidationError, match="empty list entries"):
+            store.validate_new_context("items[8]")
+        empty = cls(BytesIO(b"{}"), is_template=True)
+        with pytest.raises(ValidationError, match="empty list entries"):
+            empty.validate_new_context("a[2].b[2]")
+        with pytest.raises(ValidationError, match="empty list entries"):
+            empty.validate_new_context("b[2]", pending_contexts=["a[2]"])
+        with pytest.raises(ValidationError, match="deeply nested"):
+            store.validate_new_context("a.b.c.d.e.f")
+
+        with pytest.raises(ValidationError, match="deeply nested"):
+            store.validate_new_context(
+                "safe", pending_contexts=[".".join(["a"] * 1000)]
+            )
+
+        with patch.object(cls, "max_list_padding", 2):
+            moved = list(store.all_store_units)[-1]
+            with pytest.raises(ValidationError, match="empty list entries"):
+                store.validate_new_context("items[6]", unit=moved)
+
+        key = ".".join(["a"] * 1000)
+        with patch.object(cls, "parse_new_context_id") as parser:
+            with pytest.raises(ValidationError, match="deeply nested"):
+                cls.validate_context(key)
+            parser.assert_not_called()
 
 
 @pytest.mark.parametrize(

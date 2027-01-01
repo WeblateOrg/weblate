@@ -9,8 +9,10 @@ from __future__ import annotations
 import os
 import pathlib
 from contextlib import ExitStack
+from typing import TYPE_CHECKING
 from unittest.mock import call, patch
 
+from django.contrib.messages import get_messages
 from django.core.exceptions import ValidationError
 from django.test.utils import override_settings
 from django.urls import reverse
@@ -18,12 +20,17 @@ from django.urls import reverse
 from weblate.auth.models import Group
 from weblate.lang.models import get_default_lang
 from weblate.trans.actions import ActionEvents
+from weblate.trans.forms import AddCategoryForm
 from weblate.trans.models import Category, Component, ComponentLink, Project
 from weblate.trans.removal import RemovalBatch
 from weblate.trans.tasks import category_removal
 from weblate.trans.tests.test_views import ViewTestCase
+from weblate.trans.views.settings import locked_for_rename
 from weblate.utils.change_origin import acting_user_context
 from weblate.utils.stats import CategoryLanguage, GlobalStats
+
+if TYPE_CHECKING:
+    from weblate.utils.lock import AdvisoryLock
 
 
 class CategoriesTest(ViewTestCase):
@@ -249,6 +256,114 @@ class CategoriesTest(ViewTestCase):
             response, "Error in parameter category: Select a valid choice."
         )
 
+    def test_move_concurrent_cycle(self) -> None:
+        first = Category.objects.create(
+            name="First", slug="first", project=self.project
+        )
+        second = Category.objects.create(
+            name="Second", slug="second", project=self.project
+        )
+        # Both moves were validated before the other one was stored
+        first.category = Category.objects.get(pk=second.pk)
+        first.clean()
+        second.category = Category.objects.get(pk=first.pk)
+        second.clean()
+
+        first.save()
+        with self.assertRaises(ValidationError):
+            second.save()
+        self.assertIsNone(Category.objects.get(pk=second.pk).category)
+
+    def test_move_concurrent_project(self) -> None:
+        other = Project.objects.create(name="other", slug="other")
+        parent = Category.objects.create(
+            name="Parent", slug="parent", project=self.project
+        )
+        child = Category.objects.create(
+            name="Child", slug="child", project=self.project
+        )
+        # The move was validated before the parent was moved to other project
+        child.category = parent
+        child.clean()
+        Category.objects.filter(pk=parent.pk).update(project=other)
+
+        with self.assertRaises(ValidationError):
+            child.save()
+        self.assertIsNone(Category.objects.get(pk=child.pk).category)
+
+    def test_cross_project_moves_lock_projects_in_the_same_order(self) -> None:
+        other = Project.objects.create(name="Other", slug="other")
+        first = Category.objects.create(
+            name="First", slug="first", project=self.project
+        )
+        second = Category.objects.create(name="Second", slug="second", project=other)
+        original_lock = Category.category_tree_lock
+
+        def check_lock_order(source: Category, target: Category) -> None:
+            locked_ids: list[int] = []
+
+            def record_lock(project_id: int) -> AdvisoryLock:
+                locked_ids.append(project_id)
+                return original_lock(project_id)
+
+            with (
+                patch.object(Category, "category_tree_lock", side_effect=record_lock),
+                locked_for_rename(source, target_project_id=target.project_id),
+            ):
+                pass
+            self.assertEqual(locked_ids, sorted((first.project_id, second.project_id)))
+
+        for source, target in ((first, second), (second, first)):
+            with self.subTest(source=source.pk, target=target.pk):
+                check_lock_order(source, target)
+
+    def test_add_concurrent_nesting(self) -> None:
+        top = Category.objects.create(name="Top", slug="top", project=self.project)
+        other = Category.objects.create(
+            name="Other", slug="other", project=self.project, category=top
+        )
+        parent = Category.objects.create(
+            name="Parent", slug="parent", project=self.project
+        )
+        is_valid = AddCategoryForm.is_valid
+
+        def move_parent(form: AddCategoryForm) -> bool:
+            result = is_valid(form)
+            # The parent is moved deeper after the form has been validated
+            Category.objects.filter(pk=parent.pk).update(category=other)
+            return result
+
+        with patch.object(AddCategoryForm, "is_valid", move_parent):
+            response = self.client.post(
+                reverse("add-category", kwargs={"path": parent.get_url_path()}),
+                {"name": "Child", "slug": "child"},
+            )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            [str(message) for message in get_messages(response.wsgi_request)],
+            ["Too deep nesting of categories!"],
+        )
+        self.assertFalse(Category.objects.filter(slug="child").exists())
+
+    def test_category_cycle_terminates(self) -> None:
+        first = Category.objects.create(
+            name="First", slug="first", project=self.project
+        )
+        second = Category.objects.create(
+            name="Second", slug="second", project=self.project, category=first
+        )
+        # Such data can not be created using the application
+        Category.objects.filter(pk=first.pk).update(category=second)
+
+        first = Category.objects.get(pk=first.pk)
+        self.assertFalse(first.can_add_category)
+        with self.assertRaises(ValidationError):
+            first.clean()
+        with self.assertRaises(ValidationError):
+            Category(
+                name="Third", slug="third", project=self.project, category=first
+            ).clean()
+
     def test_paths(self) -> None:
         old_path = self.component.full_path
         self.assertTrue(os.path.exists(old_path))
@@ -309,6 +424,55 @@ class CategoriesTest(ViewTestCase):
         self.assertTrue(
             os.path.exists(os.path.join(component.full_path, ".git", "config"))
         )
+
+    def test_category_created_after_component_validation(self) -> None:
+        component = Component(
+            name="Proposed",
+            slug="shared",
+            project=self.project,
+            file_format="po",
+            repo=self.component.repo,
+            source_language=self.component.source_language,
+        )
+        component.clean_unique_together()
+        category = Category.objects.create(
+            project=self.project, name="Category", slug="shared"
+        )
+        with self.assertRaisesMessage(ValidationError, "same URL slug"):
+            component.save()
+        self.assertEqual(os.listdir(category.full_path), [])
+
+    def test_stale_component_validation_rechecks_category_before_checkout(self) -> None:
+        component = Component(
+            name="Proposed",
+            slug="shared",
+            project=self.project,
+            file_format="po",
+            repo=self.component.repo,
+            source_language=self.component.source_language,
+        )
+        component.clean_unique_together()
+        Category.objects.create(project=self.project, name="Category", slug="shared")
+        with (
+            patch.object(
+                Component,
+                "validate_repository_access",
+                side_effect=AssertionError("unexpected checkout"),
+            ),
+            self.assertRaisesMessage(ValidationError, "same URL slug"),
+        ):
+            component.clean_repo()
+
+    def test_creation_rejects_stale_category_path(self) -> None:
+        parent = Category.objects.create(
+            project=self.project, name="Parent", slug="parent"
+        )
+        proposed = Component(
+            project=self.project, category=parent, name="Child", slug="child"
+        )
+        Category.objects.filter(pk=parent.pk).update(slug="moved")
+        with self.assertRaisesMessage(ValidationError, "parent category has changed"):
+            proposed.save()
 
     def test_create_category_existing_non_empty_path(self) -> None:
         path = os.path.join(self.project.full_path, "blocked")
@@ -441,6 +605,43 @@ class CategoriesTest(ViewTestCase):
         )
         self.assertTrue(project.component_set.exists())
         self.assertFalse(category.component_set.filter(project=self.project).exists())
+
+    def test_move_category_rejects_nested_restricted_descendant_on_public_only_plan(
+        self,
+    ) -> None:
+        category = self.add_and_organize()
+        nested = Category.objects.create(
+            name="Nested restricted category",
+            slug="nested-restricted",
+            project=self.project,
+            category=category,
+        )
+        self.component.category = nested
+        self.component.restricted = True
+        self.component.save(update_fields=["category", "restricted"])
+        destination = Project.objects.create(name="Public only", slug="public-only")
+        destination.add_user(self.user, "Administration")
+
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=False,
+        ):
+            response = self.client.post(
+                reverse("rename", kwargs={"path": category.get_url_path()}),
+                {
+                    "project": destination.pk,
+                    "category": "",
+                    "name": category.name,
+                    "slug": category.slug,
+                },
+                follow=True,
+            )
+
+        self.assertContains(
+            response, "billing plan does not allow restricted components"
+        )
+        category.refresh_from_db()
+        self.assertEqual(category.project_id, self.project.pk)
 
     def test_move_linked_component(self) -> None:
         project = Project.objects.create(name="other", slug="other")

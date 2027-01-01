@@ -47,7 +47,6 @@ from weblate.auth.utils import (
     has_project_admin_grant,
     prefetch_membership_limit_languages,
 )
-from weblate.lang.forms import get_language_code_choices
 from weblate.trans.actions import ActionEvents
 from weblate.trans.forms import (
     ProjectMemberManageForm,
@@ -196,6 +195,7 @@ def schedule_contribution_cleanup(
 @transaction.atomic
 def set_groups(request: AuthenticatedHttpRequest, submission: Submission, obj: Project):
     """Change group assignment for a user."""
+    lock_project_teams(obj)
     form = check_user_form(
         request,
         obj,
@@ -207,7 +207,6 @@ def set_groups(request: AuthenticatedHttpRequest, submission: Submission, obj: P
     if form is None:
         return redirect_param("manage-access", "", project=obj.slug)
 
-    lock_project_teams(obj)
     user = form.cleaned_data["user"]
     desired_groups = {group.id for group in form.cleaned_data["groups"]}
     current_groups = set(
@@ -286,9 +285,7 @@ def setup_project_membership_badges(user) -> None:
         )
 
 
-def setup_project_group_edit_form(
-    user, project, groups, limit_language_choices
-) -> None:
+def setup_project_group_edit_form(user, project, groups) -> None:
     initial = {"user": user.username, "groups": user.project_groups}
     setup_project_membership_badges(user)
     for membership in user.project_group_memberships:
@@ -300,7 +297,6 @@ def setup_project_group_edit_form(
         initial=initial,
         auto_id=f"id_user_{user.id}_%s",
         group_queryset=groups,
-        limit_language_choices=limit_language_choices,
     )
 
 
@@ -326,9 +322,7 @@ def project_user_groups(request: AuthenticatedHttpRequest, project, user_id: int
         )
     )
 
-    setup_project_group_edit_form(
-        user, obj, groups, get_language_code_choices(obj.languages)
-    )
+    setup_project_group_edit_form(user, obj, groups)
 
     return render(
         request,

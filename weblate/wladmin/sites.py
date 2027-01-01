@@ -4,21 +4,34 @@
 
 from __future__ import annotations
 
+from functools import wraps
 from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin import AdminSite, sites
+from django.contrib.admin.views.autocomplete import AutocompleteJsonView
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.decorators import login_not_required
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseBase, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 
 if TYPE_CHECKING:
+    from django.http import HttpRequest
+
     from weblate.auth.models import AuthenticatedHttpRequest
+
+
+class WeblateAutocompleteJsonView(AutocompleteJsonView):
+    def serialize_result(self, obj, to_field_name: str):
+        from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+        if isinstance(obj, Workspace):
+            return {"id": str(getattr(obj, to_field_name)), "text": obj.display_name}
+        return super().serialize_result(obj, to_field_name)
 
 
 class WeblateAdminSite(AdminSite):
@@ -27,12 +40,46 @@ class WeblateAdminSite(AdminSite):
     index_template = "admin/weblate-index.html"
     enable_nav_sidebar = False
 
+    def admin_view(self, view, cacheable=False):
+        @wraps(view)
+        def verified_view(
+            request: AuthenticatedHttpRequest, *args: object, **kwargs: object
+        ) -> HttpResponseBase:
+            # Imported here because this site is initialized before app models.
+            # ruff: ignore[import-outside-top-level]
+            from weblate.accounts.utils import (
+                has_recent_sensitive_verification,
+                sensitive_verification_redirect,
+            )
+
+            # Django leaves login unwrapped; logout must remain available.
+            if request.path != reverse(
+                "admin:logout", current_app=self.name
+            ) and not has_recent_sensitive_verification(request):
+                return sensitive_verification_redirect(request, request.get_full_path())
+            return view(request, *args, **kwargs)
+
+        # Django's wrapper checks staff permission and CSRF before this view.
+        return super().admin_view(verified_view, cacheable=cacheable)
+
+    def autocomplete_view(self, request):
+        return WeblateAutocompleteJsonView.as_view(admin_site=self)(request)
+
     @property
     def login_form(self):  # type: ignore[override]
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.forms import AdminLoginForm
 
         return AdminLoginForm
+
+    def password_change(
+        self, request: HttpRequest, extra_context: dict[str, object] | None = None
+    ):
+        # ruff: ignore[import-outside-top-level]
+        from weblate.accounts.sessions import retain_password_session
+
+        with retain_password_session(request):
+            return super().password_change(request, extra_context)
 
     def logout(self, request, extra_context=None):
         # ruff: ignore[import-outside-top-level]

@@ -16,7 +16,7 @@
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2026.
 # anas agha <anasagha2001@gmail.com>, 2026.
 # Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
-# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
+# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026, 2027.
 # Sup! 0_0 <alelmnour1o234@proton.me>, 2026.
 # Sup! 0_0 <sup-25498@users.noreply.hosted.weblate.org>, 2026.
 # Hasan <ossamahasan@users.noreply.hosted.weblate.org>, 2026.
@@ -26,9 +26,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-11-23 16:21+0000\n"
-"Last-Translator: Sup! 0_0 <sup-25498@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:04+0000\n"
+"Last-Translator: GitHub webhook <noreply-webhook-github-"
+"integration@weblate.org>\n"
 "Language-Team: Arabic <https://hosted.weblate.org/projects/weblate/"
 "application/ar/>\n"
 "Language: ar\n"
@@ -37,7 +38,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
 "&& n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -112,6 +113,11 @@ msgstr "استيراد خيارات هوية الالتزام (commit)"
 
 msgid "The user data file is too large."
 msgstr "ملف بيانات المستخدم كبير جدًا."
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The uploaded file contains too many saved searches."
+msgstr "ترجمة جديدة"
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -240,7 +246,9 @@ msgstr "تم تغيير كلمة السر."
 msgid "User to add"
 msgstr "المستخدِم الذي تريد إضافته"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "يرجى إدخال اسم حساب Weblate أو عنوان البريد الإلكتروني الحالي."
 
 msgid "Current password"
@@ -485,6 +493,14 @@ msgstr "إعادة تعيين كلمة السر تم تأكيدها، أوقفت
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "تسجيل الدخول المكون باستخدام {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1334,7 +1350,9 @@ msgstr[5] "يجب أن تحتوي كلمة السر على %(max_length)d أحر
 msgid "Can not reuse previously used password."
 msgstr "لا يمكن إعادة استخدام كلمة المرور المُستخدَمة سابقا."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "كلمة مرورك لا يمكن أن تطابق كلمة مرور استخدمتها سابقا."
 
 msgid "The registration link has been invalidated."
@@ -1459,6 +1477,9 @@ msgstr "حسابك قد حُدِّث."
 msgid "User profile"
 msgstr "ملف المستخدم الشخصي"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "لقد حُذف حسابك."
 
@@ -1540,6 +1561,11 @@ msgstr "عيّن كلمة السر"
 msgid "Password reset has been already completed."
 msgstr "تم إعادة تعيين كلمة المرور فعلًا."
 
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "أُرسِلت طلبات كثيرة، من فضلك حاول مجددًا في وقت لاحق."
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1553,6 +1579,16 @@ msgstr "تعذّر استيراد بعض الإعدادات: %s"
 
 msgid "Your settings have been imported."
 msgstr "تم استيراد إعداداتك."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "تم تنظيف كافة المستودعات."
+
+#, fuzzy
+#| msgid "Translation has been removed."
+msgid "The session has been signed out."
+msgstr "الترجمة قد تم مسحها."
 
 msgid "Could not remove user identity"
 msgstr "لا يُمكن حذف هوية المستخدم"
@@ -2367,6 +2403,42 @@ msgstr "أؤكد أن الإجراءات المذكورة أعلاه تبدو ص
 msgid "Please review and confirm the missing language changes."
 msgstr "يرجى مراجعة وتأكيد التغييرات اللغوية المفقودة."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "اكتشف Weblate"
+
+msgid "Regular expression"
+msgstr "تعبير عادي"
+
+msgid "File format"
+msgstr "نُسق الملف"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "تحميل بيانات المستخدم"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author name"
+msgid "Excluded paths"
+msgstr "اسم المؤلّف"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "تعبير نمطي لمطابقة الملفات المترجمة ضد"
 
@@ -2381,14 +2453,14 @@ msgstr ""
 "mask)، ينبغي استبعاد اللغة ومطابقة الملف الأساسي أحادي اللغة أو الملف "
 "الأساسي الجديد بدلاً من ذلك."
 
-msgid "File format"
-msgstr "نُسق الملف"
-
 msgid "Customize the component name"
 msgstr "خصّص اسم المكوّن"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
-msgstr "استخدم صيغة قوالب Django. يجب أن يتضمن هذا القالب {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
+msgstr ""
 
 msgid "Define the monolingual base filename"
 msgstr "تحديد الاسم القاعدي للملف الأحادي اللغة"
@@ -2476,6 +2548,11 @@ msgstr "إعداد مسبق عام: %(name)s [%(details)s]"
 msgid "format not preset"
 msgstr "التنسيق غير مُعد مسبقاً"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "إضافة تلقائية لملف اللغة"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "الأساس أحادي اللغة: %(base)s"
@@ -2530,6 +2607,50 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr "يطابق تخطيطات خصائص Java المتداخلة، كما يملأ قالب اسم المكون."
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "لا رموز استرداد متاح (%(count)s)."
+msgstr[1] "رمز استرداد متاح (%(count)s)."
+msgstr[2] "رمزان استرداد متاحان (%(count)s)."
+msgstr[3] "%(count)s رموز استرداد متاح."
+msgstr[4] "%(count)s رمز استرداد متاح."
+msgstr[5] "%(count)s رمز استرداد متاح."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Create component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "إنشاء عنصر"
+msgstr[1] "إنشاء عنصر"
+msgstr[2] "إنشاء عنصر"
+msgstr[3] "إنشاء عنصر"
+msgstr[4] "إنشاء عنصر"
+msgstr[5] "إنشاء عنصر"
+
+#, fuzzy
+#| msgid "Automatic group assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "تنسيق المكونات التلقائية"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2662,6 +2783,12 @@ msgstr "نص ثابت مُلحق"
 #| msgid "Text direction"
 msgid "Text expansion"
 msgstr "اتجاه النص"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr "لغة الهدف يجب ألا تكون لغة المصدر نفسها."
@@ -2897,6 +3024,21 @@ msgstr "ترجمة جديدة"
 
 msgid "ITS XPath expression is too long."
 msgstr "تعبير ITS XPath طويل للغاية."
+
+#, fuzzy
+#| msgid "New translation"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ترجمة جديدة"
+
+#, fuzzy
+#| msgid "ITS rule file is too large."
+msgid "ITS rule namespace URI is too long."
+msgstr "ملف قواعد ITS كبير جداً."
+
+#, fuzzy
+#| msgid "ITS rule file contains too many elements."
+msgid "ITS rule file contains too many attributes."
+msgstr "يحتوي ملف قواعد ITS على عدد كبير جداً من العناصر."
 
 msgid "Too many ITS rule files."
 msgstr "عدد كبير جداً من ملفات قواعد ITS."
@@ -3369,11 +3511,6 @@ msgstr "تعذر الحصول على القفل لإجراء العملية."
 
 msgid "Specified unit id is not a translation source unit."
 msgstr "معرف الوحدة المحدد ليس بوحدة ترجمة مصدرية."
-
-#, fuzzy
-#| msgid "Search query is too complex."
-msgid "Regular expression is too complex."
-msgstr "استعلام البحث معقد للغاية."
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -3943,6 +4080,12 @@ msgstr "%(details)s; و %(count)d المزيد"
 msgid "User invitation e-mail was sent."
 msgstr "تم ارسال دعوة للمستخدم على البريد."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 msgid "E-mail addresses"
 msgstr "بريد إلكتروني"
 
@@ -4168,11 +4311,22 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr "ملاحظات داخلية بخصوص حظر المستخدم، وهي غير مرئية للمستخدم."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "يرجى إدخال اسم حساب Weblate أو عنوان البريد الإلكتروني الحالي."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "اقترح اسم مستخدم للمستخدم. يمكن تغييره لاحقاً."
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "اقترح اسماً كاملاً للمستخدم. يمكن تغييره لاحقاً."
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -4309,6 +4463,11 @@ msgstr "أضف السلسلة إلى اللغة الهدف بدلا من ذلك.
 msgid "Adding strings is disabled in the component configuration."
 msgstr "تم تعطيل إضافة السلاسل النصية في إعدادات المكوّن."
 
+#, fuzzy
+#| msgid "Add as approved translation"
+msgid "Only reviewers can change approved strings."
+msgstr "إضافة كترجمة تم التحقق منها"
+
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "تم تعطيل تحرير سلاسل النصوص المصدرية في إعدادات المكوّن."
 
@@ -4321,6 +4480,9 @@ msgstr "ليس لديك صلاحية تعديل هذه المسرد."
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr "لا يمكن إزالة ترجمة المصطلح. قم بإزالة النص المصدر بدلاً من ذلك."
+
+msgid "Propose this source term for review before adding it."
+msgstr ""
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr "تم تعطيل إضافة ترجمات جديدة في إعدادات المكون."
@@ -4402,6 +4564,11 @@ msgstr "تمت إزالة دعوة المستخدم."
 #| "Please enter the activation token obtained when making the subscription."
 msgid "Remove the project block before accepting this invitation."
 msgstr "الرجاء إدخال رمز التنشيط الذي تم الحصول عليه عند إجراء الاشتراك."
+
+#, fuzzy
+#| msgid "Created user account {}."
+msgid "Create account"
+msgstr "تم إنشاء حساب المستخدم {}."
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -4916,12 +5083,19 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr "لا يمكن تغيير الاستيثاق في التجربة!"
 
+#, fuzzy
+#| msgid "Minor"
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr "صغير"
 
+#, fuzzy
+#| msgid "Major"
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr "رئيسي"
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr "شديد الأهمية"
 
@@ -5678,6 +5852,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6000,6 +6177,11 @@ msgstr "ترميز reStructuredText التالي زائد: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "لا يمكن تحرير السلسلة المصدر."
 
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The reStructuredText is too complex to check."
+msgstr "لا يمكن تحرير السلسلة المصدر."
+
 msgid "reStructuredText syntax error"
 msgstr "خطأ نسق reStructuredText"
 
@@ -6033,14 +6215,16 @@ msgstr "MDX الآمن"
 msgid "JSX expressions in the translation do not match the source."
 msgstr "تعبيرات JSX في الترجمة لا تتطابق مع المصدر."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "العناصر النائبة"
 
 msgid "Translation is missing some placeholders."
 msgstr "تفتقد الترجمة بعض العناصر النائبة."
-
-msgid "Regular expression"
-msgstr "تعبير عادي"
 
 msgid "Translation does not match regular expression."
 msgstr "الترجمة لا تتطابق مع التعبير العادي."
@@ -6130,6 +6314,14 @@ msgstr "ليست مترجَمة منذ زمن"
 msgid "The string has not been translated for a long time."
 msgstr "لم يتم ترجمة هذه السلسة لمدة طويلة."
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "أبلغ عن خطأ"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "الفحوص الفاشلة"
 
@@ -6146,6 +6338,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "لا يمكن تحرير السلسلة المصدر."
 
 msgid "Font style"
 msgstr "أسلوب الخط"
@@ -6177,6 +6374,11 @@ msgstr "الخط"
 
 msgid "Font has to be in the same project as the font group."
 msgstr "يجب أن يكون الخط ضمن المشروع نفسه الذي توجد فيه مجموعة الخطوط."
+
+#, fuzzy
+#| msgid "CEL validation or evaluation failed or exceeded its resource limit."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "فشلت عملية التحقق من CEL أو تقييمها، أو تجاوزت حد الموارد المخصص لها."
 
 msgid "Unsupported file format."
 msgstr "نسق الملف غير مدعوم."
@@ -6454,6 +6656,14 @@ msgstr "يتعارض هذا المفتاح مع مفتاح هرمي موجود."
 msgid "JSON file"
 msgstr "ملف JSON"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "ترجمة جديدة"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "ملف WebExtension JSON"
@@ -6588,6 +6798,14 @@ msgstr "مفاتيح \"هايكو\" بتصميم قطة"
 msgid "Stringsdict file"
 msgstr "ملف Stringsdict"
 
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "وسم HTML الذي اسمه {tag} ليس له وسم نهاية مطابق: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "ملف Fluent"
@@ -6680,12 +6898,77 @@ msgstr "قائمة أعداد صحيحة غير صالحة!"
 msgid "Glossary"
 msgstr "المفردات"
 
+#, fuzzy
+#| msgid "Source terms"
+msgid "Source term"
+msgstr "المصطلحات المصدرية"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "السياق"
+
+msgid "Explanation"
+msgstr "الشرح"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "الترجمات المُقترحة"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Select an existing term in this glossary."
+msgstr "ابحث في السلاسل المصدر"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "تمت إزالة مشروعك للترجمة"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "رُفضت الأذونات"
+
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "تعذرت إضافة مصطلح المسرد لأن هناك عملية أخرى قيد التنفيذ في الخلفية. يرجى "
 "المحاولة مرة أخرى لاحقاً."
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "الترجمة حالياً مغلقة."
+
+#, fuzzy
+#| msgid "There are some alerts on this component"
+msgid "This term is already awaiting review."
+msgstr "هناك بعض مِن التنبيهات بشأن هذا العنصر"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Where translations can be tested or when they are released."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "أين يمكن اختبار الترجمات أو متى يتم إصدارها."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "المصطلح المسرد"
 
 msgid "Maximum build age (days)"
 msgstr "الحد الأقصى لعمر الإصدار (بالأيام)"
@@ -6783,6 +7066,9 @@ msgstr "لا يوجد قيد على اللغة"
 
 msgid "Enter a valid language code."
 msgstr "أدخل رمز لغة صالحاً."
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr "اسم اللغة"
@@ -8019,6 +8305,10 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "الملف الشخصي"
 
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Unsupported image type: %s"
 msgid "Unsupported file extension: %s"
@@ -8621,6 +8911,11 @@ msgstr "تحقق من عنوان بريد الإلكتروني الجديد"
 #| msgid "Configure"
 msgid "Confirm"
 msgstr "الضبط"
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
 
 msgid "Contact server administrators"
 msgstr "الاتصال بمسؤولي الخادم"
@@ -9314,6 +9609,48 @@ msgstr "لا حسابات تسجيل الدخول مرتبطة."
 msgid "Add sign-in method"
 msgstr "إضافة طريقة تسجيل الدخول"
 
+#, fuzzy
+#| msgid "Active entries"
+msgid "Active sessions"
+msgstr "الإدخالات النشطة"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "تصفح الاكتشافات"
+
+msgid "IP address"
+msgstr "عنوان الـ IP"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "تسجيل الدخول"
+
+#, fuzzy
+#| msgid "Last activity"
+msgid "Last activity"
+msgstr "آخر نشاط"
+
+msgid "Unknown"
+msgstr "مجهول"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "حذف الحساب"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "الخطة الحالية"
+
+msgid "Sign out"
+msgstr "تسجيل الخروج"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "دخول API"
 
@@ -9390,9 +9727,6 @@ msgstr "سجل التدقيق"
 
 msgid "When"
 msgstr "متى"
-
-msgid "IP address"
-msgstr "عنوان الـ IP"
 
 msgid "User agent"
 msgstr "معرف المستخدم"
@@ -10239,6 +10573,9 @@ msgstr "توليد"
 msgid "Matched files"
 msgstr "الملفات المطابقة"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following occurrences were found:"
 msgid "The following errors were found"
@@ -10259,6 +10596,11 @@ msgstr "ستُحذف المكونات التالية"
 #| msgid "Following components would be created"
 msgid "The following components would be created"
 msgstr "ستُنشأ العناصر التالية"
+
+#, fuzzy
+#| msgid "Author name"
+msgid "Exclude path"
+msgstr "اسم المؤلّف"
 
 #, fuzzy
 #| msgid "Following components matched existing ones"
@@ -10539,6 +10881,11 @@ msgid "Response content"
 msgstr "تعليق تم حله"
 
 #, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr "جميع المكونات مقفلة الآن لتحديثات الترجمة!"
+
+#, fuzzy
 #| msgid "Requested by:"
 msgid "Request payload"
 msgstr "مطلوبة مِن طرف :"
@@ -10721,17 +11068,11 @@ msgstr "إضافة عنصر جديد للترجمة"
 msgid "Start new translation"
 msgstr "إبدأ ترجمة جديدة"
 
-msgid "Try Weblate for free"
-msgstr "جرِّب Weblate مجانًا"
-
 msgid "Billing overview"
 msgstr "معاينة الفوترة"
 
 msgid "Translation memory"
 msgstr "ذاكرة الترجمة"
-
-msgid "Sign out"
-msgstr "تسجيل الخروج"
 
 msgid "Help"
 msgstr "المساعدة"
@@ -10950,6 +11291,16 @@ msgstr "في انتظار الدفع"
 
 msgid "Current plan"
 msgstr "الخطة الحالية"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "الالتزامات المفقودة في مستودع Weblate"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "الخدمة غير متوفرة حاليا."
 
 msgid "Extend trial"
 msgstr ""
@@ -11811,6 +12162,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "كن من داعمي Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "تمت الموافقة"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "سلسلة معتمدة"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "المشروع"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add glossary entry"
+msgid "Propose a glossary term"
+msgstr "إضافة إدخال إلى معجم المفردات"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "إضافة مصطلح جديد إلى معجم المفردات"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary entry"
+msgid "Existing glossary terms"
+msgstr "تحرير مفردة في معجم المفردات"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "ترجمة جديدة"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "إضافة سلسلة جديدة للترجمة"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "إضافة سلسلة جديدة"
+
 #, fuzzy
 #| msgid "Failed to clean the repository on %s."
 msgid "Some repository operations require additional permissions"
@@ -12306,6 +12716,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "الأدوات"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "السلاسل المصدرية الموسومة"
 
 msgid "Resolved comment"
 msgstr "تعليق تم حله"
@@ -14127,6 +14542,21 @@ msgstr "قم بتنزيل المفتاح الخاص"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "المفتاح الخاص مطلوب للنفاذ إلى مخزن النسخ الاحتياطي البعيد."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "اسم اللغة"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "إدارة"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "تبديل التصفح"
+
 msgid "SSH keys"
 msgstr "مفاتيح SSH"
 
@@ -14288,7 +14718,7 @@ msgstr "حالة ذاكرة الترجمة"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "عدد الوحدات في %(project)s"
 
 #, python-format
@@ -14585,6 +15015,10 @@ msgstr ""
 "يترجمونه."
 
 #, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
+#, python-format
 msgid "Download translations as %(format_name)s in a ZIP file"
 msgstr "تنزيل الترجمات كـ %(format_name)s في ملف ZIP"
 
@@ -14739,12 +15173,6 @@ msgstr "المستندات حول سرعة الاستيراد"
 
 msgid "Sort By"
 msgstr "صنف حسب"
-
-msgid "Ascending"
-msgstr "تصاعدي"
-
-msgid "Descending"
-msgstr "تنازلي"
 
 #, python-format
 msgid "%(count)s string"
@@ -14931,6 +15359,16 @@ msgstr ""
 "تستخدم الترجمة التلقائية عبر الترجمة الآلية محركات الترجمة الآلية النشطة "
 "للحصول على أفضل الترجمات الممكنة وتطبيقها في هذا المشروع."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "تجاوزت خطتك للفوترة حدودها."
+
+#, fuzzy
+#| msgid "Choose either a project or a workspace."
+msgid "You can start another Libre project in a new workspace."
+msgstr "اختر إما مشروعاً أو مساحة عمل."
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15088,6 +15526,11 @@ msgstr "السلسلة الهدف"
 
 msgid "Loading results…"
 msgstr "يُحمل النتائج…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "رخصة الترجمة"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -15804,6 +16247,10 @@ msgstr "لم يتم إنشاء أي تقارير حتى الآن."
 msgid "Report history pagination"
 msgstr "تهيئة المستودع"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 msgid "Reviews are enabled for this language."
 msgstr "المراجعات ممكَّنة لهذه اللغة."
 
@@ -15878,6 +16325,17 @@ msgstr "صفحة المشاركة"
 
 msgid "Status widgets"
 msgstr "قوائم الحالات"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "تنازلي"
+
+msgid "Ascending"
+msgstr "تصاعدي"
+
+msgid "Descending"
+msgstr "تنازلي"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -15960,6 +16418,11 @@ msgstr "التغيير المقترح:"
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "الفحوص الفاشلة:"
+
+#, fuzzy
+#| msgid "Some settings could not be imported: %s"
+msgid "Some suggestion checks could not be completed."
+msgstr "تعذّر استيراد بعض الإعدادات: %s"
 
 msgid "Accept"
 msgstr "قبول"
@@ -16118,6 +16581,11 @@ msgstr "مشاريع مراقبه %(project)s"
 msgid "Watch component %(component)s"
 msgstr "عنصر مراقب %(component)s"
 
+#, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "المتابعة إلى Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16162,11 +16630,6 @@ msgstr "تحقق يدوي"
 #| msgid "Resend invitation"
 msgid "Accept invitation"
 msgstr "اعادة ارسال الدعوة"
-
-#, fuzzy
-#| msgid "Created user account {}."
-msgid "Create account"
-msgstr "تم إنشاء حساب المستخدم {}."
 
 #, fuzzy, python-format
 #| msgid "Configure addon"
@@ -16580,6 +17043,16 @@ msgid ""
 msgstr ""
 "يمكن لهذا المكون استخدام تطبيق Weblate GitHub للوصول للمستودع وطلبات السحب."
 
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Manage GitLab connections"
+msgstr "تحرير إعدادات المكون"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16616,6 +17089,23 @@ msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr ""
 "تعذر على Weblate دمج التغييرات التي تتم في المراحل الأولى أثناء تحديث "
 "المستودع."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "تنظيف ملفات الترجمة"
+
+#, fuzzy, python-format
+#| msgid "%(count)s more affected project."
+#| msgid_plural "%(count)s more affected projects."
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "%(count)s لا مشاريع أخرى متأثرة."
+msgstr[1] "%(count)s مشروع آخر متأثر."
+msgstr[2] "%(count)s مشروعان آخران متأثران."
+msgstr[3] "%(count)s مشاريع أخرى متأثرة."
+msgstr[4] "%(count)s مشروعًا آخر متأثرًا."
+msgstr[5] "%(count)s مشروع آخر متأثر."
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -16740,6 +17230,15 @@ msgstr "تعذر على Weblate دفع التغييرات إلى مستودع ا
 msgid "Push the repository"
 msgstr "إعادة ضبط المستودع"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "تغييرات المستودع"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16759,13 +17258,6 @@ msgstr[5] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"يحتوي مستودع VCS على العديد من التغييرات مقارنة مع المنبع. يرجى دمج "
-"التغييرات يدويًا أو إعداد الدفع لأتمتة هذا."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "يحتوي مستودع VCS على العديد من التغييرات مقارنة مع المنبع. يرجى دمج "
 "التغييرات يدويًا أو إعداد الدفع لأتمتة هذا."
@@ -16997,6 +17489,9 @@ msgid "Start from scratch"
 msgstr "بدء من لا شيء"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -17368,6 +17863,38 @@ msgstr ""
 msgid "Edit source"
 msgstr "تعديل المصدر"
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "غُيرت الرخصة"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "تعذر على Weblate دفع التغييرات إلى مستودع المنبع."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "مفاتيح SSH"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -17406,9 +17933,6 @@ msgstr "تغيير المصدر"
 
 msgid "Intermediate language"
 msgstr "اللغة المتوسطة"
-
-msgid "Explanation"
-msgstr "الشرح"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17683,8 +18207,18 @@ msgstr "الترجمة المستهدفة"
 msgid "Last approver"
 msgstr "الترجمة معتمَدة"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "الشرح"
+
 msgid "No explanation currently provided."
 msgstr "لا يوجد تفسير مقدم حاليا."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "تحرير الوسم"
 
 msgid "No labels currently set."
 msgstr "لم يتم تعيين وسوم حاليًا."
@@ -18031,6 +18565,13 @@ msgid "Connected accounts"
 msgstr "حذف الحساب"
 
 #, fuzzy
+#| msgctxt "Label on engage page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "نجم GitHub"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "المُزَوّد"
@@ -18041,6 +18582,11 @@ msgstr "مستودعات"
 msgid "No connected accounts yet."
 msgstr "لا حسابات مرتبطة بعد."
 
+#, fuzzy
+#| msgid "Manage code-hosting connections"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "إدارة اتصالات استضافة الكود"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18048,6 +18594,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Manage code-hosting connections"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "إدارة اتصالات استضافة الكود"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18058,7 +18609,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "تم إنشاء حساب المستخدم {}."
 
 msgid ""
@@ -18127,6 +18678,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "دعوة إلى %(site_title)s"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "حذف هذا الحساب"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18151,6 +18707,11 @@ msgid "GitHub installation ID"
 msgstr "نجم GitHub"
 
 #, fuzzy
+#| msgid "API access"
+msgid "Access"
+msgstr "دخول API"
+
+#, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
 msgstr "المستودع قديم."
@@ -18165,8 +18726,10 @@ msgstr "مستودعات"
 msgid "Visibility"
 msgstr "آخر تغيير"
 
-msgid "Import"
-msgstr "استيراد"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18179,9 +18742,9 @@ msgid "Weblate GitHub Apps"
 msgstr "حالة Weblate"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18192,51 +18755,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "لم يتم تسجيل أي تطبيقات للتحقق من الهوية بعد."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "حذف"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "إحذف حسابي"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "حذف الحساب"
-msgstr[1] "حذف الحساب"
-msgstr[2] "حذف الحساب"
-msgstr[3] "حذف الحساب"
-msgstr[4] "حذف الحساب"
-msgstr[5] "حذف الحساب"
-
-#, fuzzy
-#| msgid "Code-hosting connections"
-msgid "View connections"
-msgstr "اتصالات استضافة الكود"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -18244,50 +18764,27 @@ msgid "View all connections"
 msgstr "عرض جميع التنبيهات"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "حذف الحساب"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "الاستيثاق"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "حذف الحساب"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "الاستيثاق"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
-msgstr "إعادة تحديث"
-
-#, fuzzy
-#| msgid "Remove connected account?"
-msgid "Repositories from these accounts"
-msgstr "حذف الحساب المرتبط؟"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Total number of entries"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "العدد الإجمالي للإدخالات"
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "لم يتم تسجيل أي تطبيقات للتحقق من الهوية بعد."
 
-msgid "Try refreshing the repository list."
-msgstr "حاول إعادة تحديث قائمة المستودعات."
+#, fuzzy
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "عرض جميع التنبيهات"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -18376,22 +18873,128 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "كافة العناصر في المشروع الحالي"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "حذف هذا الحساب"
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect GitLab to %(name)s"
+msgstr "تم إنشاء حساب المستخدم {}."
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "اسم الوسم"
+
+#, fuzzy
+#| msgid "No cleanup action was selected."
+msgid "Choose a namespace"
+msgstr "لم يتم تحديد أي إجراء تنظيف."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Activity"
+msgid "Connect"
+msgstr "النشاط"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "حذف هذا الحساب"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Manage code-hosting connections"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "إدارة اتصالات استضافة الكود"
 
-msgid "Remove connected account?"
+#, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "حذف الحساب"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "حذف الحساب"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "حذف الحساب المرتبط؟"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
 msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "العدد الإجمالي للإدخالات"
+
+msgid "Try refreshing the repository list."
+msgstr "حاول إعادة تحديث قائمة المستودعات."
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "قطع الاتصال"
+
+msgid "Refresh"
+msgstr "إعادة تحديث"
 
 #, python-format
 msgid "The following component will lose access to its repository:"
@@ -18414,6 +19017,104 @@ msgstr[3] "و %(counter)s مكونات أخرى"
 msgstr[4] "و %(counter)s مكونًا آخر"
 msgstr[5] "و %(counter)s مكون آخر"
 
+msgid "Remove connected account?"
+msgstr "حذف الحساب المرتبط؟"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "حذف"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "إحذف حسابي"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "ترجمة تمّ حذفها"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "حذف الحساب"
+msgstr[1] "حذف الحساب"
+msgstr[2] "حذف الحساب"
+msgstr[3] "حذف الحساب"
+msgstr[4] "حذف الحساب"
+msgstr[5] "حذف الحساب"
+
+#, fuzzy
+#| msgid "Code-hosting connections"
+msgid "View connections"
+msgstr "اتصالات استضافة الكود"
+
+#, fuzzy
+#| msgid "Update frequency"
+msgid "Update credentials"
+msgstr "معدل التحديث"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "إنترلنغوا"
+
+msgid "Import"
+msgstr "استيراد"
+
+#, fuzzy
+#| msgid "Not yet signed in"
+msgid "Webhook registered"
+msgstr "لم تسجل الدخول بعد"
+
+#, fuzzy
+#| msgid "Not yet signed in"
+msgid "No webhook registered"
+msgstr "لم تسجل الدخول بعد"
+
 #, fuzzy
 #| msgid "Add new word"
 msgid "Find a workspace"
@@ -18428,14 +19129,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Create component"
 msgid "Migrate all eligible components"
 msgstr "إنشاء عنصر"
+
+#, fuzzy
+#| msgid "This component is linked to the %(target)s repository."
+msgid "Use a connected GitLab account to import repositories."
+msgstr "هذا المكون مرتبط بمستودع %(target)s."
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -18452,6 +19158,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 #, fuzzy
@@ -18481,6 +19193,15 @@ msgstr ""
 #| msgid "Invitation to %(site_title)s"
 msgid "Invitation to %(project_name)s"
 msgstr "دعوة إلى %(site_title)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "الأدوات المصغرة (Widgets)"
@@ -18557,6 +19278,11 @@ msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "إحذف حسابي"
+
+#, fuzzy
 #| msgid "I understand the consequences, delete this translation"
 msgid "I understand the consequences, delete this workspace"
 msgstr "انا أفهم العواقب ، احذف هذه الترجمة"
@@ -18566,8 +19292,8 @@ msgstr "انا أفهم العواقب ، احذف هذه الترجمة"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "لا يمكن التراجع عن هذا الإجراء. سيؤدي هذا إلى حذف مكون %(object)s وكافة "
 "المحتويات ذات الصلة بشكل دائم."
@@ -19452,6 +20178,17 @@ msgstr "حدّث مستودعات VCS"
 msgid "Update quality checks"
 msgstr "تحديث فحوص الجودة"
 
+#, fuzzy
+#| msgid ""
+#| "Could not remove the string because another background operation is in "
+#| "progress. Please try again later."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"تعذرت إزالة السلسلة النصية لأن عملية أخرى تجري في الخلفية. الرجاء إعادة "
+"المحاولة لاحقا."
+
 msgid "Administrators"
 msgstr "المديرين"
 
@@ -19623,6 +20360,11 @@ msgstr "تم العثور على مستخدمين آخرين."
 msgid "Inexistent files."
 msgstr "ملفات غير موجودة."
 
+#, fuzzy
+#| msgid "This translation is locked."
+msgid "The GitLab connection needs attention."
+msgstr "هذه الترجمة مغلقة."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr "يمكن ترحيل هذا المكوّن إلى تكامل تطبيق Weblate GitHub."
 
@@ -19763,6 +20505,11 @@ msgid ""
 "Automatic translation skipped some translations because no other source "
 "components were available."
 msgstr "ترجمة السلاسل آليا باستخدام ترجمة الآلة أو المكونات الأخرى."
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The backup contains too many saved searches."
+msgstr "ترجمة جديدة"
 
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
@@ -20005,10 +20752,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ترجمة جديدة"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "ليست لديك الصلاحيات الكافية لقبول اقتراحات !"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -20050,6 +20810,17 @@ msgstr[5] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+msgstr[4] ""
+msgstr[5] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -20164,10 +20935,6 @@ msgstr[3] "%(count)d حروف تم تعديلهم"
 msgstr[4] "%(count)d حرفًا تم تعديله"
 msgstr[5] "%(count)d حرف تم تعديله"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "السياق"
-
 msgid "Backup file"
 msgstr "ملف النسخ الاحتياطي"
 
@@ -20256,6 +21023,15 @@ msgstr "الشدّة"
 msgid "Actionable by me"
 msgstr "قابل للإجراء بواسطتي"
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20265,6 +21041,10 @@ msgstr "إعداد جيد"
 #| msgid "Failed to render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "فشل عرض النموذج: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20291,6 +21071,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "لا يمكن أن يتطابق التعبير العادي مع سلسلة فارغة."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "لا يمكن أن يتطابق التعبير العادي مع سلسلة فارغة."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "إعادة مسح كافة ملفات الترجمة مِن مستودعة Weblate"
+
+#, fuzzy
+#| msgid "Translation uploaded"
+msgid "Translation discovery reached a resource limit."
+msgstr "رَفع ترجمة"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21294,6 +22095,11 @@ msgstr "تعذّر تحميل فروع المستودع. يُرجى المحاو
 msgid "You do not have permission to edit this project."
 msgstr "ليس لديك صلاحية تعديل هذه المسرد."
 
+#, fuzzy
+#| msgid "The billing plan does not allow private access control."
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "لا تسمح خطة الفوترة بالتحكم الخاص في الوصول."
+
 msgid "ZIP file containing translations"
 msgstr "ملف ZIP يحتوي ترجمات"
 
@@ -21335,11 +22141,6 @@ msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
-
-#, fuzzy
-#| msgid "API access"
-msgid "Access"
-msgstr "دخول API"
 
 #, fuzzy
 #| msgid "Contributes to the pool of shared translations between projects."
@@ -21460,6 +22261,11 @@ msgstr "المشروع مفتوح الآن لتلقي تحديثات الترج�
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -21670,6 +22476,10 @@ msgstr "المشاريع المُراقبة"
 msgid "A saved search with this name already exists."
 msgstr "يوجد بحث محفوظ بهذا الاسم بالفعل."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage users"
 msgid "Limit languages for %(team)s"
@@ -21784,6 +22594,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operations were performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "نفذت العمليات في المستودع"
 
 #, fuzzy
 #| msgid "Component with this URL slug already exists in the project."
@@ -22130,8 +22946,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "يحتاج المصدر إلى مراجعة"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "تعليق جديد"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "المصادر"
 
 msgid "Merge"
 msgstr "دمج"
@@ -22505,6 +23329,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "مراجعة السلاسل المصدرية في %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "المفردات"
@@ -22540,14 +23372,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "المستودع المحلي مُحدث."
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -22687,6 +23518,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -22759,6 +23595,11 @@ msgstr "استخدام ملف .pot كملف أساسي غير مدعوم."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "تعذر تحليل الملف الأساسي للترجمة: %s"
+
+#, fuzzy
+#| msgid "Could not parse translation files."
+msgid "Could not validate the file mask against the base file."
+msgstr "تعذر تحليل ملفات الترجمة."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23241,6 +24082,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "ترجمة جديدة"
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "الملف الذي تم تحميله ليس بيانات مستخدم صالحة: %s"
+
+#, fuzzy, python-format
 #| msgid ""
 #| "String could not be propagated to %(component)s because you have not "
 #| "agreed with a contributor agreement."
@@ -23294,11 +24140,6 @@ msgstr ""
 #| msgid "Could not parse translation file: %s"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "تعذّر تحليل ملف الترجمة: %s"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "رُفضت الأذونات"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -23366,11 +24207,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 msgid "Unmark as untranslatable for all languages"
@@ -23499,11 +24335,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "تمت إزالة مشروعك للترجمة"
-
-#, fuzzy
 #| msgid "Could not parse translation files."
 msgid "Could not find the string in the translation file."
 msgstr "تعذر تحليل ملفات الترجمة."
@@ -23617,15 +24448,15 @@ msgstr[5] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "اكتمل التعديل المجمع ، ولم يتم تحديث أي سلاسل."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "غُيرت الرخصة"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23954,6 +24785,11 @@ msgid "Join the translation."
 msgstr "استنساخ للترجمة"
 
 #, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "ليست لديك الصلاحيات الكافية لقبول اقتراحات !"
+
+#, fuzzy
 #| msgid ""
 #| "You can edit this later, as with any other string in the source language."
 msgid "Source upload is only supported on the source language."
@@ -23969,6 +24805,11 @@ msgstr "يمكنك تعديل هذا لاحقا ، كما هو الأمر مع �
 
 msgid "Update source strings upload is not supported with this format."
 msgstr "لا يتم دعم تحميل سلاسل المصدر المحدثة بهذا التنسيق."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr ""
@@ -24127,11 +24968,6 @@ msgstr "تم إرسال طلب ترجمة جديدة إلى المشرفين ع�
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Glossary was not found."
-msgid "User not found."
-msgstr "لم يتم العثور على مسرد."
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -24342,6 +25178,9 @@ msgstr "تمت إزالة تعليق عن الترجمة."
 msgid "Comment has been resolved."
 msgstr "تم حل التعليق."
 
+msgid "New string has been added."
+msgstr "تم إضافة سلسلة جديدة."
+
 #, fuzzy
 #| msgid ""
 #| "Could not remove the string because another background operation is in "
@@ -24352,14 +25191,6 @@ msgid ""
 msgstr ""
 "تعذرت إزالة السلسلة النصية لأن عملية أخرى تجري في الخلفية. الرجاء إعادة "
 "المحاولة لاحقا."
-
-msgid "New string has been added."
-msgstr "تم إضافة سلسلة جديدة."
-
-#, fuzzy
-#| msgid "This translation is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "الترجمة حالياً مغلقة."
 
 msgid "Source string updated."
 msgstr "تم تحديث سلسلة مصدرية."
@@ -24392,17 +25223,6 @@ msgstr ""
 #| msgid "Failed to clean the repository on %s."
 msgid "Another repository operation is already in progress."
 msgstr "فشلت عملية تنضيف المستودع على %s."
-
-#, fuzzy
-#| msgid ""
-#| "Could not remove the string because another background operation is in "
-#| "progress. Please try again later."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
-msgstr ""
-"تعذرت إزالة السلسلة النصية لأن عملية أخرى تجري في الخلفية. الرجاء إعادة "
-"المحاولة لاحقا."
 
 #, fuzzy
 #| msgctxt "Notification name"
@@ -24616,6 +25436,14 @@ msgstr "تمت إزالة اللغة %s."
 msgid "A language in the category was removed."
 msgstr "تمت إزالة اللغة %s."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "تحرير إعدادات المكون"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24779,6 +25607,12 @@ msgstr "ليس لديك تصريح لتغيير إعدادت النفاذ إلى
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25477,6 +26311,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Search query is too complex."
+msgid "Regular expression is too complex."
+msgstr "استعلام البحث معقد للغاية."
+
 msgid "Search query is too complex."
 msgstr "استعلام البحث معقد للغاية."
 
@@ -25780,6 +26619,16 @@ msgstr "المنصب والأولوية"
 #| msgid "Service is currently not available."
 msgid "Customer care is currently unavailable."
 msgstr "الخدمة غير متوفرة حاليا."
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
+#, fuzzy
+#| msgid "New translation"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "ترجمة جديدة"
 
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
@@ -26212,6 +27061,19 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Group name"
+msgid "Application ID"
+msgstr "اسم المجموعة"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Language codes"
+msgid "Enter a valid GitLab host."
+msgstr "رموز اللغة"
+
+#, fuzzy
 #| msgid "Weblate could not push changes to the upstream repository."
 msgid "This will force push changes to the upstream repository."
 msgstr "تعذر على Weblate دفع التغييرات إلى مستودع المنبع."
@@ -26355,6 +27217,105 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "التحكم في الوصول للمشروع"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "مفتاح API الشخصي"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "رمز التفعيل"
+
+#, fuzzy
+#| msgid "Check user access"
+msgid "Revoked"
+msgstr "تحقق من مداخل المستخدم"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "إدارة Weblate"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Group name"
+msgid "GitLab application saved."
+msgstr "اسم المجموعة"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "New translation component was created"
+msgid "GitLab application credentials removed."
+msgstr "أنشئ مكون ترجمة جديد"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "تم إلغاء المصادقة."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "أكِّد إزالة الحساب"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "إعادة مسح كافة ملفات الترجمة مِن مستودعة Weblate"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "يبدو أن هذه السلسلة موجودة بالفعل."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "هذا الحساب ليس نشطًا."
+
+#, fuzzy
+#| msgid "Failed to remove the string: %s"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "فشل إزالة السلسلة: %s"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "غُيِّرت قاعدة المستودع"
 
 #, fuzzy
 #| msgid "Weblate could not push changes to the upstream repository."
@@ -26574,6 +27535,11 @@ msgid "No validated SSH addresses available."
 msgstr "غير متوفر"
 
 #, fuzzy
+#| msgid "Git export failed."
+msgid "SSH host key scan timed out."
+msgstr "فشلت عملية تصدير Git."
+
+#, fuzzy
 #| msgid "Failed to get host key: %s"
 msgid "Could not read stored host keys."
 msgstr "فشل الحصول على مفتاح المضيف: %s"
@@ -26597,6 +27563,11 @@ msgid ""
 msgstr ""
 "تمت إضافة مفتاح مضيف ل%(host)s ببصمة %(fingerprint)s (%(keytype)s) ، يرجى "
 "التحقق من صحته."
+
+#, fuzzy
+#| msgid "Could not create project directory: %s"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "لا يمكن إنشاء مجلد المشروع: %s"
 
 #, fuzzy, python-format
 #| msgid "Failed to remove the string: %s"
@@ -27221,6 +28192,14 @@ msgstr "التقارير"
 msgid "Weblate status"
 msgstr "حالة Weblate"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "توليد"
+
+msgid "Maintenance"
+msgstr "الصيانة"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -27358,6 +28337,11 @@ msgstr "حُذِف المصدر."
 msgid "Workspace created."
 msgstr "العنصر مغلق"
 
+#, fuzzy
+#| msgid "Displayed languages"
+msgid "Workspace name"
+msgstr "اللغات المعروضة"
+
 msgid "Weblate workspaces"
 msgstr "مساحات عمل Weblate"
 
@@ -27372,14 +28356,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "اسم الترجمة غير مطابِق مع الذي تود حذفت!"
 
 #, fuzzy
+#| msgid "Displayed languages"
+msgid "Name workspace automatically"
+msgstr "اللغات المعروضة"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Create component"
 msgid "Inherited component defaults"
 msgstr "إنشاء عنصر"
-
-#, fuzzy
-#| msgid "Displayed languages"
-msgid "Workspace name"
-msgstr "اللغات المعروضة"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
@@ -27435,6 +28427,28 @@ msgstr ""
 msgid "The workspace has been removed."
 msgstr "حُذِف المصدر."
 
+#, fuzzy
+#~| msgid "Glossary was not found."
+#~ msgid "User not found."
+#~ msgstr "لم يتم العثور على مسرد."
+
+#~ msgid ""
+#~ "Use Django template syntax. This template must include {{ component }}."
+#~ msgstr "استخدم صيغة قوالب Django. يجب أن يتضمن هذا القالب {{ component }}."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "جرِّب Weblate مجانًا"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "يحتوي مستودع VCS على العديد من التغييرات مقارنة مع المنبع. يرجى دمج "
+#~ "التغييرات يدويًا أو إعداد الدفع لأتمتة هذا."
+
+#~ msgid "Source needs review"
+#~ msgstr "يحتاج المصدر إلى مراجعة"
+
 #~ msgid "Delete entry"
 #~ msgstr "حذف المدخلات"
 
@@ -27487,12 +28501,6 @@ msgstr "حُذِف المصدر."
 #, python-format
 #~ msgid "Browse glossary %(name)s"
 #~ msgstr "تصفح المسرد %(name)s"
-
-#, fuzzy
-#~| msgid "CEL validation or evaluation failed or exceeded its resource limit."
-#~ msgid "Template rendering failed or exceeded its resource limits."
-#~ msgstr ""
-#~ "فشلت عملية التحقق من CEL أو تقييمها، أو تجاوزت حد الموارد المخصص لها."
 
 #, fuzzy
 #~| msgid "Invalid translation flag: \"%s\""
@@ -27817,9 +28825,6 @@ msgstr "حُذِف المصدر."
 #~ "progress."
 #~ msgstr "تمت إعادة ضبط كافة المستودعات."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "تم تنظيف كافة المستودعات."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -27870,9 +28875,6 @@ msgstr "حُذِف المصدر."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "إنشاء عنصر"
-
-#~ msgid "Report issue"
-#~ msgstr "أبلغ عن خطأ"
 
 #, python-format
 #~ msgid ""
@@ -28088,11 +29090,6 @@ msgstr "حُذِف المصدر."
 #~| msgid "You can not remove last owner!"
 #~ msgid "You cannot remove yourself."
 #~ msgstr "ليس بإمكانك حذف آخر مالكٍ !"
-
-#, fuzzy
-#~| msgid "Check user access"
-#~ msgid "Revoke access"
-#~ msgstr "تحقق من مداخل المستخدم"
 
 #, fuzzy
 #~| msgid "admin"
@@ -28821,9 +29818,6 @@ msgstr "حُذِف المصدر."
 #~ msgid "I confirm logout"
 #~ msgstr "أؤكد الخروج"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "إضافة مصطلح جديد إلى معجم المفردات"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "الترجمة الممنوعة: %s"
@@ -28855,9 +29849,6 @@ msgstr "حُذِف المصدر."
 #~ msgid "For example: {0}"
 #~ msgstr "كمثال: {0}"
 
-#~ msgid "New translation"
-#~ msgstr "ترجمة جديدة"
-
 #~ msgid "Committed changes"
 #~ msgstr "تمت أرشفة التحديثات"
 
@@ -28869,9 +29860,6 @@ msgstr "حُذِف المصدر."
 
 #~ msgid "Parse error"
 #~ msgstr "خطأ في التحليل"
-
-#~ msgid "Removed translation"
-#~ msgstr "ترجمة تمّ حذفها"
 
 #~ msgid "Changed visibility"
 #~ msgstr "تغيير الرؤية"
@@ -28969,9 +29957,6 @@ msgstr "حُذِف المصدر."
 #~ msgid "Edited string"
 #~ msgstr "تعديل السلسلة"
 
-#~ msgid "Approved string"
-#~ msgstr "سلسلة معتمدة"
-
 #~ msgid "New language"
 #~ msgstr "لغة جديدة"
 
@@ -29063,9 +30048,6 @@ msgstr "حُذِف المصدر."
 #~ "from Weblate."
 #~ msgstr "تكوين رابط للتدفق التلقائي للترجمات من Weblate."
 
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "الالتزامات المفقودة في مستودع Weblate"
-
 #, fuzzy
 #~| msgid "Pull changes from the remote repository"
 #~ msgid "Update with changes from the remote repository"
@@ -29081,11 +30063,6 @@ msgstr "حُذِف المصدر."
 #~| msgid "Rebase local changes onto the remote repository"
 #~ msgid "Rebase Weblate changes onto the remote repository"
 #~ msgstr "إعادة تعيين التأريخ إلى المستودع البعيد"
-
-#, fuzzy
-#~| msgid "Repository maintenance"
-#~ msgid "Maintenance"
-#~ msgstr "صيانة المستودع"
 
 #, python-format
 #~ msgid "Could not push to remote branch on %s."
@@ -29444,11 +30421,6 @@ msgstr "حُذِف المصدر."
 
 #~ msgid "Failing checks found"
 #~ msgstr "الفحوص الفاشلة الموجودة"
-
-#, fuzzy
-#~| msgid "Last activity"
-#~ msgid "Daily activity"
-#~ msgstr "آخر نشاط"
 
 #, fuzzy
 #~| msgid "Last activity"
@@ -29934,9 +30906,6 @@ msgstr "حُذِف المصدر."
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "رسالة لوح المعلومات"
 
-#~ msgid "Project access control"
-#~ msgstr "التحكم في الوصول للمشروع"
-
 #~ msgid "Import existing translations"
 #~ msgstr "استورد ترجمات موجودة"
 
@@ -30205,9 +31174,6 @@ msgstr "حُذِف المصدر."
 #~ msgid "Dictionaries"
 #~ msgstr "معاجم المفردات"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "مراجعة السلاسل المصدرية في %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "رسالة تحتاج إلى تحرير"
 
@@ -30330,9 +31296,6 @@ msgstr "حُذِف المصدر."
 
 #~ msgid "Host:"
 #~ msgstr "المضيف :"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "إضافة تلقائية لملف اللغة"
 
 #, fuzzy
 #~| msgid "Your languages"
@@ -31353,9 +32316,6 @@ msgstr "حُذِف المصدر."
 
 #~ msgid "Herero"
 #~ msgstr "هيريرو"
-
-#~ msgid "Interlingua"
-#~ msgstr "إنترلنغوا"
 
 #~ msgid "Indonesian"
 #~ msgstr "الإندونيسية"

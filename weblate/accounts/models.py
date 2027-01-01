@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 import re
+import uuid
 from datetime import timedelta
 from ipaddress import IPv6Network, ip_network
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -16,11 +17,11 @@ from appconf import AppConf
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import logout
-from django.contrib.auth.signals import user_logged_in
+from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.signing import TimestampSigner
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -182,7 +183,8 @@ class WeblateAccountsConf(AppConf):
 
 # This is essentially a part for django.core.validators.EmailValidator
 DOT_ATOM_RE = re.compile(
-    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z", re.IGNORECASE
+    r"^[-!#$%&'*+/=?^_`{}|~0-9A-Z]+(\.[-!#$%&'*+/=?^_`{}|~0-9A-Z]+)*\Z",
+    re.IGNORECASE | re.ASCII,
 )
 
 
@@ -350,6 +352,10 @@ ACCOUNT_ACTIVITY = {
     # Translators: Audit log entry
     "auth-connect": gettext_lazy("Configured sign in using {method} ({name})."),
     # Translators: Audit log entry
+    "session-end": gettext_lazy("Signed out another session."),
+    # Translators: Audit log entry
+    "sessions-end": gettext_lazy("Signed out all other sessions."),
+    # Translators: Audit log entry
     "auth-disconnect": gettext_lazy("Removed sign in using {method} ({name})."),
     # Translators: Audit log entry
     "login": gettext_lazy("Signed in using {method} ({name})."),
@@ -463,6 +469,14 @@ AUDIT_WARNING = {
     "superuser-granted",
     "superuser-revoked",
     "twofactor-failed",
+}
+# Credential checks record the presenting client's address even when the
+# session belongs to another account.
+AUDIT_AUTHENTICATION_ACTIVITY = {
+    "failed-auth",
+    "login",
+    "twofactor-failed",
+    "twofactor-login",
 }
 # Authenticated requests can also target another account during authentication
 # collisions. Only infer the actor for administrative account changes.
@@ -616,9 +630,10 @@ class AuditLogManager(models.Manager):
             params.setdefault("username", actor.username)
         address: str | None = None
         user_agent: str = ""
-        # Log only address for own actions (unauthenticated or when the request user matches audit user)
+        # Record the client address for own actions and authentication attempts.
         if request and (
-            not hasattr(request, "user")
+            activity in AUDIT_AUTHENTICATION_ACTIVITY
+            or not hasattr(request, "user")
             or not request.user
             or not request.user.is_authenticated
             or request.user == user
@@ -716,6 +731,50 @@ class TeamAuditLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event}: {self.team_name}"
+
+
+def display_user_agent(value: str) -> str:
+    """Localize the device type in the formatted user agent."""
+    parts = value.split(" / ")
+    device_type = parts[0].strip()
+    parts[0] = str(USER_AGENT_DEVICE_TYPES.get(device_type, device_type))
+    return " / ".join(parts)
+
+
+class UserSession(models.Model):
+    """Logical browser session, independent of the Django session key."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    generation = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(default=now)
+    last_activity = models.DateTimeField(default=now)
+    expires_at = models.DateTimeField(db_index=True)
+    address = models.GenericIPAddressField(null=True)
+    user_agent = models.CharField(max_length=200, default="")
+    backend = models.TextField(default="")
+    oidc_only = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = (models.Index(fields=("user", "generation")),)
+
+    def __str__(self) -> str:
+        return f"Session for account {self.user_id} from {self.address}"
+
+    def get_user_agent_display(self) -> str:
+        return display_user_agent(self.user_agent)
+
+
+class LegacySession(models.Model):
+    """Remember adoption even after logout or individual revocation."""
+
+    fingerprint = models.CharField(primary_key=True, max_length=64)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    session_id = models.UUIDField()
+    expires_at = models.DateTimeField(db_index=True)
+
+    def __str__(self) -> str:
+        return f"Legacy session for account {self.user_id}"
 
 
 class AccountActivity(models.Model):
@@ -850,16 +909,7 @@ class AuditLog(models.Model):
         return format_html_join(" ", "{}", ((message,) for message in extra_messages))
 
     def get_user_agent_display(self) -> str:
-        """Return a user agent string with a localized first device-type segment."""
-        ua_string = self.user_agent
-        if not ua_string:
-            return ""
-
-        parts = ua_string.split(" / ")
-        device_type = parts[0].strip()
-        parts[0] = str(USER_AGENT_DEVICE_TYPES.get(device_type, device_type))
-
-        return " / ".join(parts)
+        return display_user_agent(self.user_agent)
 
     def should_notify(self) -> bool:
         return (
@@ -1330,6 +1380,11 @@ class Profile(models.Model):
         return self.languages.all()
 
     @property
+    def translation_editor_view(self) -> str:
+        """The URL name for the preferred translation editor."""
+        return "zen" if self.translate_mode == self.TRANSLATE_ZEN else "translate"
+
+    @property
     def full_name(self):
         """User's full name."""
         return self.user.full_name
@@ -1365,6 +1420,7 @@ class Profile(models.Model):
         self,
         subscriptions: Iterable[Subscription] | None = None,
         categories: dict[int, tuple[int | None, str]] | None = None,
+        watched: Iterable[Project] | None = None,
     ):
         def map_attr(attr):
             if attr.endswith("_id"):
@@ -1426,13 +1482,13 @@ class Profile(models.Model):
         result["profile"]["secondary_languages"] = [
             lang.code for lang in self.secondary_languages.iterator()
         ]
-        result["profile"]["watched"] = [
-            project.slug for project in self.watched.iterator()
-        ]
+        if watched is None:
+            watched = self.user.watched_projects
+        result["profile"]["watched"] = [project.slug for project in watched]
         if subscriptions is None:
-            subscriptions = self.user.subscription_set.select_related(
-                "project", "component", "component__project"
-            )
+            subscriptions = self.user.subscription_set.filter_access(
+                self.user
+            ).select_related("project", "component", "component__project")
         subscriptions = list(subscriptions)
         if categories is None:
             categories = load_subscription_categories(subscriptions)
@@ -1565,8 +1621,8 @@ class Profile(models.Model):
 
     def fixup_profile(self, request: AuthenticatedHttpRequest) -> None:
         fields = set()
-        if not self.language:
-            self.language = get_language()
+        if not self.language and (interface_language := get_language()) is not None:
+            self.language = interface_language
             fields.add("language")
 
         allowed = {clist.pk for clist in self.allowed_dashboard_component_lists}
@@ -1649,7 +1705,7 @@ class Profile(models.Model):
             default_label = gettext_lazy("Use anonymous account name")
         else:
             default_label = gettext_lazy("Use account name")
-        name_choices = [
+        name_choices: list[tuple[Profile.CommitNameChoices, StrOrPromise]] = [
             (Profile.CommitNameChoices.DEFAULT, default_label),
             (Profile.CommitNameChoices.PUBLIC, self.user.get_visible_name()),
         ]
@@ -1665,7 +1721,9 @@ class Profile(models.Model):
         if self.commit_email:
             # Preserve explicit choices after template or username changes.
             commit_emails.add(self.commit_email)
-        choices = [("", gettext_lazy("Use account e-mail address"))]
+        choices: list[tuple[str, StrOrPromise]] = [
+            ("", gettext_lazy("Use account e-mail address"))
+        ]
 
         if site_commit_email := self.get_site_commit_email():
             if not settings.PRIVATE_COMMIT_EMAIL_OPT_IN:
@@ -1680,7 +1738,7 @@ class Profile(models.Model):
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.utils import get_all_user_mails
 
-        choices = [
+        choices: list[tuple[str, StrOrPromise]] = [
             ("", gettext_lazy("Hide e-mail address from public view")),
         ]
         choices.extend(
@@ -1771,6 +1829,50 @@ def set_lang_cookie(response, profile) -> None:
         )
 
 
+@receiver(user_logged_out)
+def remove_session(sender, request, user, **kwargs) -> None:
+    from weblate.accounts.sessions import forget_session  # ruff: ignore[import-outside-top-level]
+
+    if request is not None and user is not None:
+        forget_session(request, user)
+
+
+@transaction.atomic
+def register_account_login(
+    request: AuthenticatedHttpRequest, user: User, *, is_email_auth: bool
+) -> User:
+    """Validate login and finish account writes under the same user lock."""
+    from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
+    from weblate.accounts.sessions import register_login  # ruff: ignore[import-outside-top-level]
+
+    # Retain the account lock through e-mail migration below. Otherwise a
+    # concurrent disconnect can be undone by this already stale login.
+    current = register_login(request, user)
+    if current is None or not record_account_activity(current):
+        logout(request)
+        request.user = request.weblate_cached_user = get_anonymous()
+        raise PermissionDenied
+
+    # Migrate django-registration based verification to python-social-auth
+    # and handle external authentication such as LDAP
+    if (
+        is_email_auth
+        and current.has_usable_password()
+        and current.email
+        and not current.social_auth.filter(provider="email").exists()
+    ):
+        social = current.social_auth.create(
+            provider="email", uid=current.email, id_key="email"
+        )
+        VerifiedEmail.objects.create(social=social, email=current.email)
+
+    # Fixup accounts with empty name
+    if not current.full_name:
+        current.full_name = current.username
+        current.save(update_fields=["full_name"])
+    return current
+
+
 @receiver(user_logged_in)
 def post_login_handler(
     sender, request: AuthenticatedHttpRequest, user: User, **kwargs
@@ -1780,18 +1882,15 @@ def post_login_handler(
 
     It sets user language and migrates profile if needed.
     """
-    from weblate.accounts.inactivity import record_account_activity  # ruff: ignore[import-outside-top-level]
     from weblate.accounts.utils import (  # ruff: ignore[import-outside-top-level]
         SESSION_SENSITIVE_FACTOR_GRANT,
         grant_sensitive_verification,
     )
 
-    if not record_account_activity(user):
-        logout(request)
-        request.user = request.weblate_cached_user = get_anonymous()
-        raise PermissionDenied
     backend_name = getattr(user, "backend", "")
     is_email_auth = backend_name.endswith((".EmailAuth", ".WeblateUserBackend"))
+
+    user = register_account_login(request, user, is_email_auth=is_email_auth)
 
     # Warning about setting password
     request.session.pop("show_set_password", None)
@@ -1814,24 +1913,6 @@ def post_login_handler(
         and Change.objects.filter(timestamp__lt=now() - timedelta(days=14)).exists()
     ):
         request.session["redirect_to_donate"] = True
-
-    # Migrate django-registration based verification to python-social-auth
-    # and handle external authentication such as LDAP
-    if (
-        is_email_auth
-        and user.has_usable_password()
-        and user.email
-        and not user.social_auth.filter(provider="email").exists()
-    ):
-        social = user.social_auth.create(
-            provider="email", uid=user.email, id_key="email"
-        )
-        VerifiedEmail.objects.create(social=social, email=user.email)
-
-    # Fixup accounts with empty name
-    if not user.full_name:
-        user.full_name = user.username
-        user.save(update_fields=["full_name"])
 
     # Warn about not set e-mail
     if not user.email:

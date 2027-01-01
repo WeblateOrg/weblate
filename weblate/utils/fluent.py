@@ -34,3 +34,19 @@ def fluent_ast_is_too_complex(root: ast.BaseNode) -> bool:
                 if isinstance(child, ast.BaseNode)
             )
     return False
+
+
+def fluent_ast_has_empty_pattern(root: ast.BaseNode) -> bool:
+    """Find patterns that the Fluent serializer cannot write back to a file."""
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.Pattern) and not node.elements:
+            return True
+        for value in vars(node).values():
+            stack.extend(
+                child
+                for child in (value if isinstance(value, list) else (value,))
+                if isinstance(child, ast.BaseNode)
+            )
+    return False

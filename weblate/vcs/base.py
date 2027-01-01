@@ -38,7 +38,12 @@ from django.utils.translation import gettext_lazy, gettext_noop
 from packaging.version import Version
 
 from weblate.trans.util import path_separator
-from weblate.utils.commands import find_runtime_command, get_clean_env
+from weblate.utils.commands import (
+    CommandOutputLimitError,
+    find_runtime_command,
+    get_clean_env,
+    run_bounded_process_group,
+)
 from weblate.utils.data import data_path
 from weblate.utils.errors import add_breadcrumb
 from weblate.utils.files import (
@@ -51,7 +56,13 @@ from weblate.utils.files import (
 )
 from weblate.utils.lock import LockScope, WeblateLock
 from weblate.utils.outbound import get_environment_proxy
-from weblate.vcs.ssh import SSH_WRAPPER, add_host_key, resolve_ssh_connection
+from weblate.vcs.ssh import (
+    SSH_WRAPPER,
+    add_host_key,
+    has_host_key,
+    resolve_ssh_connection,
+)
+from weblate.vcs.validation import remaining_validation_timeout
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Iterator
@@ -92,11 +103,6 @@ def get_repository_lock_key(base_path: str, component: Component | None) -> int 
     if component is not None and component.pk is not None:
         return component.pk
     return hashlib.sha256(base_path.encode("utf-8")).hexdigest()
-
-
-class SubprocessArgs(TypedDict, total=False):
-    stdin: int
-    input: str
 
 
 class RawCommitInfo(TypedDict):
@@ -247,11 +253,22 @@ class RepositoryStructuredError(TypedDict):
     params: NotRequired[dict[str, str]]
 
 
+MERGE_CONFLICT_FILE_LIMIT = 20
+
+
+class RepositoryConflicts(TypedDict):
+    """A limited list of conflicting paths and the total file count."""
+
+    paths: list[str]
+    total: int
+
+
 class RepositoryAlertDetails(TypedDict):
     """Persistent details for a repository failure alert."""
 
     error: str | RepositoryStructuredError
     diagnoses: list[RepositoryDiagnosis]
+    conflicts: NotRequired[RepositoryConflicts]
 
 
 REPOSITORY_ERROR_MESSAGES: dict[RepositoryErrorCode, str] = {
@@ -659,6 +676,7 @@ class RepositoryError(Exception):
         super().__init__(message)
         self.retcode = retcode
         self.diagnoses = list(diagnoses)
+        self.reported = False
 
     def get_message(self, translator: Callable[[str], str] | None = None) -> str:
         if self.retcode != 0:
@@ -770,11 +788,17 @@ class RepositoryWorktreeError(RepositoryCommandError):
     """An update failed in a disposable worktree."""
 
     def __init__(
-        self, error: RepositoryCommandError, status: str, status_error: str = ""
+        self,
+        error: RepositoryCommandError,
+        status: str,
+        status_error: str = "",
+        *,
+        conflicts: RepositoryConflicts | None = None,
     ) -> None:
         super().__init__(error.retcode, error.args[0], diagnoses=error.diagnoses)
         self.status = status
         self.status_error = status_error
+        self.conflicts = conflicts
 
 
 class RepositoryValidationError(RepositoryInternalError):
@@ -895,6 +919,8 @@ def try_add_ssh_host_key(
     ):
         return False
     if target.requires_pinning:
+        if has_host_key(target.hostname, target.port):
+            return False
         add_host_key(
             None,
             target.hostname,
@@ -908,6 +934,10 @@ def try_add_ssh_host_key(
                 target.hostname, target.ssh_username, target.ssh_explicit_port
             )
         except ValidationError:
+            return False
+        if has_host_key(
+            connection.hostname, connection.port, connection.host_key_alias
+        ):
             return False
         add_host_key(
             None,
@@ -967,7 +997,7 @@ class Repository:
         return param.get_value(None if component is None else component.vcs_params)
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_push_label(cls, component: Component | None = None) -> StrOrPromise:
         """Describe what pushing does, possibly depending on VCS parameters."""
         return cls.push_label
@@ -1002,7 +1032,7 @@ class Repository:
             SSH_WRAPPER.create()
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def get_remote_branch(cls, repo: str) -> str:
         return cls.default_branch
 
@@ -1062,7 +1092,7 @@ class Repository:
         return metadata_dir
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def is_safe_backup_metadata_path(cls, parts: tuple[str, ...]) -> bool:
         """Return whether repository metadata can be restored from a backup."""
         return False
@@ -1182,28 +1212,21 @@ class Repository:
         """Execute the command using popen."""
         if args is None:
             raise RepositoryError(0, "Not supported functionality")
+        timeout = remaining_validation_timeout(timeout)
+        if timeout <= 0:
+            raise RepositoryCommandError(0, "Repository validation timed out")
         cmd = args if fullcmd else [cls._cmd, *cls._cmd_options, *args]
         text_cmd = " ".join(cmd)
-        # These are mutually exclusive, gevent actually checks
-        # for their presence, not a value.
-        kwargs: SubprocessArgs = {}
-        if stdin is None:
-            kwargs["stdin"] = subprocess.PIPE
-        else:
-            kwargs["input"] = stdin
-
         try:
-            process = subprocess.run(
-                args=cmd,
+            process = run_bounded_process_group(
+                cmd,
                 cwd=cwd,
                 env=environment or {} if local else cls._getenv(environment, cwd=cwd),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT if merge_err else subprocess.PIPE,
+                merge_err=merge_err,
                 text=not raw,
-                check=False,
-                # Excessively long timeout to catch misbehaving processes
                 timeout=timeout,
-                **kwargs,
+                output_limit=50 * 1024 * 1024,
+                stdin=stdin,
             )
         except OSError as error:
             if cwd is None or error.filename != cwd:
@@ -1239,6 +1262,10 @@ class Repository:
                 0,
                 f"Subprocess didn't complete before {error.timeout} seconds\n{stdout}{stderr or ''}",
             ) from error
+        except CommandOutputLimitError as error:
+            raise RepositoryCommandError(
+                0, f"VCS command output exceeded {error.limit} bytes"
+            ) from error
         cls.add_breadcrumb(
             text_cmd,
             retcode=process.returncode,
@@ -1247,13 +1274,9 @@ class Repository:
             cwd=cwd,
         )
         if process.returncode:
-            stdout = process.stdout
-            stderr = process.stderr
-            if isinstance(stdout, bytes):
-                stdout = os.fsdecode(stdout)
-            if isinstance(stderr, bytes):
-                stderr = os.fsdecode(stderr)
-            errormessage = cls.sanitize_error_message(stdout + (stderr or ""))
+            output_text = os.fsdecode(process.stdout or "")
+            error_text = os.fsdecode(process.stderr or "")
+            errormessage = cls.sanitize_error_message(output_text + error_text)
             if retry and cls.should_retry_popen(errormessage, cwd=cwd):
                 return cls._popen(
                     args,
@@ -1276,7 +1299,7 @@ class Repository:
         return errormessage
 
     @staticmethod
-    # ruff: ignore[unused-static-method-argument]
+    # ruff: ignore[unused-static-method-parameter]
     def should_retry_popen(errormessage: str, *, cwd: str | None = None) -> bool:
         return False
 
@@ -1289,6 +1312,9 @@ class Repository:
     def recover_lock_session(self) -> list[RepositoryRecoveryEvent]:
         self.cleanup_repo_temp_dir()
         return []
+
+    def check_storage_move(self) -> None:
+        """Check that recovery state permits moving the checkout."""
 
     def ensure_lock_session_recovered(self) -> None:
         if not self.lock.begin_recovery():
@@ -1520,7 +1546,7 @@ class Repository:
         return None
 
     @classmethod
-    # ruff: ignore[unused-class-method-argument]
+    # ruff: ignore[unused-class-method-parameter]
     def prepare_remote_command(
         cls,
         args: list[str],
@@ -1668,7 +1694,14 @@ class Repository:
 
     def get_revision_info(self, revision: str) -> CommitInfo:
         """Return dictionary with detailed revision information."""
-        key = f"rev-info-{self.get_identifier()}-{revision}"
+        component_scope = get_repository_lock_key(
+            self.path.rstrip("/").rstrip("\\"), self.component
+        )
+        repository_scope = hashlib.sha256(os.fsencode(self.path)).hexdigest()
+        key = (
+            f"rev-info-v2-{self.get_identifier()}-{component_scope}-"
+            f"{repository_scope}-{revision}"
+        )
         result: RawCommitInfo | None = cache.get(key)
         if not result:
             result = self._get_revision_info(revision)

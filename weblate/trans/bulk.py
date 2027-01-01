@@ -13,6 +13,7 @@ from django.db import transaction
 from django.db.models import F, prefetch_related_objects
 from django.utils.translation import gettext, ngettext
 
+from weblate.checks.ai import evaluation_fingerprint
 from weblate.checks.flags import Flags, FlagsValidator
 from weblate.checks.tasks import coalesce_propagated_check_refreshes
 from weblate.trans.actions import ActionEvents
@@ -22,10 +23,16 @@ from weblate.trans.models.component import component_settings_lookups
 from weblate.trans.models.pending import PendingUnitChange
 from weblate.trans.models.source import propagate_parent_change, source_operation
 from weblate.trans.validators import (
+    MAX_TRANSLATION_ALTERNATIVES,
+    MAX_TRANSLATION_TOTAL_LENGTH,
     TranslationTextTooLongError,
+    get_translation_text_max_length,
+    is_autofixed_text_too_long,
     is_translation_text_change_too_long,
 )
 from weblate.utils.bulk_regex import regex_session, replace_regex, validate_regex
+from weblate.utils.hash import calculate_json_fingerprint
+from weblate.utils.search_budget import with_search_budget
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -37,7 +44,7 @@ from weblate.utils.state import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator, Mapping
 
     from django.db.models import QuerySet
 
@@ -104,6 +111,89 @@ def exclude_stale_evaluations(
     return units.filter(pk__in=valid_ids)
 
 
+def exclude_replaced_event_units(
+    units: UnitQuerySet, fingerprints: dict[int, str | None]
+) -> UnitQuerySet:
+    """Keep event targets whose content still matches under row locks."""
+    selected = list(
+        units.values_list("pk", "source_unit_id", "translation_parent_id").order_by(
+            "pk"
+        )
+    )
+    lock_ids = {
+        item_id
+        for unit_id, source_id, parent_id in selected
+        for item_id in (unit_id, source_id, parent_id)
+        if item_id is not None
+    }
+    locked = {
+        unit.pk: unit
+        for unit in Unit.objects.filter(pk__in=lock_ids)
+        .order_by("pk")
+        .select_related(
+            "translation__language",
+            "translation__plural",
+            "translation__component__source_language",
+        )
+        .prefetch_source()
+        .select_for_update()
+    }
+    valid_ids = set()
+    for unit_id, source_id, parent_id in selected:
+        if (
+            unit_id not in locked
+            or (source_id is not None and source_id not in locked)
+            or (parent_id is not None and parent_id not in locked)
+            or locked[unit_id].source_unit_id != source_id
+            or locked[unit_id].translation_parent_id != parent_id
+            or fingerprints.get(unit_id) is None
+        ):
+            continue
+        if parent_id is not None:
+            locked[unit_id].translation_parent = locked[parent_id]
+        if fingerprints[unit_id] == evaluation_fingerprint(locked[unit_id]):
+            valid_ids.add(unit_id)
+    return units.filter(pk__in=valid_ids)
+
+
+def preview_fingerprint(unit: Unit) -> str:
+    """Identify the content and state a bulk edit preview was calculated from."""
+    return calculate_json_fingerprint(
+        {
+            "source": unit.source,
+            "effective_source": unit.effective_source,
+            "target": unit.target,
+            "state": unit.state,
+        }
+    )
+
+
+def exclude_changed_since_preview(
+    units: Iterable[Unit],
+    fingerprints: dict[int, str],
+    changed_unit_ids: set[int] | None,
+    locked_units: Mapping[int, Unit],
+) -> Iterator[Unit]:
+    """
+    Retain locked strings still having the content shown in the confirmed preview.
+
+    The confirmation covers the previewed text only, so a string edited after
+    the preview is left unchanged instead of being replaced or approved unseen.
+    """
+    for unit in units:
+        if unit.translation_parent_id is not None:
+            parent = locked_units.get(unit.translation_parent_id)
+            if parent is None:
+                if changed_unit_ids is not None:
+                    changed_unit_ids.add(unit.pk)
+                continue
+            unit.translation_parent = parent
+        if fingerprints.get(unit.pk) == preview_fingerprint(unit):
+            yield unit
+        elif changed_unit_ids is not None:
+            changed_unit_ids.add(unit.pk)
+
+
 @dataclass
 class BulkReplacement:
     search: str = ""
@@ -127,10 +217,26 @@ class BulkReplacement:
         results = replace_regex(self.search, self.replacement, values)
         self.prepared.update(zip(values, results, strict=True))
 
-    def replace(self, value: str) -> str:
+    def replace(
+        self,
+        value: str,
+        *,
+        max_length: int | None = None,
+    ) -> str:
         if not self.search:
             return value
         if self.search_type == "text":
+            if self.search == self.replacement:
+                return value
+            if max_length is not None:
+                occurrences = value.count(self.search)
+                result_length = len(value) + occurrences * (
+                    len(self.replacement) - len(self.search)
+                )
+                # Do not expand oversized text to compare it with stored
+                # alternatives; the comparison itself can be unbounded work.
+                if occurrences and result_length > max_length:
+                    raise TranslationTextTooLongError
             return value.replace(self.search, self.replacement)
         if value in self.prepared:
             return self.prepared[value]
@@ -188,13 +294,24 @@ def get_bulk_too_long_message(count: int, *, preview: bool = False) -> str:
     )
 
 
+def get_bulk_changed_message(count: int) -> str:
+    return (
+        ngettext(
+            "%d string was left unchanged because it changed after the preview.",
+            "%d strings were left unchanged because they changed after the preview.",
+            count,
+        )
+        % count
+    )
+
+
 def changed_flags(unit: Unit, add: str | Flags, remove: str | Flags) -> str | None:
     if not add and not remove:
         return None
     flags = unit.get_unit_flags()
     flags.merge(add)
     flags.remove(remove)
-    value = flags.format()
+    value = flags.format_for_edit()
     return value if value != unit.extra_flags else None
 
 
@@ -216,7 +333,7 @@ def allowed_changed_flags(
     ):
         flags = Flags(value)
         flags.remove("terminology")
-        value = flags.format()
+        value = flags.format_for_edit()
         if value == unit.extra_flags:
             return None
     return value
@@ -281,7 +398,7 @@ def plan_bulk_units(
 
 def get_bulk_target(
     unit: Unit, target_state: int, replacement: BulkReplacement
-) -> tuple[list[str], int]:
+) -> tuple[list[str], int, bool]:
     """Prepare submitted text, normalizing empty alternatives as Unit.translate()."""
     old_target = unit.get_target_plurals()
     target = old_target
@@ -291,12 +408,47 @@ def get_bulk_target(
             target = [""] * len(old_target)
             state = STATE_EMPTY
     else:
-        target = [replacement.replace(value) for value in old_target]
+        max_length = get_translation_text_max_length(unit)
+        if (
+            unit.translation.component.is_multivalue
+            and replacement.search_type == "text"
+            and replacement.search
+            and replacement.search != replacement.replacement
+        ):
+            # A large number of individually acceptable replacements can still
+            # allocate an oversized aggregate before validation sees it.
+            length_delta = len(replacement.replacement) - len(replacement.search)
+            projected_total = 0
+            projected_count = 0
+            changed = False
+            for value in old_target:
+                occurrences = value.count(replacement.search)
+                changed |= bool(occurrences)
+                projected_length = len(value) + occurrences * length_delta
+                if projected_length:
+                    projected_count += 1
+                    projected_total += projected_length
+            if changed and (
+                projected_count > MAX_TRANSLATION_ALTERNATIVES
+                or projected_total > MAX_TRANSLATION_TOTAL_LENGTH
+            ):
+                return old_target, unit.state, True
+        try:
+            target = [
+                replacement.replace(value, max_length=max_length)
+                for value in old_target
+            ]
+        except TranslationTextTooLongError:
+            return old_target, unit.state, True
         if target_state != -1 and (unit.state in EDITABLE_STATES or any(target)):
             state = target_state
     if target != old_target and unit.translation.component.is_multivalue:
         target = [value for value in target if value] or [""]
-    return target, state
+    if target != old_target and is_translation_text_change_too_long(
+        unit, target, old_target
+    ):
+        return old_target, unit.state, True
+    return target, state, False
 
 
 def plan_bulk_unit(
@@ -322,17 +474,15 @@ def plan_bulk_unit(
         unit, user, target_state, enforce_permissions=enforce_permissions
     ):
         old_target = unit.get_target_plurals()
-        target, state = get_bulk_target(unit, target_state, replacement)
-        if target != old_target and is_translation_text_change_too_long(
-            unit, target, old_target
-        ):
-            edit.too_long = True
-            target = old_target
-            state = unit.state
+        target, state, edit.too_long = get_bulk_target(unit, target_state, replacement)
         submitted_target = target
         if target != old_target:
             if not unit.translation.is_template:
                 target, _fixups = fix_target(target, unit)
+                if is_autofixed_text_too_long(unit, target, submitted_target):
+                    edit.too_long = True
+                    target = old_target
+                    state = unit.state
             if not any(target):
                 if unit.is_source:
                     target = old_target
@@ -340,6 +490,7 @@ def plan_bulk_unit(
                     state = STATE_EMPTY
             elif state == STATE_EMPTY:
                 state = STATE_TRANSLATED
+            state = unit.state if edit.too_long else state
         if (
             target == old_target
             and target_state >= STATE_TRANSLATED
@@ -439,7 +590,8 @@ def apply_bulk_translation_flags(
 
 
 @regex_session()
-# ruff: ignore[complex-structure, too-many-arguments, too-many-statements, too-many-locals, too-many-branches]
+@with_search_budget
+# ruff: ignore[complex-structure, too-many-parameters, too-many-statements, too-many-locals, too-many-branches]
 def bulk_perform(
     user: User | None,
     unit_set: UnitQuerySet,
@@ -461,9 +613,13 @@ def bulk_perform(
     affected_unit_ids: set[int] | None = None,
     affected_source_unit_ids: set[int] | None = None,
     expected_unit_snapshots: dict[int, EvaluatedUnitSnapshot] | None = None,
+    expected_unit_fingerprints: dict[int, str | None] | None = None,
+    affected_unit_fingerprints: dict[int, str] | None = None,
     preview: list[BulkUnitEdit] | None = None,
     progress: Callable[[int, int, int], None] | None = None,
     too_long_unit_ids: set[int] | None = None,
+    preview_fingerprints: dict[int, str] | None = None,
+    changed_unit_ids: set[int] | None = None,
 ) -> int:
     if user is None:
         msg = "Bulk edits require an explicit actor."
@@ -565,9 +721,36 @@ def bulk_perform(
                         component_units = exclude_stale_evaluations(
                             component_units, expected_unit_snapshots
                         )
+                    if expected_unit_fingerprints is not None and (
+                        target_state in {STATE_APPROVED, STATE_EMPTY} or search
+                    ):
+                        component_units = exclude_replaced_event_units(
+                            component_units, expected_unit_fingerprints
+                        )
                     units = component_units.order_by("pk").prefetch().prefetch_bulk()
                     if add_labels or remove_labels:
                         units = units.prefetch_related("source_unit__labels")
+                    locked_preview_units: dict[int, Unit] = {}
+                    if (
+                        preview is None
+                        and preview_fingerprints is not None
+                        and (target_state != -1 or search)
+                    ):
+                        parent_ids = set(
+                            component_units.exclude(
+                                translation_parent_id=None
+                            ).values_list("translation_parent_id", flat=True)
+                        )
+                        lock_ids = set(batch_ids) | parent_ids
+                        locked_preview_units = {
+                            locked.pk: locked
+                            for locked in Unit.objects.filter(pk__in=lock_ids)
+                            .order_by("pk")
+                            .select_related(
+                                "translation__language", "translation__plural"
+                            )
+                            .select_for_update()
+                        }
                     if preview is None and (
                         target_state != -1
                         or search
@@ -575,8 +758,22 @@ def bulk_perform(
                         or remove_translation_flags
                     ):
                         units = units.select_for_update()
+                    current: Iterable[Unit] = units.iterator(
+                        chunk_size=BULK_EDIT_PREVIEW_LIMIT
+                    )
+                    if (
+                        preview is None
+                        and preview_fingerprints is not None
+                        and (target_state != -1 or search)
+                    ):
+                        current = exclude_changed_since_preview(
+                            current,
+                            preview_fingerprints,
+                            changed_unit_ids,
+                            locked_preview_units,
+                        )
                     planned = plan_bulk_units(
-                        units.iterator(chunk_size=BULK_EDIT_PREVIEW_LIMIT),
+                        current,
                         component_planner,
                         text_edit,
                         user,
@@ -646,6 +843,12 @@ def bulk_perform(
                             state_updates.append(unit)
                         changed_ids.add(unit.pk)
                         changed_sources.add(unit.source_unit_id or unit.pk)
+                        if affected_unit_fingerprints is not None and (
+                            edit.target is not None or target_state == STATE_EMPTY
+                        ):
+                            affected_unit_fingerprints[unit.pk] = (
+                                evaluation_fingerprint(unit)
+                            )
                         component_changed = True
                     Unit.objects.bulk_update(
                         state_updates,

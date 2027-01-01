@@ -54,7 +54,6 @@ from weblate.utils.state import (
     StringState,
 )
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
-from weblate.utils.task_log import get_log_user_label
 from weblate.utils.tracing import start_span
 
 if TYPE_CHECKING:
@@ -81,6 +80,7 @@ PREFETCH_FIELDS = (
     "translation",
     "language",
     "component",
+    "component__project",
     "category",
     "workspace",
     "project",
@@ -248,13 +248,14 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
 
         return base.count_stats(days, step, dtstart)
 
-    def prefetch_for_render(self) -> Self:
+    def prefetch_for_render(self, *, live_component_category: bool = False) -> Self:
         """
         Prefetch needed related fields for rendering.
 
-        Might be used with Change.fill_in_prefetched.
+        Enable live_component_category when links follow the current component
+        path. Callers using Change.fill_in_prefetched use the recorded category.
         """
-        return (
+        result = (
             self.prefetch()
             .prefetch_related(
                 "category__project__workspace",
@@ -269,6 +270,13 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
                 "comment",
             )
         )
+        if live_component_category:
+            result = result.prefetch_related(
+                "component__category__project__workspace",
+                "component__category__category__project__workspace",
+                "component__category__category__category__project__workspace",
+            )
+        return result
 
     def prefetch(self) -> Self:
         """
@@ -289,9 +297,17 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
     def preload_list(self, results, skip=None):
         """Companion for prefetch to fill in nested references."""
         for item in results:
-            if item.project and skip != "project":
+            if (
+                item.project
+                and skip != "project"
+                and item.project.workspace_id == item.workspace_id
+            ):
                 item.project.workspace = item.workspace
-            if item.component and skip != "component":
+            if (
+                item.component
+                and skip != "component"
+                and item.component.project_id == item.project_id
+            ):
                 item.component.project = item.project
             if item.translation and skip != "translation":
                 item.translation.component = item.component
@@ -343,7 +359,9 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
 
             selected_changes = cast(
                 "ChangeQuerySet",
-                self.filter(pk__in=change_ids).prefetch_for_render().order(),
+                self.filter(pk__in=change_ids)
+                .prefetch_for_render(live_component_category=True)
+                .order(),
             )
             changes: dict[int, Change] = {
                 change.pk: change for change in selected_changes
@@ -421,6 +439,7 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
                 action__in=(
                     ActionEvents.ADD_USER,
                     ActionEvents.REMOVE_USER,
+                    ActionEvents.INVITE_USER,
                     ActionEvents.USER_ACCESS_CHANGE,
                 )
             )
@@ -486,6 +505,11 @@ class ChangeQuerySet(models.QuerySet["Change", "Change"]):
         else:
             result = self
         result = result.filter_team_history(user)
+        if user.needs_project_filter:
+            result = result.filter(
+                Q(component__isnull=True)
+                | user.get_project_access_query("component__project")
+            )
         if not user.needs_component_restrictions_filter:
             return result
         return result.filter(
@@ -616,15 +640,15 @@ class ChangeManager(models.Manager["Change"]):
         if unit is not None:
             if not user.can_access_component(unit.translation.component):
                 return cast("ChangeQuerySet", self.none())
-            result = unit.change_set.all()
+            result = unit.change_set.filter_team_history(user)
         elif translation is not None:
             if not user.can_access_component(translation.component):
                 return cast("ChangeQuerySet", self.none())
-            result = translation.change_set.all()
+            result = translation.change_set.filter_team_history(user)
         elif component is not None:
             if not user.can_access_component(component):
                 return cast("ChangeQuerySet", self.none())
-            result = component.change_set.all()
+            result = component.change_set.filter_team_history(user)
         elif project is not None:
             if not user.can_access_project(project):
                 return cast("ChangeQuerySet", self.none())
@@ -655,8 +679,7 @@ class ChangeManager(models.Manager["Change"]):
         return (
             cast("ChangeQuerySet", result)
             .filter_visible_alerts(user)
-            .filter_team_history(user)
-            .prefetch_for_render()
+            .prefetch_for_render(live_component_category=True)
             .order()
         )
 
@@ -677,7 +700,7 @@ class ChangeManager(models.Manager["Change"]):
             action__in=ACTIONS_REVERTABLE,
         )
         if project is not None:
-            result = result.filter(project=project)
+            result = result.filter(unit__translation__component__project=project)
         return cast(
             "ChangeQuerySet",
             result.annotate(
@@ -703,7 +726,7 @@ class ChangeManager(models.Manager["Change"]):
             action__in=ACTIONS_REVERTABLE,
         )
         if project is not None:
-            base = base.filter(project=project)
+            base = base.filter(unit__translation__component__project=project)
 
         reverted = 0
         attempted = 0
@@ -720,6 +743,7 @@ class ChangeManager(models.Manager["Change"]):
                     attempted += 1
                     if change.revert_user_edits(
                         acting_user,
+                        project=project,
                         change_action=ActionEvents.USER_REVERT,
                         request=request,
                         change_details={"username": target_user.username},
@@ -729,7 +753,8 @@ class ChangeManager(models.Manager["Change"]):
                     else:
                         skipped_failed += 1
 
-        skipped_newer = total - attempted
+        # A component can enter the project between the count and selection.
+        skipped_newer = max(0, total - attempted)
         return {
             "reverted": reverted,
             "skipped": skipped_newer + skipped_failed,
@@ -833,6 +858,9 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
     target = models.TextField(default="", blank=True)
     old = models.TextField(default="", blank=True)
     details = models.JSONField(default=dict)
+    # Private snapshot for comment history, including after the comment is deleted.
+    mentions = models.JSONField(null=True, editable=False)
+    mention_users: dict[int, User] | None = None
 
     objects = ChangeManager.from_queryset(ChangeQuerySet)()
 
@@ -1012,10 +1040,8 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
     def log_event(self) -> None:
         if self.action in ACTIONS_LOG:
             message = self.get_action_display()
-            if self.user:
-                message = f"{message} ({get_log_user_label(self.user)})"
-            if self.author and self.author != self.user:
-                message = f"{message} ({get_log_user_label(self.author)})"
+            # Task logs are visible without contribution.view_author. History
+            # keeps the actor and author for viewers allowed to see them.
             if self.target:
                 message = f"{message}: {self.target}"
             if self.translation:
@@ -1249,6 +1275,7 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
         self,
         user: User,
         *,
+        project: Project | None = None,
         change_action: ActionEvents = ActionEvents.USER_REVERT,
         author: User | None = None,
         request=None,
@@ -1258,31 +1285,66 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
         if self.unit is None or self.action not in ACTIONS_REVERTABLE:
             return False
 
-        unit = cast("Unit", self.unit)
-        locked_unit = unit.__class__.objects.select_for_update().get(pk=unit.pk)
-        revert_target = self.get_latest_user_revert_target()
-        if revert_target is None:
-            return False
+        from weblate.checks.locks import check_project_read_lock  # ruff: ignore[import-outside-top-level]
+        from weblate.trans.models.source import source_project_gate  # ruff: ignore[import-outside-top-level]
 
-        # Reuse the pending cache invalidation for edits to the same translation.
-        if translations is not None:
-            if locked_unit.translation_id in translations:
-                locked_unit.translation = translations[locked_unit.translation_id]
-            else:
-                translations[locked_unit.translation_id] = locked_unit.translation
-        target, state = revert_target
-        return locked_unit.translate(
-            user,
-            split_plural(target),
-            self.permitted_revert_state(state, locked_unit, user),
-            change_action=change_action,
-            author=author,
-            request=request,
-            select_for_update=False,
-            change_details=change_details,
-            # The text was stored before, possibly with a different limit
-            validate_length=False,
-        )
+        unit = cast("Unit", self.unit)
+        component = unit.translation.component
+
+        while True:
+            gate_project_id = component.project_id
+            # Component moves take the source gate before the check boundary.
+            # Hold both through translation, including its nested source operation.
+            # A rollback of this savepoint releases both locks before retrying.
+            with transaction.atomic():
+                with (
+                    source_project_gate([gate_project_id]),
+                    check_project_read_lock(component),
+                ):
+                    if component.project_id == gate_project_id:
+                        locked_unit = unit.__class__.objects.select_for_update().get(
+                            pk=unit.pk
+                        )
+                        if project is not None:
+                            from weblate.trans.models.component import Component  # ruff: ignore[import-outside-top-level]
+
+                            # A component can move after the change queryset was selected.
+                            # Keep its owner fixed through the translation and history write.
+                            current_project_id = (
+                                Component.objects.select_for_update()
+                                .values_list("project_id", flat=True)
+                                .get(pk=locked_unit.translation.component_id)
+                            )
+                            if current_project_id != project.pk:
+                                return False
+                        revert_target = self.get_latest_user_revert_target()
+                        if revert_target is None:
+                            return False
+
+                        # Reuse the pending cache invalidation for edits to the same translation.
+                        if translations is not None:
+                            if locked_unit.translation_id in translations:
+                                locked_unit.translation = translations[
+                                    locked_unit.translation_id
+                                ]
+                            else:
+                                translations[locked_unit.translation_id] = (
+                                    locked_unit.translation
+                                )
+                        target, state = revert_target
+                        return locked_unit.translate(
+                            user,
+                            split_plural(target),
+                            self.permitted_revert_state(state, locked_unit, user),
+                            change_action=change_action,
+                            author=author,
+                            request=request,
+                            select_for_update=False,
+                            change_details=change_details,
+                            # The text was stored before, possibly with a different limit
+                            validate_length=False,
+                        )
+                transaction.set_rollback(True)
 
     @transaction.atomic
     def revert(
@@ -1425,9 +1487,11 @@ class Change(BackupAuthorshipMixin, UserDisplayMixin):
             if self.language_id is not None:
                 self.translation.language = cast("Language", self.language)
         if self.component:
-            self.component.project = cast("Project", self.project)
-            self.component.category = cast("Category", self.category)
-        if self.project:
+            if self.component.project_id == self.project_id:
+                self.component.project = cast("Project", self.project)
+            if self.component.category_id == self.category_id:
+                self.component.category = cast("Category", self.category)
+        if self.project and self.project.workspace_id == self.workspace_id:
             self.project.workspace = self.workspace
 
 

@@ -132,6 +132,24 @@ terms as :ref:`glossary-terminology`, mark terms that should stay unchanged as
 :ref:`glossary-untranslatable`, and mark misleading translations as
 :ref:`glossary-forbidden`.
 
+.. _glossary-term-review:
+
+Adding and proposing terms
+++++++++++++++++++++++++++
+
+When the same source term already exists in the glossary, Weblate shows
+matching entries before creating another one. Open an existing entry to
+translate it or suggest a translation. If the word has a different meaning,
+enter a distinct context and explanation, then choose :guilabel:`Add another
+meaning`.
+
+If the glossary uses :ref:`component-glossary_term_review`, choose
+:guilabel:`Propose a glossary term` from the glossary or the translation editor.
+You can include a suggested translation when proposing from a target language.
+Reviewers can open :guilabel:`Review glossary proposals` in the source glossary
+to approve or reject terms. Approval adds the source term to every glossary
+language and submits the optional translation as a regular suggestion.
+
 .. _glossary-untranslatable:
 
 Untranslatable terms
@@ -158,7 +176,9 @@ moves that flag to the source. Terminology applies to all languages.
 The :guilabel:`Tools` menu prevents marking an entry as both untranslatable and
 forbidden in the same language. An action for all languages is unavailable if
 it would create a conflict in any language. Unmark the conflicting flag in its
-own scope before applying the new flag.
+own scope before applying the new flag. Adding a term follows the same rule,
+also when the term already exists and the new flags would be combined with its
+current ones.
 
 The ``read-only`` flag is enough when the glossary entry already exists in the
 languages where it should be shown. Add the :ref:`glossary-terminology` flag as

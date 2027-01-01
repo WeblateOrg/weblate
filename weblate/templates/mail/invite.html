@@ -3,7 +3,7 @@
 {% load i18n translations %}
 
 {% block content %}
-  <p>{% include "snippets/invite-info.html" %}</p>
+  <p>{% include "snippets/invite-info.html" with use_live_workspace_label=False %}</p>
 
   {% if invitation.user %}
     <div class="line buttons">

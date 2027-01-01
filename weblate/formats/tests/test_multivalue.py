@@ -12,7 +12,12 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from weblate.checks.base import MissingExtraDict, merge_diagnostics
+from weblate.checks.base import (
+    MissingExtraDict,
+    alternative_check_deadline,
+    check_alternatives,
+    merge_diagnostics,
+)
 from weblate.checks.consistency import SamePluralsCheck
 from weblate.checks.format import CFormatCheck
 from weblate.checks.glossary import GlossaryCheck
@@ -29,6 +34,22 @@ from weblate.trans.util import join_plural
 
 
 class MultivalueTest(SimpleTestCase):
+    def test_alternatives_stop_after_first_matching_source(self) -> None:
+        compared: list[tuple[str, str]] = []
+
+        def check(source: str, target: str) -> bool:
+            compared.append((source, target))
+            return source != target
+
+        self.assertEqual(
+            list(check_alternatives(["a", "b", "c"], ["b", "d"], check)),
+            [[], [True, True, True]],
+        )
+        self.assertEqual(len(compared), 5)
+        with alternative_check_deadline(-1):
+            self.assertEqual(list(check_alternatives(["a"], ["b"], check)), [])
+        self.assertEqual(len(compared), 5)
+
     def test_markup_diagnostics_cover_all_alternatives(self) -> None:
         for check, sources, target in (
             (RSTReferencesCheck(), [":ref:`first`", ":ref:`second`"], ":ref:`other`"),

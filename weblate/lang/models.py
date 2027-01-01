@@ -76,6 +76,9 @@ validate_language_code = RegexValidator(
     regex=LANGUAGE_CODE_RE,
     message=gettext_lazy("Enter a valid language code."),
 )
+LANGUAGE_IN_USE_MESSAGE = gettext_lazy(
+    "Remove the language from components and settings before deleting it."
+)
 
 
 def get_plural_type(base_code: str, plural_formula: str) -> int:
@@ -507,7 +510,12 @@ class LanguageQuerySet(models.QuerySet["Language", "Language"]):
             languages_cache[code] = language
         return language
 
-    def auto_create(self, code: str, create: bool = True) -> Language:
+    def auto_create(
+        self,
+        code: str,
+        create: bool = True,
+        cache: dict[str, Language | str] | None = None,
+    ) -> Language:
         """
         Automatically create new language.
 
@@ -527,12 +535,12 @@ class LanguageQuerySet(models.QuerySet["Language", "Language"]):
         # Check for different variant
         if baselang is None and "@" in code:
             parts = code.split("@")
-            baselang = self.fuzzy_get_strict(code=parts[0])
+            baselang = self.fuzzy_get_strict(code=parts[0], cache=cache)
 
         # Check for different country
         if baselang is None and ("_" in code or "-" in code):
             parts = code.replace("-", "_").split("_")
-            baselang = self.fuzzy_get_strict(code=parts[0])
+            baselang = self.fuzzy_get_strict(code=parts[0], cache=cache)
 
         if baselang is not None:
             lang.name = baselang.name
@@ -570,23 +578,23 @@ class LanguageQuerySet(models.QuerySet["Language", "Language"]):
     def get_by_code(
         self,
         code: str,
-        cache: dict[str, Language],
+        cache: dict[str, Language | str],
         langmap: dict[str, str] | None = None,
     ) -> Language:
         """
         Get language by code.
 
         Cached and aliases aware getter.
+
+        The cache comes from build_fuzzy_get_cache(), so that neither known
+        nor unknown codes query the database.
         """
-        if code in cache:
-            return cache[code]
         if langmap and code in langmap:
-            language = self.fuzzy_get_strict(code=langmap[code])
+            language = self.fuzzy_get_strict(code=langmap[code], cache=cache)
         else:
-            language = self.fuzzy_get_strict(code=code)
+            language = self.fuzzy_get_strict(code=code, cache=cache)
         if language is None:
             raise Language.DoesNotExist(code)
-        cache[code] = language
         return language
 
     def as_choices(self, use_code: bool = True, user: User | None = None):
@@ -997,6 +1005,10 @@ class LanguageManager(models.Manager.from_queryset(LanguageQuerySet)):
             invitation.limit_languages.add(target)
             invitation.limit_languages.remove(source)
 
+        from weblate.machinery.models import move_target_language_limits  # ruff: ignore[import-outside-top-level]
+
+        move_target_language_limits(source.code, target.code, using=self.db)
+
         for setting in duplicate_settings:
             setting.delete()
         for setting in settings_to_move:
@@ -1298,6 +1310,8 @@ class Language(models.Model, CacheKeyMixin):
         # This can be expensive as it fetches all the objects from the database.
         collector = NestedObjects(self.__class__.objects.db)
         collector.collect([self])
+        if collector.protected:
+            return False
 
         for nodes in collector.edges.values():
             for node in nodes:

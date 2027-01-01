@@ -462,6 +462,17 @@ def dispatch(
             )
             or env.execute(
                 [
+                    "yarn",
+                    "--cwd",
+                    "client",
+                    "install",
+                    "--frozen-lockfile",
+                    "--non-interactive",
+                    "--ignore-scripts",
+                ]
+            )
+            or env.execute(
+                [
                     "env",
                     "CI_SELENIUM=1",
                     "uv",

@@ -1715,6 +1715,11 @@ class SourceLanguageTest(FixtureComponentTestCase):
             )
 
     def test_report_preserves_blocked_parent_invalidation(self) -> None:
+        self.component.inherit_enforced_checks = False
+        self.component.enforced_checks = ["source_issue"]
+        self.component.save(
+            update_fields=["inherit_enforced_checks", "enforced_checks"]
+        )
         self.set_target(self.parent, "Parent")
         self.configure()
         self.set_target(self.child, "Child")
@@ -5094,7 +5099,8 @@ class SourceLanguageFileTest(ReusableViewTestCase):
         self.assertEqual(response.status_code, 302)
         parent.refresh_from_db()
         canonical.refresh_from_db()
-        self.assertEqual(parent.state, STATE_NEEDS_REWRITING)
+        self.assertEqual(parent.state, STATE_TRANSLATED)
+        self.assertTrue(parent.check_set.filter(name="source_issue").exists())
         self.assertTrue(parent.comment_set.filter(comment="Problem in parent").exists())
         self.assertFalse(
             canonical.comment_set.filter(comment="Problem in parent").exists()

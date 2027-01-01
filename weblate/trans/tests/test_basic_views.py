@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from asgiref.sync import async_to_sync
+from django.contrib.auth import login
 from django.core.cache import cache
 from django.templatetags.static import static
 from django.test.client import RequestFactory
@@ -19,11 +20,12 @@ from django.test.utils import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from weblate.accounts.models import AuditLog, post_login_handler
-from weblate.auth.models import User
+from weblate.accounts.models import AuditLog
+from weblate.auth.models import Group, Role, User
 from weblate.trans.context_processors import weblate_context
-from weblate.trans.models import Change
+from weblate.trans.models import Change, Project
 from weblate.trans.tests.test_views import FixtureTestCase
+from weblate.trans.tests.utils import clear_users_cache
 from weblate.trans.views.about import FALLBACK_STATS, AboutView, DonateView
 from weblate.trans.views.error import server_error
 from weblate.utils.version import GIT_VERSION, VERSION
@@ -56,6 +58,52 @@ class BasicViewTest(FixtureTestCase):
         self.client.force_login(self.user)
         response = self.client.get(url, {"owned": owner.email})
         self.assertNotContains(response, "Could not find any such user.")
+
+    def test_project_user_filter_requires_profile_access(self) -> None:
+        owner = User.objects.create_user("hidden-owner", "owner@example.org", "x")
+        owner.profile.watched.add(self.project)
+        self.project.add_user(owner, "Administration")
+        other = Project.objects.create(name="Unrelated", slug="unrelated")
+        for name in ("Guests", "Users"):
+            Group.objects.get(name=name).roles.remove(
+                Role.objects.get(name="View user profiles")
+            )
+        clear_users_cache()
+        url = reverse("projects")
+        missing = "Could not find any such user."
+
+        for key in ("owned", "watched"):
+            with self.subTest(key=key):
+                # Signed-in user without profile access gets the unfiltered list
+                self.client.force_login(self.user)
+                response = self.client.get(url, {key: owner.username})
+                self.assertContains(response, missing)
+                self.assertContains(response, other.get_absolute_url())
+                # Own lists remain available
+                response = self.client.get(url, {key: self.user.username})
+                self.assertNotContains(response, missing)
+                self.assertNotContains(response, other.get_absolute_url())
+                # Anonymous visitor
+                self.client.logout()
+                response = self.client.get(url, {key: owner.username})
+                self.assertContains(response, missing)
+                self.assertContains(response, other.get_absolute_url())
+                # Hidden user sees own lists
+                self.client.force_login(owner)
+                response = self.client.get(url, {key: owner.username})
+                self.assertNotContains(response, missing)
+                self.assertContains(response, self.project.get_absolute_url())
+                self.assertNotContains(response, other.get_absolute_url())
+
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
+        self.client.force_login(self.user)
+        for key in ("owned", "watched"):
+            with self.subTest(key=key, superuser=True):
+                response = self.client.get(url, {key: owner.username})
+                self.assertNotContains(response, missing)
+                self.assertContains(response, self.project.get_absolute_url())
+                self.assertNotContains(response, other.get_absolute_url())
 
     def test_about(self) -> None:
         response = self.client.get(reverse("about"))
@@ -113,6 +161,12 @@ class BasicViewTest(FixtureTestCase):
         self.assertContains(response, 'data-language="en"')
         self.assertContains(response, f'data-project="{self.project.name}"')
         self.assertNotContains(response, "setTrackerUrl")
+        self.assertContains(
+            response,
+            '<img src="https://matomo.example.com/matomo.php?idsite=123&amp;rec=1"'
+            ' class="border-0" alt="">',
+            html=True,
+        )
         script_src = next(
             directive
             for directive in response["Content-Security-Policy"].split(";")
@@ -220,43 +274,44 @@ class BasicViewTest(FixtureTestCase):
     )
     def test_support_reminder_eligibility(self, support_status: Mock) -> None:
         request = self.get_request()
-        request.session = {}
+        request.session = self.client.session
+        backend = "weblate.accounts.auth.WeblateUserBackend"
         # Start with a new installation, then make its existing changes old enough.
         Change.objects.update(timestamp=timezone.now())
-        self.user.is_superuser = True
-        post_login_handler(None, request, self.user)
+        User.objects.filter(pk=self.user.pk).update(is_superuser=True)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
         Change.objects.update(timestamp=timezone.now() - timedelta(days=15))
 
         with override_settings(SUPPORT_STATUS_CHECK=False):
-            post_login_handler(None, request, self.user)
+            login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
-        self.user.is_superuser = False
-        post_login_handler(None, request, self.user)
+        User.objects.filter(pk=self.user.pk).update(is_superuser=False)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
-        self.user.is_superuser = True
+        User.objects.filter(pk=self.user.pk).update(is_superuser=True)
         support_status.return_value = {"has_support": True}
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
         support_status.return_value = {"has_support": False}
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertTrue(request.session.pop("redirect_to_donate"))
 
         audit = AuditLog.objects.create(self.user, request, "donate")
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertNotIn("redirect_to_donate", request.session)
 
-        self.anotheruser.is_superuser = True
-        post_login_handler(None, request, self.anotheruser)
+        User.objects.filter(pk=self.anotheruser.pk).update(is_superuser=True)
+        login(request, self.anotheruser, backend=backend)
         self.assertTrue(request.session.pop("redirect_to_donate"))
 
         AuditLog.objects.filter(pk=audit.pk).update(
             timestamp=timezone.now() - timedelta(days=181)
         )
-        post_login_handler(None, request, self.user)
+        login(request, self.user, backend=backend)
         self.assertTrue(request.session["redirect_to_donate"])
 
     def test_donate_falls_back_on_malformed_github_json(self) -> None:

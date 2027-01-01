@@ -10,6 +10,7 @@ from io import StringIO
 from typing import TYPE_CHECKING
 
 from django import template
+from django.utils.encoding import iri_to_uri
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from lxml import etree
@@ -30,11 +31,11 @@ def add_site_url(content: str) -> SafeString:
     for link in tree.findall(".//a"):
         url = link.get("href")
         if url and url.startswith("/"):
-            link.set("href", get_site_url(url))
+            link.set("href", get_site_url(iri_to_uri(url)))
     for link in tree.findall(".//img"):
         url = link.get("src")
         if url and url.startswith("/"):
-            link.set("src", get_site_url(url))
+            link.set("src", get_site_url(iri_to_uri(url)))
 
     body = tree.find("body")
     if body is None:

@@ -9,6 +9,7 @@ from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from django.utils.translation import override
 
@@ -20,8 +21,10 @@ from weblate.automation.operations import (
     execute_operation,
     get_operation,
 )
+from weblate.checks.ai import evaluation_fingerprint
+from weblate.trans.actions import ACTIONS_EDIT_TARGET, ACTIONS_FILE_TARGET, ActionEvents
 from weblate.trans.automation import UnitSelection
-from weblate.trans.models import Unit
+from weblate.trans.models import Change, Unit
 from weblate.utils.bulk_regex import regex_session
 from weblate.utils.change_origin import acting_user_context, change_origin_context
 from weblate.utils.search_budget import with_search_budget
@@ -30,7 +33,66 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from weblate.auth.models import User
-    from weblate.trans.models import Change, Component
+    from weblate.trans.models import Component
+
+
+def trigger_fingerprint(change: Change, unit: Unit) -> str | None:
+    """Bind an automatic trigger to its event's still-current text."""
+    target_actions = ACTIONS_EDIT_TARGET | ACTIONS_FILE_TARGET
+    if (
+        (change.action in target_actions and unit.target != change.target)
+        or (
+            unit.change_set.filter(pk__gt=change.pk, action__in=target_actions)
+            .exclude(old=F("target"))
+            .exists()
+        )
+        or unit.change_set.filter(
+            pk__gt=change.pk, action=ActionEvents.SOURCE_CHANGE
+        ).exists()
+    ):
+        return None
+    return evaluation_fingerprint(unit)
+
+
+def source_trigger_fingerprints(
+    change: Change, unit: Unit, component: Component
+) -> dict[int, str | None]:
+    """Bind every target expanded from a source change to its event-time content."""
+    targets = list(
+        Unit.objects.filter(source_unit_id=unit.pk, translation__component=component)
+        .exclude(pk=unit.pk)
+        .select_related(
+            "translation__language",
+            "translation__plural",
+            "translation__component__source_language",
+        )
+        .prefetch_source()
+    )
+    target_actions = ACTIONS_EDIT_TARGET | ACTIONS_FILE_TARGET
+    replaced_targets = set(
+        Change.objects.filter(
+            unit_id__in=[target.pk for target in targets],
+            pk__gt=change.pk,
+            action__in=target_actions,
+        )
+        .exclude(old=F("target"))
+        .values_list("unit_id", flat=True)
+    )
+    source_replaced = (
+        change.action == ActionEvents.SOURCE_CHANGE and unit.source != change.target
+    ) or (
+        unit.change_set.filter(pk__gt=change.pk, action=ActionEvents.SOURCE_CHANGE)
+        .exclude(old=F("target"))
+        .exists()
+    )
+    return {
+        target.pk: (
+            None
+            if source_replaced or target.pk in replaced_targets
+            else evaluation_fingerprint(target)
+        )
+        for target in targets
+    }
 
 
 def execution_context(
@@ -72,6 +134,16 @@ def execution_context(
             "timestamp": (change.timestamp if change else timezone.now()).isoformat(),
             "unit_ids": [unit.pk] if unit else None,
             "source_unit_ids": [unit.source_unit_id or unit.pk] if unit else None,
+            "unit_fingerprints": (
+                [trigger_fingerprint(change, unit)]
+                if trigger == "change" and change and unit and not unit.is_source
+                else None
+            ),
+            "source_target_fingerprints": (
+                source_trigger_fingerprints(change, unit, component)
+                if trigger == "change" and change and unit and unit.is_source
+                else None
+            ),
             "revision": component.local_revision or None,
         },
         "results": {},
@@ -118,7 +190,22 @@ class Runner:
                 )
             sources = set(source_ids)
             source_changes = set(ids) & sources
-            return UnitSelection(set(ids) - source_changes, sources, source_changes)
+            fingerprints = trigger.get("unit_fingerprints")
+            source_target_fingerprints = trigger.get("source_target_fingerprints")
+            event_fingerprints = None
+            if source_target_fingerprints is not None:
+                event_fingerprints = {
+                    int(unit_id): fingerprint
+                    for unit_id, fingerprint in source_target_fingerprints.items()
+                }
+            elif fingerprints is not None:
+                event_fingerprints = dict(zip(ids, fingerprints, strict=True))
+            return UnitSelection(
+                set(ids) - source_changes,
+                sources,
+                source_changes,
+                event_fingerprints=event_fingerprints,
+            )
         action_id = scope.removeprefix("result:")
         if action_id not in self.selections:
             msg = f"Result scope requires completed action {action_id}."

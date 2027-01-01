@@ -2,8 +2,13 @@
 
 {% load i18n static %}
 
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'styles/admin.css' %}" />
+{% endblock extrastyle %}
+
 {% block content %}
-  <div id="content-extra" style="float: left; width: 100%;">
+  <div id="content-extra">
 
     <div class="module">
 
@@ -38,7 +43,8 @@
           <th scope="row">
             <a href="{% url 'manage-performance' %}">
               {% if configuration_errors.exists %}
-                <img src="{% static 'admin/img/icon-alert.svg' %}" />
+                <img alt="{% translate 'Configuration errors'|force_escape %}"
+                     src="{% static 'admin/img/icon-alert.svg' %}" />
               {% endif %}
               {% translate "Performance report" %}
             </a>

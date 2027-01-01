@@ -9,7 +9,7 @@ import threading
 from collections import defaultdict
 from functools import lru_cache
 from heapq import merge
-from html import unescape
+from html import escape, unescape
 from html.parser import HTMLParser as StdHTMLParser
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -572,6 +572,43 @@ SANE_CHARS = re.compile(r"[\xa0]")
 SPECIAL_TOKEN = re.compile(r"@@@@@weblate:[0-9]+@@@@@")
 NH3_LOCK = threading.Lock()
 
+# Formatting elements stay active in the HTML parser until they are closed and
+# are created again after every tag closing their parent.
+HTML_FORMATTING_TAGS = "a|b|big|code|em|font|i|nobr|s|small|strike|strong|tt|u"
+HTML_FORMATTING_START = re.compile(
+    rf"<(?:{HTML_FORMATTING_TAGS})(?=[\s/>])", re.ASCII | re.IGNORECASE
+)
+# A formatting element with text-only content is closed before any other tag.
+# This follows the HTML tokenizer: ASCII tag names and HTML whitespace, with
+# quotes special only at the start of an attribute value.
+HTML_FORMATTING_CLOSED = re.compile(
+    rf"""
+    <(?P<name>{HTML_FORMATTING_TAGS})(?=[\t\n\f\r\x20/>])
+    (?:
+        [\t\n\f\r\x20/]++
+        |
+        [^\t\n\f\r\x20/<>][^\t\n\f\r\x20/<>=]*+             # Attribute name
+        (?:
+            [\t\n\f\r\x20]*+=[\t\n\f\r\x20]*+
+            (?:
+                "[^"<]*+"
+                |
+                '[^'<]*+'
+                |
+                [^\t\n\f\r\x20"'<>][^\t\n\f\r\x20<>]*+
+                |
+                (?=>)
+            )
+            |
+            (?![\t\n\f\r\x20]*+=)
+        )
+    )*+
+    >[^<]*+</(?P=name)(?=[\t\n\f\r\x20/>])
+    """,
+    re.ASCII | re.IGNORECASE | re.VERBOSE,
+)
+HTML_FORMATTING_LIMIT = 100_000
+
 
 class MarkupExtractor(ParserTarget):
     def __init__(self) -> None:
@@ -884,6 +921,15 @@ def iter_html_tags(text: str, *, markdown: bool) -> Iterator[HTMLTag]:
         )
 
 
+def exceeds_html_formatting_limit(text: str) -> bool:
+    """Bound the HTML parser's formatting-element reconstruction work."""
+    tags = text.count("<")
+    unclosed = len(HTML_FORMATTING_START.findall(text))
+    if unclosed * tags > HTML_FORMATTING_LIMIT:
+        unclosed -= len(HTML_FORMATTING_CLOSED.findall(text))
+    return unclosed * tags > HTML_FORMATTING_LIMIT
+
+
 class HTMLSanitizer:
     def __init__(self) -> None:
         self.current = 0
@@ -894,6 +940,10 @@ class HTMLSanitizer:
         self.replacements = {}
 
         text = self.remove_special(text, flags)
+
+        if exceeds_html_formatting_limit(text):
+            # Parsing would be too expensive, so treat markup as plain text.
+            return self.add_back_special(escape(text, quote=False))
 
         tags, attributes = extract_html_tags(source)
 

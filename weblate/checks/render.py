@@ -17,7 +17,9 @@ from weblate.checks.base import TargetCheckParametrized
 from weblate.checks.parser import multi_value_flag
 from weblate.fonts.limits import (
     MAX_RENDER_CHARACTERS,
+    FontRenderError,
     RenderLimitError,
+    font_render_error_message,
     render_limit_message,
     validate_render_params,
 )
@@ -137,6 +139,15 @@ class MaxSizeCheck(TargetCheckParametrized):
                     lines=lines,
                     cache_key=cache_key,
                 )
+            except FontRenderError:
+                # The selected font is shared by every plural form. Mark the
+                # remaining forms so their preview reports the same failure.
+                for remaining_pos in range(i, len(texts)):
+                    remaining_key = self.get_render_cache_key(
+                        unit, remaining_pos, texts[remaining_pos]
+                    )
+                    cache.set(f"{remaining_key}:limit", "font", timeout=4200)
+                return True
             except RenderLimitError:
                 cache.set(f"{cache_key}:limit", True, timeout=4200)
                 return True
@@ -166,7 +177,7 @@ class MaxSizeCheck(TargetCheckParametrized):
 
     def exceeds_render_budget(
         self, unit: Unit, text: str, value: tuple[int, ...]
-    ) -> bool:
+    ) -> bool | str:
         """Recover the limit result after cache eviction without drawing a preview."""
         group, weight, size, spacing = self.get_params(unit)
         font, siblings = self.load_font(
@@ -183,6 +194,8 @@ class MaxSizeCheck(TargetCheckParametrized):
                 width=value[0],
                 lines=value[1] if len(value) == 2 else 1,
             )
+        except FontRenderError:
+            return "font"
         except RenderLimitError:
             return True
         return False
@@ -214,7 +227,11 @@ class MaxSizeCheck(TargetCheckParametrized):
                     exceeded = self.exceeds_render_budget(unit, expanded, value)
                     cache.set(limit_key, exceeded, timeout=4200)
                 if exceeded:
-                    return render_limit_message()
+                    return (
+                        font_render_error_message()
+                        if exceeded == "font"
+                        else render_limit_message()
+                    )
         url = reverse(
             "render-check",
             kwargs={"check_id": self.check_id, "unit_id": check_obj.unit_id},
@@ -240,6 +257,8 @@ class MaxSizeCheck(TargetCheckParametrized):
     def render(self, request: AuthenticatedHttpRequest, unit: Unit) -> HttpResponse:
         try:
             return self.render_preview(request, unit)
+        except FontRenderError:
+            return HttpResponseBadRequest(font_render_error_message())
         except RenderLimitError:
             return HttpResponseBadRequest(render_limit_message())
 
@@ -282,6 +301,8 @@ class MaxSizeCheck(TargetCheckParametrized):
                 )
             result = cache.get(key)
         if result is None:
+            if cache.get(f"{key}:limit") == "font":
+                raise FontRenderError
             raise RenderLimitError
         response = HttpResponse(content_type="image/png")
         response.write(result)

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from typing import TYPE_CHECKING
 
 from django.conf import settings
@@ -20,6 +21,7 @@ from weblate.accounts.utils import (
 )
 from weblate.auth.models import User
 from weblate.trans.component_creation import changes_component_sensitive_access
+from weblate.trans.mixins import RepositoryStorageMoveError
 from weblate.trans.models import (
     Announcement,
     AutoComponentList,
@@ -35,11 +37,14 @@ from weblate.trans.models import (
 )
 from weblate.trans.util import sort_choices
 from weblate.utils.html import format_html_join_comma
+from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.vcs.base import RepositoryError
 from weblate.wladmin.mixins import SensitiveModelAdmin
 from weblate.wladmin.models import WeblateModelAdmin
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
+    from django.forms import ModelForm
 
     from weblate.auth.models import AuthenticatedHttpRequest
 
@@ -133,6 +138,38 @@ class SensitiveFieldsAdmin(TeamScopeDeletionAdmin):
     def form_changes_sensitive_fields(self, request, form, source=None) -> bool:
         return bool(form.instance.pk and self.sensitive_fields & set(form.changed_data))
 
+    def repositories_for_change(self, request, obj):
+        return ()
+
+    def lock_repository_changes(self, request, object_id, stack: ExitStack) -> None:
+        if (
+            request.method != "POST"
+            or object_id is None
+            or "_saveasnew" in request.POST
+        ):
+            return
+        obj = self.get_object(request, unquote(object_id))
+        if obj is None or not self.has_change_permission(request, obj):
+            return
+        for component in self.repositories_for_change(request, obj):
+            try:
+                # Django opens its change-form transaction after we acquire
+                # the repository locks. Recovery can commit before validation.
+                stack.enter_context(component.repository.lock)
+            except RepositoryError as error:
+                raise RepositoryStorageMoveError from error
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        form = super().get_form(request, obj, change=change, **kwargs)
+        error = getattr(request, "repository_storage_move_error", None)
+        if error is None:
+            return form
+
+        def add_recovery_error(bound_form: ModelForm) -> None:
+            bound_form.add_error(None, error)
+
+        return type("RecoveryBlockedForm", (form,), {"_post_clean": add_recovery_error})
+
     def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
         if (
             request.method == "POST"
@@ -140,7 +177,30 @@ class SensitiveFieldsAdmin(TeamScopeDeletionAdmin):
             and not has_recent_sensitive_verification(request)
         ):
             return sensitive_verification_redirect(request, request.path)
-        return super().changeform_view(request, object_id, form_url, extra_context)
+        try:
+            with ExitStack() as stack:
+                self.lock_repository_changes(request, object_id, stack)
+                return super().changeform_view(
+                    request, object_id, form_url, extra_context
+                )
+        except (RepositoryStorageMoveError, WeblateLockTimeoutError) as error:
+            # Rebind the submitted form after the lock or save failed,
+            # without rerunning repository validation.
+            request.repository_storage_move_error = (
+                ValidationError(
+                    gettext_lazy(
+                        "There appears to be an ongoing operation on the repository. Please try again later."
+                    )
+                )
+                if isinstance(error, WeblateLockTimeoutError)
+                else error
+            )
+            try:
+                return super().changeform_view(
+                    request, object_id, form_url, extra_context
+                )
+            finally:
+                del request.repository_storage_move_error
 
 
 @admin.register(Project)
@@ -164,6 +224,11 @@ class ProjectAdmin(SensitiveFieldsAdmin, RepoAdminMixin):
     }
     search_fields = ("name", "slug", "web")
     actions = ("update_from_git", "update_checks", "force_commit")
+
+    def repositories_for_change(self, request, obj):
+        if request.POST.get("slug", obj.slug) != obj.slug:
+            return obj.component_set.with_repo().order_by("pk")
+        return ()
 
     @admin.display(description=gettext_lazy("Administrators"))
     def list_admins(self, obj):
@@ -205,6 +270,9 @@ class ComponentAdmin(SensitiveFieldsAdmin, RepoAdminMixin):
     search_fields = ("name", "slug", "repo", "branch", "project__name", "project__slug")
     list_filter = ("vcs", "file_format")
     autocomplete_fields = ("project",)
+
+    def repositories_for_change(self, request, obj):
+        return (obj,)
 
     def form_changes_sensitive_fields(self, request, form, source=None) -> bool:
         return (
@@ -333,12 +401,13 @@ class ComponentListAdmin(SensitiveModelAdmin, TeamScopeDeletionAdmin):
 
 @admin.register(ContributorAgreement)
 class ContributorAgreementAdmin(WeblateModelAdmin):
+    workspace_display_field = "workspace"
     list_display = (
         "user",
         "component",
         "project",
         "category",
-        "workspace",
+        "workspace_label",
         "timestamp",
     )
     date_hierarchy = "timestamp"

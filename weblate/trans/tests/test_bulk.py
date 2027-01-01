@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 from threading import Event
 from time import monotonic, sleep
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, SupportsIndex
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
@@ -25,6 +25,25 @@ class BulkReplacementTest(SimpleTestCase):
     def test_literal_whitespace_and_escapes(self) -> None:
         replacement = BulkReplacement(" value ", r" \g<1> ")
         self.assertEqual(replacement.replace("A value B"), r"A \g<1> B")
+
+    def test_literal_expansion_is_checked_before_replacement(self) -> None:
+        # A str subclass lets this test detect an accidental allocation call.
+        class GuardedString(str):  # ruff: ignore[subclass-builtin]
+            __slots__ = ()
+
+            def replace(self, old: str, new: str, count: SupportsIndex = -1) -> str:
+                msg = "str.replace was called before the length check"
+                raise AssertionError(msg)
+
+        replacement = BulkReplacement("a", "long")
+        with self.assertRaises(ValidationError):
+            replacement.replace(GuardedString("aaaa"), max_length=15)
+        self.assertEqual(replacement.replace("aaaa", max_length=16), "long" * 4)
+        # Unchanged stored text may already exceed the current length limit.
+        self.assertEqual(
+            BulkReplacement("a", "a").replace("aaaa", max_length=1), "aaaa"
+        )
+        self.assertEqual(replacement.replace("bbbb", max_length=1), "bbbb")
 
     def test_captures(self) -> None:
         replacement = BulkReplacement(

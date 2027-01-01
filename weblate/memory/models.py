@@ -8,7 +8,6 @@ import json
 import math
 import os
 import re
-from itertools import batched
 from typing import TYPE_CHECKING, BinaryIO, NotRequired, Self, TypedDict, cast
 
 from django.conf import settings
@@ -29,6 +28,7 @@ from weblate.formats.limits import (
     check_translation_file_size,
     check_translation_size,
     check_translation_unit_count,
+    translation_max_size,
 )
 from weblate.lang.models import Language
 from weblate.machinery.base import MACHINERY_DEFAULT_THRESHOLD
@@ -64,6 +64,7 @@ MAX_MACHINERY_SIMILARITY_BACKOFF = 0.2
 MEMORY_LOOKUP_LIMIT = 50
 MEMORY_LOOKUP_PREFIX_LENGTH = 2048
 MEMORY_IMPORT_BATCH_SIZE = 1000
+MEMORY_IMPORT_BATCH_TEXT_BYTES = 1_000_000
 MEMORY_SCOPE_DELETE_BATCH_SIZE = 1000
 
 # Exact identity, including fields not covered by the MD5 lookup index.
@@ -123,6 +124,41 @@ def check_memory_unit_count(count: int) -> None:
         check_translation_unit_count(count)
     except TranslationLimitError as error:
         raise MemoryImportError(str(error)) from error
+
+
+def check_memory_text_size(size: int) -> None:
+    limit = translation_max_size()
+    if size > limit:
+        raise MemoryImportError(
+            gettext(
+                "Translation memory entries exceed the maximum allowed size of %d bytes."
+            )
+            % limit
+        )
+
+
+def memory_text_bytes(*values: str) -> int:
+    """Count encoded text without combining potentially large strings."""
+    return sum(len(value.encode("utf-8", errors="surrogatepass")) for value in values)
+
+
+def batch_import_entries(entries: Iterable[Memory]) -> Iterator[list[Memory]]:
+    """Keep both row count and SQL text size bounded for an import batch."""
+    batch: list[Memory] = []
+    text_size = 0
+    for entry in entries:
+        entry_size = memory_text_bytes(entry.source, entry.target, entry.context)
+        if batch and (
+            len(batch) >= MEMORY_IMPORT_BATCH_SIZE
+            or text_size + entry_size > MEMORY_IMPORT_BATCH_TEXT_BYTES
+        ):
+            yield batch
+            batch = []
+            text_size = 0
+        batch.append(entry)
+        text_size += entry_size
+    if batch:
+        yield batch
 
 
 def load_memory_json_data(content: bytes) -> list[MemoryDict]:
@@ -797,7 +833,7 @@ class MemoryManager(models.Manager["Memory"]):
                 gettext("Could not parse JSON file: %s") % detail
             ) from error
         entries: list[Memory] = []
-        lang_cache: dict[str, Language] = {}
+        lang_cache = Language.objects.build_fuzzy_get_cache() if data else {}
         for entry in data:
             try:
                 entries.append(
@@ -846,12 +882,12 @@ class MemoryManager(models.Manager["Memory"]):
         )
         if header is None:
             raise MemoryImportError(gettext("Header missing in the TMX file!"))
-        lang_cache: dict[str, Language] = {}
         srclang = header.get("srclang")
         if not srclang:
             raise MemoryImportError(
                 gettext("Source language not defined in the TMX file!")
             )
+        lang_cache = Language.objects.build_fuzzy_get_cache()
         try:
             source_language = Language.objects.get_by_code(srclang, lang_cache, langmap)
         except Language.DoesNotExist as error:
@@ -860,6 +896,7 @@ class MemoryManager(models.Manager["Memory"]):
             ) from error
 
         entries: list[Memory] = []
+        text_size = 0
         for unit in storage.units:
             # Parse translations (translate-toolkit does not care about
             # languages here, it just picks first and second XML elements)
@@ -884,7 +921,13 @@ class MemoryManager(models.Manager["Memory"]):
                 # Skip if source language is not present
                 continue
 
+            if not translations:
+                continue
+            # The context lookup scans all properties of this TMX unit.
+            context = unit.getcontext()
             for lang, text in translations.items():
+                text_size += memory_text_bytes(source, text, context)
+                check_memory_text_size(text_size)
                 entries.append(
                     Memory(
                         source_language=source_language,
@@ -894,7 +937,7 @@ class MemoryManager(models.Manager["Memory"]):
                         source=source,
                         target=text,
                         origin=origin,
-                        context=unit.getcontext(),
+                        context=context,
                         status=status,
                     )
                 )
@@ -927,7 +970,6 @@ class MemoryManager(models.Manager["Memory"]):
         from weblate.formats.auto import try_load
 
         check_memory_file_size(fileobj)
-        lang_cache: dict[str, Language] = {}
         try:
             storage = try_load(origin, fileobj.read(), None, None)
             check_memory_unit_count(len(storage.content_units))
@@ -944,8 +986,11 @@ class MemoryManager(models.Manager["Memory"]):
                 gettext("Monolingual format not supported for memory upload")
             )
 
+        lang_cache: dict[str, Language | str] | None = None
+
         def get_language(language: Language | str | None) -> Language:
             """Get a language object based on the given code."""
+            nonlocal lang_cache
             if isinstance(language, Language):
                 return language
 
@@ -953,6 +998,8 @@ class MemoryManager(models.Manager["Memory"]):
                 raise MemoryImportError(
                     gettext("Missing source or target language in file!")
                 )
+            if lang_cache is None:
+                lang_cache = Language.objects.build_fuzzy_get_cache()
             try:
                 return Language.objects.get_by_code(language, lang_cache)
             except Language.DoesNotExist as error:
@@ -1001,7 +1048,7 @@ class MemoryManager(models.Manager["Memory"]):
             for entry in entries
             if is_valid_memory_entry(source=entry.source, target=entry.target)
         )
-        for batch in batched(valid_entries, MEMORY_IMPORT_BATCH_SIZE):
+        for batch in batch_import_entries(valid_entries):
             with transaction.atomic(using=write_db):
                 if scope is None:
                     write_queryset.bulk_create(

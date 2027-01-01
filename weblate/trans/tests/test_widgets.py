@@ -377,6 +377,12 @@ class WidgetsTest(FixtureTestCase):
             reverse("widgets", kwargs={"path": self.project.get_url_path()})
         )
         self.assertContains(response, "Test")
+        document = html.fromstring(response.content)
+        data = document.get_element_by_id("widgets-data")
+        image = document.get_element_by_id("widget-image")
+        self.assertIn("hidden", data.attrib)
+        self.assertNotIn("style", data.attrib)
+        self.assertNotIn("style", image.attrib)
 
     def test_view_widgets_lang(self) -> None:
         response = self.client.get(
@@ -384,6 +390,33 @@ class WidgetsTest(FixtureTestCase):
             {"lang": "cs"},
         )
         self.assertContains(response, "Test")
+
+    def test_widget_language_choices_follow_displayed_names(self) -> None:
+        translated_names = {"Czech": "Zulu label", "German": "Alpha label"}
+        with patch(
+            "weblate.lang.models.gettext",
+            side_effect=lambda name: translated_names.get(name, name),
+        ):
+            response = self.client.get(
+                reverse("widgets", kwargs={"path": self.project.get_url_path()}),
+                {"lang": "cs"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        options = html.fromstring(response.content).xpath(
+            '//select[@id="translation-language"]/option'
+        )
+        self.assertEqual(options[0].get("value"), "")
+        self.assertEqual(options[0].text_content(), "All languages")
+        self.assertEqual(
+            [
+                (option.get("value"), option.text_content())
+                for option in options
+                if option.get("value") in {"cs", "de"}
+            ],
+            [("de", "Alpha label"), ("cs", "Zulu label")],
+        )
+        self.assertEqual(response.context["form"].cleaned_data["lang"].code, "cs")
 
     def test_view_engage(self) -> None:
         response = self.client.get(

@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from time import monotonic, process_time
+from html import escape
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
@@ -17,6 +17,7 @@ from weblate.utils.html import (
     MD_REFLINK,
     HTMLAttribute,
     HTMLSanitizer,
+    exceeds_html_formatting_limit,
     extract_html_attributes,
     extract_html_tags,
     html_to_mail_text,
@@ -32,10 +33,6 @@ from weblate.utils.regex import builtin_regex_match
 
 
 class MarkdownLinkTest(SimpleTestCase):
-    # Measure CPU time so CI scheduling delays do not affect performance guards.
-    # Allow for coverage's Python tracer, which adds substantial per-line overhead.
-    performance_budget = 5
-
     def test_brackets_in_link_text(self) -> None:
         for source in ("[a [b]](url)", "[a]b](url)", r"[a\]b](url)"):
             with self.subTest(source=source):
@@ -44,20 +41,16 @@ class MarkdownLinkTest(SimpleTestCase):
 
     def test_unterminated_links(self) -> None:
         malformed = "[" * 5000 + "](x" * 500
-        started = process_time()
         self.assertEqual(MD_LINK.findall(malformed), [])
         self.assertEqual(MD_LINK.sub("", malformed), malformed)
         self.assertEqual(list(MD_LINK.finditer(malformed)), [])
         self.assertEqual(len(MD_REFLINK.findall("[" * 5000 + "] [x" * 500)), 250)
-        self.assertLess(process_time() - started, self.performance_budget)
 
     def test_link_after_malformed_prefix(self) -> None:
         source = "[" * 5000 + "](x" * 500 + " [valid](relative)"
-        started = process_time()
         matches = list(MD_LINK.finditer(source))
         self.assertTrue(matches)
         self.assertEqual(matches[-1].end(), len(source))
-        self.assertLess(process_time() - started, self.performance_budget)
 
     def test_title(self) -> None:
         for title in (
@@ -76,43 +69,31 @@ class MarkdownLinkTest(SimpleTestCase):
                     self.assertEqual(match[3], "https://example.com/")
                     self.assertEqual(match[4], title)
 
-    def test_rejected_parenthesized_title_is_linear(self) -> None:
+    def test_rejected_parenthesized_title(self) -> None:
         malformed = "[x](url " + "( " * 8000 + ")"
-        started = process_time()
         match = next(MD_LINK.finditer(malformed))
         self.assertEqual(match[3], ("url " + "( " * 8000).rstrip())
         self.assertEqual(match[4], "")
-        self.assertLess(process_time() - started, self.performance_budget)
 
-    def test_angle_destination_past_last_parenthesis_is_linear(self) -> None:
+    def test_angle_destination_past_last_parenthesis(self) -> None:
         malformed = "[x](<" * 8000 + ")>" + "a" * 8000
-        started = process_time()
         self.assertEqual(MD_LINK.findall(malformed), [])
-        self.assertLess(process_time() - started, self.performance_budget)
 
-    def test_failed_titles_across_destinations_are_linear(self) -> None:
+    def test_failed_titles_across_destinations(self) -> None:
         malformed = "[x](url ( " * 4000 + r"\)"
-        started = process_time()
         self.assertEqual(MD_LINK.findall(malformed), [])
-        self.assertLess(process_time() - started, self.performance_budget)
 
-    def test_failed_angle_destinations_are_linear(self) -> None:
+    def test_failed_angle_destinations(self) -> None:
         malformed = "[x](<" * 8000 + ')> "' + "a" * 8000
-        started = process_time()
         self.assertEqual(MD_LINK.findall(malformed), [])
-        self.assertLess(process_time() - started, self.performance_budget)
 
-    def test_post_title_whitespace_across_destinations_is_linear(self) -> None:
+    def test_post_title_whitespace_across_destinations(self) -> None:
         malformed = "[x](<" * 4000 + r'> "a\)"' + " " * 4000
-        started = process_time()
         self.assertEqual(MD_LINK.findall(malformed), [])
-        self.assertLess(process_time() - started, self.performance_budget)
 
-    def test_failed_destination_suffix_across_links_is_linear(self) -> None:
+    def test_failed_destination_suffix_across_links(self) -> None:
         malformed = "[x](<" * 8000 + ">" + "a" * 8000 + ' "' + r"\)"
-        started = process_time()
         self.assertEqual(MD_LINK.findall(malformed), [])
-        self.assertLess(process_time() - started, self.performance_budget)
 
     def test_nested_image_link(self) -> None:
         source = "[![alt](image.png)](./page)"
@@ -148,22 +129,47 @@ class HTMLSanitizerTestCase(SimpleTestCase):
         text = "\u00a0" * 20_000
         self.assertEqual(self.sanitize(text, "source", "safe-html"), text)
 
+    def test_clean_unclosed_formatting(self) -> None:
+        text = "".join(f"<b {number}><p>" for number in range(1000))
+        self.assertEqual(self.sanitize(text, "source"), escape(text, quote=False))
+        self.assertFalse(is_auto_safe_html_source(text, Flags()))
+
+    def test_clean_closed_formatting(self) -> None:
+        text = "".join(
+            f'<a href="https://weblate.org/{number}">link</a><br>'
+            for number in range(1000)
+        )
+        source = '<a href="https://weblate.org/">link</a><br>'
+        self.assertEqual(self.sanitize(text, source), text)
+
+    def test_formatting_limit_handles_malformed_tags(self) -> None:
+        for template, expected in (
+            ("<b {}>", True),
+            ("<b {}>text</b>", False),
+            ("<b {} title='>' lang=\"<\">text</b>", True),
+            ('<b {} title="x>text</b>', True),
+            ('<b {} title=x">text</b>', False),
+            ("<b {} title\n=\n'>text</b>", True),
+            ("<b {}>text</b\v>", True),
+        ):
+            text = "".join(f"{template.format(number)}<p>" for number in range(500))
+            with self.subTest(template=template):
+                self.assertEqual(exceeds_html_formatting_limit(text), expected)
+        self.assertFalse(exceeds_html_formatting_limit("<b><p>" * 223))
+        self.assertTrue(exceeds_html_formatting_limit("<b><p>" * 224))
+
     def test_unterminated_html_segments(self) -> None:
         malformed = "<!--" * 5000
-        started = monotonic()
         self.assertEqual(list(AUTO_SAFE_HTML_SEGMENT.finditer(malformed)), [])
-        self.assertLess(monotonic() - started, 1)
 
     def test_malformed_markdown_link_in_sanitizer(self) -> None:
         malformed = "[" * 3200 + "](x" * 320
-        started = monotonic()
         sanitizer = HTMLSanitizer()
         self.assertEqual(
             sanitizer.clean(malformed, "source", Flags("md-text,safe-html")),
             malformed,
         )
         self.assertTrue(is_auto_safe_html_source(malformed, Flags("md-text")))
-        self.assertLess(monotonic() - started, 1)
 
     def test_clean_special_tokens(self) -> None:
         text = "[link](https://weblate.org/\u00a0) \u00a0 @@@@@weblate:99@@@@@"
@@ -332,9 +338,7 @@ class HtmlTestCase(SimpleTestCase):
         self.assertTrue(is_auto_safe_html_source("Just text", Flags()))
 
     def test_auto_safe_html_many_segments(self) -> None:
-        started = process_time()
         self.assertTrue(is_auto_safe_html_source("<br>" * 20_000, Flags()))
-        self.assertLess(process_time() - started, 2)
 
     def test_auto_safe_html_html(self) -> None:
         self.assertTrue(

@@ -7,16 +7,17 @@
 # qywter11 qywter11 <qywter11@outlook.com>, 2025.
 # Tuukka Salminen <tuukkas@users.noreply.hosted.weblate.org>, 2025.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2025, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # H-Media <mrlaacconen@gmail.com>, 2026.
-# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
+# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026, 2027.
+# LenUser0 <lenuser0@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
-"PO-Revision-Date: 2026-11-27 02:46+0000\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:02+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
 "Language-Team: Finnish <https://hosted.weblate.org/projects/weblate/"
@@ -26,7 +27,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -35,10 +36,9 @@ msgstr "Ei mitään"
 msgid "User avatar"
 msgstr "Käyttäjän kuva"
 
-#, fuzzy
-#| msgid "Too many suggestions ({count}). Please contact an administrator."
 msgid "The saved submission could not be completed. Please submit it again."
-msgstr "Liikaa ehdotuksia ({count}). Ota yhteyttä ylläpitäjään."
+msgstr ""
+"Tallennetun lähetyksen käsittely epäonnistui. Yritä lähettää se uudelleen."
 
 msgid "No notification"
 msgstr "Ei ilmoitusta"
@@ -56,17 +56,15 @@ msgid "Monthly digest"
 msgstr "Kuukausittainen yhteenveto"
 
 msgid "All"
-msgstr ""
+msgstr "Kaikki"
 
 #, fuzzy
 #| msgid "Mismatched \\n"
 msgid "Watched"
 msgstr "Ristiriitaiset \\n"
 
-#, fuzzy
-#| msgid "Administered projects"
 msgid "Administered"
-msgstr "Hallinnoimani projektit"
+msgstr "Hallinnoidut"
 
 msgid "Project"
 msgstr "Projekti"
@@ -108,6 +106,9 @@ msgstr ""
 #| msgid "Image is too big."
 msgid "The user data file is too large."
 msgstr "Kuva on liian suuri."
+
+msgid "The uploaded file contains too many saved searches."
+msgstr "Lähetetty tiedosto sisältää liian monta tallennettua hakua."
 
 #, fuzzy, python-format
 #| msgid "The uploaded image was invalid."
@@ -254,7 +255,9 @@ msgstr "Salasanasi on vaihdettu."
 msgid "User to add"
 msgstr "Lisättävä käyttäjä"
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+#, fuzzy
+#| msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr "Kirjoita olemassa olevan Weblate-tilin nimi tai sähköpostiosoite."
 
 msgid "Current password"
@@ -517,6 +520,14 @@ msgstr "Salasanan palautus on vahvistettu ja salasana on poistettu käytöstä."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Määritetty sisäänkirjautuminen tunnistustavalla {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1418,7 +1429,9 @@ msgstr[1] "Salasanasi saa sisältää enintään %(max_length)d merkkiä."
 msgid "Can not reuse previously used password."
 msgstr "Aiemmin käytettyä salasanaa ei voi käyttää uudelleen."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "Salasanasi ei saa sellainen salasana jota olet käyttänyt aiemmin."
 
 msgid "The registration link has been invalidated."
@@ -1552,6 +1565,9 @@ msgstr "Profiilisi on päivitetty."
 msgid "User profile"
 msgstr "Käyttäjäprofiili"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Käyttäjätunnuksesi on poistettu."
 
@@ -1648,6 +1664,11 @@ msgstr "Aseta salasana"
 msgid "Password reset has been already completed."
 msgstr "Salasanan palautus on jo tehty."
 
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Liian monta hakua, yritä myöhemmin uudelleen."
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1665,6 +1686,16 @@ msgstr "Merkkijonoa ei voitu siirtää tähän %d komponenttiin."
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Profiilisi on päivitetty."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Kaikki arkistot on siivottu."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "Käännös on poistettu."
 
 msgid "Could not remove user identity"
 msgstr "Käyttäjän henkilöllisyyttä ei voitu poistaa"
@@ -2639,6 +2670,42 @@ msgstr "Vahvistan, että ylläolevat hakutulokset näyttävät oikeilta"
 msgid "Please review and confirm the missing language changes."
 msgstr "Tarkista ja vahvista komponenttihaun tulokset."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Tutustu Weblateen"
+
+msgid "Regular expression"
+msgstr "Säännöllinen lauseke"
+
+msgid "File format"
+msgstr "Tiedostomuoto"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Lataa käyttäjätiedot"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "Sulje pois tekijä (käyttäjänimi)"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Säännöllinen lauseke jolla etsitään oikeat käännöstiedostot"
 
@@ -2649,13 +2716,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Tiedostomuoto"
-
 msgid "Customize the component name"
 msgstr "Muokkaa komponentin nimeä"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2754,6 +2821,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Tietoa projektista"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Lisää automaattisesti kielitiedosto"
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2819,6 +2891,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "%(count)s palautuskoodi saatavilla."
+msgstr[1] "%(count)s palautuskoodia saatavilla."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Rajoitettu komponentti"
+msgstr[1] "Rajoitettu komponentti"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Automaattinen komponenttien muotoilu"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2963,6 +3067,14 @@ msgstr "Liitetty staattinen teksti"
 #| msgid "Text direction"
 msgid "Text expansion"
 msgstr "Tekstin suunta"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+#, fuzzy
+#| msgid "The weight value must be between 0 and 1: %s"
+msgid "Ensure this value is between 0 and 10."
+msgstr "Painoarvon on oltava välillä 0–1: %s"
 
 msgid "The source and target have to be different languages."
 msgstr "Lähteen ja kohteen täytyy olla erikieliset."
@@ -3222,6 +3334,21 @@ msgstr "Käännökset sisältävä ZIP-tiedosto"
 #| msgid "Rejection reason"
 msgid "ITS XPath expression is too long."
 msgstr "Hylkäämisen syy"
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
+
+#, fuzzy
+#| msgid "Image is too big."
+msgid "ITS rule namespace URI is too long."
+msgstr "Kuva on liian suuri."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "ITS rule file contains too many attributes."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3752,11 +3879,6 @@ msgstr "Ei saatu lukkoa toiminnon suorittamiseksi."
 
 msgid "Specified unit id is not a translation source unit."
 msgstr "Määritetty yksikön tunnus ei ole käännöslähdeyksikkö."
-
-#, fuzzy
-#| msgid "Search query is too complex."
-msgid "Regular expression is too complex."
-msgstr "Hakukysely on liian monimutkainen."
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4364,6 +4486,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Käyttäjäkutsu-sähköposti lähetettiin."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Email addresses"
 msgid "E-mail addresses"
@@ -4585,11 +4713,22 @@ msgid ""
 msgstr ""
 "Sisäisiä muistiinpanoja käyttäjän estämisestä, jotka eivät näy käyttäjälle."
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr "Kirjoita olemassa olevan Weblate-tilin nimi tai sähköpostiosoite."
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr "Ehdota käyttäjälle käyttäjänimeä. Se voidaan muuttaa myöhemmin."
 
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Ehdota käyttäjälle koko nimeä. Se voidaan muuttaa myöhemmin."
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
 
 #, fuzzy
 #| msgid "You do not have permission to accept suggestions."
@@ -4714,6 +4853,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "Ehdota käyttäjälle käyttäjätunnusta. Se voidaan muuttaa myöhemmin."
 
 #, fuzzy
+#| msgid "Only include approved translations"
+msgid "Only reviewers can change approved strings."
+msgstr "Sisällytä vain hyväksytyt käännökset"
+
+#, fuzzy
 #| msgid "Adding strings is disabled in the component configuration."
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Ehdota käyttäjälle käyttäjätunnusta. Se voidaan muuttaa myöhemmin."
@@ -4730,6 +4874,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 "Terminologian käännöstä ei voi poistaa. Poista sen sijaan lähdemerkkijono."
+
+msgid "Propose this source term for review before adding it."
+msgstr ""
 
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
@@ -4813,6 +4960,11 @@ msgstr "Käyttäjän kutsu poistettiin."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Tee rekisteröityminen valmiiksi hyväksyäksesi kutsun."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Luo käyttäjätili käyttäen palvelua:"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -5358,12 +5510,15 @@ msgstr ""
 msgid "Cannot merge such a billing."
 msgstr "Tätä ei voi muuttaa sisäänrakennetussa joukkueessa."
 
+msgctxt "AI evaluation issue severity"
 msgid "Minor"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Major"
 msgstr ""
 
+msgctxt "AI evaluation issue severity"
 msgid "Critical"
 msgstr ""
 
@@ -6134,6 +6289,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your billing plan has exceeded its limits."
 msgid "Format matching exceeded its time limit."
@@ -6430,6 +6588,11 @@ msgstr "Seuraava reStructuredText-merkintä on ylimääräinen: {}"
 msgid "The reStructuredText is too long to check."
 msgstr "Lähdeteksti vaatii tarkistamista."
 
+#, fuzzy
+#| msgid "The source string needs review."
+msgid "The reStructuredText is too complex to check."
+msgstr "Lähdeteksti vaatii tarkistamista."
+
 msgid "reStructuredText syntax error"
 msgstr "reStructuredText syntaksivirhe"
 
@@ -6473,14 +6636,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "XML-tunnisteet käännöksessä eivät täsmää lähdettä."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Paikanvaraajat"
 
 msgid "Translation is missing some placeholders."
 msgstr "Käännöksestä puuttuu joitain paikkamerkkejä."
-
-msgid "Regular expression"
-msgstr "Säännöllinen lauseke"
 
 msgid "Translation does not match regular expression."
 msgstr "Käännös ei vastaa säännöllistä lauseketta."
@@ -6574,6 +6739,14 @@ msgstr "Pitkään kääntämättä"
 msgid "The string has not been translated for a long time."
 msgstr "Merkkijonoa ei ole käännetty pitkään aikaan."
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Ilmoita ongelmasta"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Virheitä löytynyt tarkistuksessa"
 
@@ -6592,6 +6765,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "The source string cannot be edited."
+msgid "The selected font cannot be rendered."
+msgstr "Lähdetekstiä ei voi muokata."
 
 msgid "Font style"
 msgstr "Fonttityyli"
@@ -6626,6 +6804,11 @@ msgstr "Fontti"
 #| msgid "Parent category has to be in the same project!"
 msgid "Font has to be in the same project as the font group."
 msgstr "Emoluokan täytyy olla samassa projektissa!"
+
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "Laskutussuunnitelmasi on ylittänyt rajansa."
 
 msgid "Unsupported file format."
 msgstr "Tiedostomuotoa ei tueta."
@@ -6925,6 +7108,14 @@ msgstr ""
 msgid "JSON file"
 msgstr "JSON-tiedosto"
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr "WebExtension JSON-tiedosto"
@@ -7061,6 +7252,14 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "Stringsdict-tiedosto"
 
+#, fuzzy
+#| msgid "The HTML {tag} tag is missing a matching end tag: {end}."
+msgid "The value is too complex or nested too deeply"
+msgstr "HTML {tag} -tunnisteesta puuttuu vastaava lopputunniste: {end}."
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 msgid "Fluent file"
 msgstr "Fluent-tiedosto"
@@ -7144,11 +7343,76 @@ msgid "Glossary"
 msgstr "Sanasto"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Lähdetekstit"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Asiayhteys"
+
+msgid "Explanation"
+msgstr "Selitys"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Ehdotetut käännökset"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Etsi lähdeteksteistä"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Käännösprojektisi on poistettu"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Lupa evätty"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Tietovarastoa ei voitu lukita, toinen toiminto on meneillään."
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Tämä komponentti on tällä hetkellä lukittu."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Tämä palvelu on asennettu koko sivustolle."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Kääntäminen on tullut päätökseen."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Sanaston termi"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7248,6 +7512,9 @@ msgstr "Kielien rajoitus"
 #| msgid "Invalid language chosen!"
 msgid "Enter a valid language code."
 msgstr "Epäkelpo kieli valittu!"
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr "Kielen nimi"
@@ -8462,6 +8729,10 @@ msgid "Personal file"
 msgstr "Henkilökohtaiset tiedot"
 
 #, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
+#, python-format
 msgid "Unsupported file extension: %s"
 msgstr "Ei tuettu tiedostopääte: %s"
 
@@ -9030,6 +9301,11 @@ msgstr "Todenna uusi sähköpostiosoite"
 
 msgid "Confirm"
 msgstr "Vahvista"
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
 
 msgid "Contact server administrators"
 msgstr "Ota yhteyttä palvelimen ylläpitäjiin"
@@ -9751,6 +10027,48 @@ msgstr "Eikö sinulla ole vielä käyttäjätiliä?"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Source (%(count)s)"
+msgid "Active sessions"
+msgstr "Lähde (%(count)s)"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Selaa löytöä"
+
+msgid "IP address"
+msgstr "IP-osoite"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Kirjaudu sisään"
+
+#, fuzzy
+#| msgid "Daily activity"
+msgid "Last activity"
+msgstr "Päiväkohtainen toiminta"
+
+msgid "Unknown"
+msgstr "Tuntematon"
+
+#, fuzzy
+#| msgid "Use contact form"
+msgid "OpenID Connect only"
+msgstr "Ota yhteyttä lomakkeella"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "Nykyinen tilaus"
+
+msgid "Sign out"
+msgstr "Kirjaudu ulos"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Rajapinta (API)"
 
@@ -9827,9 +10145,6 @@ msgstr "Valvontaloki"
 
 msgid "When"
 msgstr "Milloin"
-
-msgid "IP address"
-msgstr "IP-osoite"
 
 msgid "User agent"
 msgstr "Asiakasohjelmisto"
@@ -10624,6 +10939,9 @@ msgstr "Luo"
 msgid "Matched files"
 msgstr "Täsmäävät tiedostot"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 msgid "The following errors were found"
 msgstr "Seuraavat virheet löytyivät"
 
@@ -10638,6 +10956,11 @@ msgstr "Seuraavat komponentit poistettaisiin"
 
 msgid "The following components would be created"
 msgstr "Seuraavat komponentit luotaisiin"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "Sulje pois tekijä (käyttäjänimi)"
 
 msgid "The following components matched existing ones"
 msgstr "Seuraavat komponentit täsmäävät olemassa oleviin"
@@ -10894,6 +11217,12 @@ msgstr "HTTP-otsikot"
 msgid "Response content"
 msgstr "Vastauksen sisältö"
 
+#, fuzzy
+#| msgid "All components are now locked for translation updates!"
+msgid "Response content was truncated for display."
+msgstr ""
+"Kaikki komponentit on lukittu käännösten lähdetekstien päivityksen ajaksi!"
+
 msgid "Request payload"
 msgstr "Pyyntöhyötykuorma"
 
@@ -11076,17 +11405,11 @@ msgstr "Lisää uusi käännöskomponentti"
 msgid "Start new translation"
 msgstr "Aloita uusi käännös"
 
-msgid "Try Weblate for free"
-msgstr "Kokeile Weblatea ilmaiseksi"
-
 msgid "Billing overview"
 msgstr "Laskutuksen yhteenveto"
 
 msgid "Translation memory"
 msgstr "Käännösmuisti"
-
-msgid "Sign out"
-msgstr "Kirjaudu ulos"
 
 msgid "Help"
 msgstr "Ohje"
@@ -11297,6 +11620,16 @@ msgstr "Odottaa maksua"
 
 msgid "Current plan"
 msgstr "Nykyinen tilaus"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Puuttuvat sitoumukset Weblat-tietovarastossa"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Palvelu ei ole tällä hetkellä saatavilla."
 
 msgid "Extend trial"
 msgstr "Jatka kokeilua"
@@ -12079,6 +12412,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Ryhdy Weblaten tukijaksi"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Hyväksytty"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Hyväksytty teksti"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Projekti"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Kielletty sanaston termi"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Lisää uusi termi sanastoon"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Muokkaa sanaston termiä"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Uusi käännös"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Lisää uusi käännösteksti"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Lisää uusi teksti"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -12529,6 +12921,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Työkalut"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Merkityt lähdemerkkijonoiksi"
 
 msgid "Resolved comment"
 msgstr "Ratkaistu kommentti"
@@ -14281,6 +14678,21 @@ msgstr "Lataa yksityinen avain"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "Yksityinen avain tarvitaan jotta päästään etävarmuuskopioarkistoon."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Kielen nimi"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Hallinnoi"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Vaihda navigointi"
+
 msgid "SSH keys"
 msgstr "SSH-avaimet"
 
@@ -14439,7 +14851,7 @@ msgstr "Käännösmuistin tila"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Merkintöjen lukumäärä projektissa %(project)s"
 
 #, python-format
@@ -14721,6 +15133,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Download translations as CSV in a ZIP file"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -14882,12 +15298,6 @@ msgstr "Vinkkejä käännösten nopeampaan tuomiseen"
 
 msgid "Sort By"
 msgstr "Järjestämisperuste"
-
-msgid "Ascending"
-msgstr "Nouseva"
-
-msgid "Descending"
-msgstr "Laskeva"
 
 #, python-format
 msgid "%(count)s string"
@@ -15071,6 +15481,16 @@ msgstr ""
 "konekäännöspalveluita hakeakseen parhaat mahdolliset käännökset ja lisää ne "
 "tähän projektiin."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Laskutussuunnitelmasi on ylittänyt rajansa."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Osallistuu projektien yhteisen käännöspoolin täydentämiseen."
+
 msgid "This might be caused by missing subscription."
 msgstr "Tämä saattaa johtua puuttuvasta tilauksesta."
 
@@ -15231,6 +15651,11 @@ msgstr "Kohdeteksti"
 
 msgid "Loading results…"
 msgstr "Ladataan tuloksia…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Käännöksen lisenssi"
 
 msgid "Configure two-factor authentication"
 msgstr "Määritä kaksivaiheinen todennus"
@@ -15980,6 +16405,10 @@ msgstr "Ei vielä palautuskoodeja luotu."
 msgid "Report history pagination"
 msgstr "Arkiston alustaminen"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -16075,6 +16504,17 @@ msgstr "Osallistu-sivu"
 msgid "Status widgets"
 msgstr "Vimpaimet"
 
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Laskeva"
+
+msgid "Ascending"
+msgstr "Nouseva"
+
+msgid "Descending"
+msgstr "Laskeva"
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr "Julkinen %(key_type)s SSH-avain"
@@ -16142,6 +16582,12 @@ msgstr "Ehdotettu muutos:"
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Epäonnistuneet tarkastukset:"
+
+#, fuzzy
+#| msgid "String could not be propagated to %d component."
+#| msgid_plural "String could not be propagated to %d components."
+msgid "Some suggestion checks could not be completed."
+msgstr "Merkkijonoa ei voitu siirtää tähän %d komponenttiin."
 
 msgid "Accept"
 msgstr "Hyväksy"
@@ -16305,6 +16751,11 @@ msgstr "Seuraa projektia %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Seuraa komponenttia %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Osallistu Weblaten kehittämiseen"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16349,11 +16800,6 @@ msgstr "Ihmisen todentaminen"
 
 msgid "Accept invitation"
 msgstr "Hyväksy kutsu"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Luo käyttäjätili käyttäen palvelua:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -16766,6 +17212,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Manage GitLab connections"
+msgstr "Takaisin tilin asetuksiin"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16798,6 +17254,19 @@ msgstr "Malline uusille käännöksille"
 #| "Weblate could not merge upstream changes while updating the repository."
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Weblate ei voi yhdistää muutoksia arkiston päivittämisen aikana."
+
+#, fuzzy
+#| msgid "Cleanup translation files"
+msgid "Conflicting files"
+msgstr "Siivoa käännöstiedostot"
+
+#, fuzzy, python-format
+#| msgid "Browse %(count)s project"
+#| msgid_plural "Browse all %(count)s projects"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Selaa %(count)s projektia"
+msgstr[1] "Selaa kaikkia %(count)s projektia"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -16932,6 +17401,17 @@ msgstr "Weblate ei voi pushata paikallisia muutoksia etäarkistoon."
 msgid "Push the repository"
 msgstr "Työnnä tietovarasto"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Projektia on kehitetty aktiivisesti vähintään kolme kuukautta."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Arkiston muutokset"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -16947,14 +17427,6 @@ msgstr[1] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"Paikallisessa arkistossa on useita muutoksia verrattuna muutoksiin "
-"etäarkistossa. Yhdistä arkistot käsin, tai laita automaattisen arkistoon "
-"viennin (push) asetukset kuntoon."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "Paikallisessa arkistossa on useita muutoksia verrattuna muutoksiin "
 "etäarkistossa. Yhdistä arkistot käsin, tai laita automaattisen arkistoon "
@@ -17173,6 +17645,9 @@ msgid "Start from scratch"
 msgstr "Aloita tyhjästä"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -17533,6 +18008,38 @@ msgid "Edit source"
 msgstr "Muokkaa lähdetekstiä"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Lisenssiä muutettiin"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate ei voi pushata paikallisia muutoksia etäarkistoon."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-avaimet"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr "URL-osoite etäarkistoon josta Weblate voi hakea muutoksia"
@@ -17566,9 +18073,6 @@ msgstr "Lähteen muutos"
 
 msgid "Intermediate language"
 msgstr "Välikieli"
-
-msgid "Explanation"
-msgstr "Selitys"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17804,8 +18308,18 @@ msgstr "Kohdekäännös"
 msgid "Last approver"
 msgstr "Käännös hyväksytty"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Selitys"
+
 msgid "No explanation currently provided."
 msgstr "Selitystä ei ole tällä erää tarjolla."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Muokkaa otsikkoa"
 
 msgid "No labels currently set."
 msgstr "Ei nimiöitä tällä hetkellä asetettuina."
@@ -18161,6 +18675,13 @@ msgid "Connected accounts"
 msgstr "Poista käyttäjätili"
 
 #, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "GitHub-tähti"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Palveluntarjoaja"
@@ -18173,6 +18694,11 @@ msgstr "Arkistot"
 msgid "No connected accounts yet."
 msgstr "Eikö sinulla ole vielä käyttäjätiliä?"
 
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Odottavat kutsut"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18180,6 +18706,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Odottavat kutsut"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18190,7 +18721,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Käyttäjätili {} luotu."
 
 msgid ""
@@ -18258,6 +18789,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Kutsu projektiin %(project_name)s"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Poista tämä käyttäjätili"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18281,6 +18817,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub-tähti"
 
+msgid "Access"
+msgstr "Pääsy"
+
 #, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
@@ -18296,8 +18835,10 @@ msgstr "Arkistot"
 msgid "Visibility"
 msgstr "Näkyvyyttä muutettu"
 
-msgid "Import"
-msgstr "Tuo"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18310,9 +18851,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Weblaten tila"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18323,47 +18864,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Ei vielä todennussovelluksia rekisteröitty."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Poista"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "Poista käyttäjätilini"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Poista käyttäjätili"
-msgstr[1] "Poista käyttäjätili"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "Käännöksien isännöinti (hosting)"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -18371,52 +18873,27 @@ msgid "View all connections"
 msgstr "Näytä kaikki hälytykset"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Poista käyttäjätili"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Tunnistautuminen"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Poista käyttäjätili"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Tunnistautuminen"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "Poista käyttäjätilini"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Ei vielä todennussovelluksia rekisteröitty."
 
 #, fuzzy
-#| msgid "Total number of entries in this Weblate instance"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Tämän Weblate-esiintymän merkintöjen kokonaismäärä"
-
-#, fuzzy
-#| msgid "Push the repository"
-msgid "Try refreshing the repository list."
-msgstr "Työnnä tietovarasto"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "Näytä kaikki hälytykset"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -18504,23 +18981,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Kaikki komponentit nykyisessä projektissa"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "Poista tämä käyttäjätili"
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect GitLab to %(name)s"
+msgstr "Käyttäjätili {} luotu."
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Otsikon nimi"
+
+#, fuzzy
+#| msgid "User invitation was removed."
+msgid "Choose a namespace"
+msgstr "Käyttäjän kutsu poistettiin."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Yhteydet"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "Poista tämä käyttäjätili"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Pending invitations"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Odottavat kutsut"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "Poista käyttäjätili"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Poista käyttäjätili"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "Poista käyttäjätilini"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries in this Weblate instance"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Tämän Weblate-esiintymän merkintöjen kokonaismäärä"
+
+#, fuzzy
+#| msgid "Push the repository"
+msgid "Try refreshing the repository list."
+msgstr "Työnnä tietovarasto"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Katkaise yhteys"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -18540,6 +19123,102 @@ msgstr[0] "Yksi teksti vaatii toimenpiteitä komponentissa %(component)s"
 msgstr[1] "%(count)s tekstiä vaatii toimenpiteitä komponentissa %(component)s"
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "Poista käyttäjätilini"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Poista"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "Poista käyttäjätilini"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Poistetut käännökset"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Poista käyttäjätili"
+msgstr[1] "Poista käyttäjätili"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Käännöksien isännöinti (hosting)"
+
+#, fuzzy
+#| msgid "Frequency"
+msgid "Update credentials"
+msgstr "Tiheys"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Interlingua"
+
+msgid "Import"
+msgstr "Tuo"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Webhook registered"
+msgstr "Ei vielä mitattu"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "No webhook registered"
+msgstr "Ei vielä mitattu"
+
+#, fuzzy
 #| msgid "Add new word"
 msgid "Find a workspace"
 msgstr "Lisää uusi sana"
@@ -18553,14 +19232,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Created component"
 msgid "Migrate all eligible components"
 msgstr "Luotu käännöskomponentti"
+
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Näytä komponentit linkitetyillä tietovarastoilla"
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -18577,6 +19261,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -18597,6 +19287,15 @@ msgstr "Tämä kutsu kuuluu toiselle käyttäjälle."
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "Kutsu projektiin %(project_name)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Pienoisohjelmat"
@@ -18673,6 +19372,11 @@ msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Poista käyttäjätilini"
+
+#, fuzzy
 #| msgid "I understand the consequences, delete this translation"
 msgid "I understand the consequences, delete this workspace"
 msgstr "Ymmärrän seuraukset, poista tämä käännös"
@@ -18682,8 +19386,8 @@ msgstr "Ymmärrän seuraukset, poista tämä käännös"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Tätä toimintoa ei voi kumota. Tämä poistaa peruuttamattomasti komponentin "
 "%(object)s ja kaiken siihen liittyvän sisällön."
@@ -19549,6 +20253,13 @@ msgstr "Päivitä versionhallinta-arkisto"
 msgid "Update quality checks"
 msgstr "Päivitä automaattitarkistuksen ehdot"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Tietovarastoa ei voitu lukita, toinen toiminto on meneillään."
+
 msgid "Administrators"
 msgstr "Ylläpitäjät"
 
@@ -19714,6 +20425,11 @@ msgstr "Mikään tiedostopeite ei täsmää."
 msgid "Inexistent files."
 msgstr "Olemattomat tiedostot."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Tämä käännös vaatii muokkaamista."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -19850,6 +20566,11 @@ msgid ""
 msgstr ""
 "Kääntää tekstejä automaattisesti konekäännöksenä tai muita komponentteja "
 "käyttäen."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains too many saved searches."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
 
 msgid "The checksum has to be exactly 16 hexadecimal characters."
 msgstr ""
@@ -20100,10 +20821,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "You do not have permission to accept suggestions."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Sinulla ei ole oikeuksia hyväksyä käännösehdotuksia."
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -20141,6 +20875,13 @@ msgstr[1] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -20241,10 +20982,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "Yhtä merkkiä muokattu"
 msgstr[1] "%(count)d merkkiä muokattu"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Asiayhteys"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -20334,6 +21071,15 @@ msgstr "Vakavuus"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(email)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "%(email)s: %(error)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20343,6 +21089,10 @@ msgstr "Hyvä kokoonpano"
 #| msgid "Could not render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Mallia ei voitu hahmontaa: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20371,6 +21121,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Säännöllinen lauseke ei voi täsmätä tyhjään merkkijonoon."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Säännöllinen lauseke ei voi täsmätä tyhjään merkkijonoon."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Skannaa uudelleen kaikki Weblate-tietovaraston käännöstiedostot"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Käännös päivitetty lähteen uloslatauksella"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21320,6 +22091,11 @@ msgstr "Lippua ei voitu avata, yritä myöhemmin uudelleen."
 msgid "You do not have permission to edit this project."
 msgstr "Sinulla ei ole oikeuksia hyväksyä käännösehdotuksia."
 
+#, fuzzy
+#| msgid "This billing plan covers the following projects:"
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "Tämä laskutussuunnitelma kattaa seuraavat projektit:"
+
 msgid "ZIP file containing translations"
 msgstr "Käännökset sisältävä ZIP-tiedosto"
 
@@ -21366,9 +22142,6 @@ msgid ""
 msgstr ""
 "Vain hyväksytyt -sitoutumiskäytännöille vaaditaan käännösarvioita. Valitse "
 "toinen sitoutumiskäytäntö ennen käännösarvioiden poistamista käytöstä."
-
-msgid "Access"
-msgstr "Pääsy"
 
 #, fuzzy
 #| msgid ""
@@ -21489,6 +22262,11 @@ msgid ""
 msgstr ""
 "Valitse tämä vaihtoehto, jos lauseen halutaan pysyvän lähdekielisenä eli "
 "muuttumattomana."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
 
 #, fuzzy
 #| msgid "Invalid suggestion!"
@@ -21683,6 +22461,10 @@ msgstr "Jaa projekteissa"
 msgid "A saved search with this name already exists."
 msgstr "Käyttäjänimi on jo toisen käyttäjän käytössä."
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage %(team)s"
 msgid "Limit languages for %(team)s"
@@ -21794,6 +22576,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Toiminto suoritettiin tietovarastossa"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -22139,8 +22927,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Lähde vaatii tarkistamista"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Uusi kommentti"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Lähteet"
 
 msgid "Merge"
 msgstr "Yhdistä"
@@ -22524,6 +23320,14 @@ msgstr ""
 "Sanastoluettelot eroavat tavallisista käännöksistä, mutta ne auttavat "
 "seuraamaan ja jakamaan johdonmukaista terminologiaa."
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Tarkista lähdetekstejä käännöksessä %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Sanaston väri"
 
@@ -22551,22 +23355,21 @@ msgstr "Projektissa tai komponentissa määritetty toissijainen kieli"
 msgid "The linked repository path is ambiguous."
 msgstr "Paikallinen arkisto on ajantasalla."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "SSH-isännän avainta ei voitu vahvistaa. Lisää tarvittavat avaimet SSH-"
 "asetusten hallintasivulla."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -22714,6 +23517,11 @@ msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 "Virheellinen linkki Weblate-projektiin. Projekti ei voi linkittää itseensä!"
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Component with this name already exists in the project."
 msgid "Repository path for this component is not valid."
@@ -22783,6 +23591,11 @@ msgstr ".pot-tiedoston käyttämistä kantatiedostona ei tueta."
 #, python-format
 msgid "Could not parse translation base file: %s"
 msgstr "Käännöksen kantatiedoston jäsennys epäonnistui: %s"
+
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Could not validate the file mask against the base file."
+msgstr "Käännöstiedoston lisääminen epäonnistui."
 
 #, python-brace-format
 msgid "Template language ({0}) does not match source language ({1})!"
@@ -23270,6 +24083,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Käännökset sisältävä ZIP-tiedosto"
 
 #, fuzzy, python-format
+#| msgid "The uploaded image was invalid."
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Ulospäinladattu kuva oli epäkelvollinen."
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -23311,11 +24129,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Käännöstiedostojen jäsennys epäonnistui."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Lupa evätty"
 
 #, fuzzy
 #| msgid "You do not have permission to accept suggestions."
@@ -23365,11 +24178,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 #, fuzzy
@@ -23520,11 +24328,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Käännösprojektisi on poistettu"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Käännöstiedoston lisääminen epäonnistui."
@@ -23627,15 +24430,15 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Massamuokkaus tuli valmiiksi, yhtäkään tekstiä ei päivitetty."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Lisenssiä muutettiin"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -23927,6 +24730,11 @@ msgstr ""
 msgid "Join the translation."
 msgstr "Kloonaa käännökseen"
 
+#, fuzzy
+#| msgid "You do not have permission to accept suggestions."
+msgid "You do not have permission to introduce source terms."
+msgstr "Sinulla ei ole oikeuksia hyväksyä käännösehdotuksia."
+
 msgid "Source upload is only supported on the source language."
 msgstr "Lähteen ulospäinlatausta tuetaan vain lähdekielellä."
 
@@ -23940,6 +24748,11 @@ msgstr ""
 msgid "Update source strings upload is not supported with this format."
 msgstr ""
 "Lähdemerkkijonojen ulospäinlatauksen päivittämistä ei tueta tässä muodossa."
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
+msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
 msgstr "Tiedostomaski ei sisällä * kielen paikkamerkkinä!"
@@ -24079,9 +24892,6 @@ msgstr "Uuden kielen lisäämisen pyyntö on lähetetty projektin ylläpitäjill
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr "Kaikki kielet on lisätty, käännösten päivitykset ovat meneillään."
-
-msgid "User not found."
-msgstr "Käyttäjää ei löytynyt."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "Sinulla ei ole oikeuksia hyväksyä käännösehdotuksia."
@@ -24275,20 +25085,15 @@ msgstr "Kommentti on poistettu."
 msgid "Comment has been resolved."
 msgstr "Kommentti on ratkaistu."
 
+msgid "New string has been added."
+msgstr "Uusi teksti on lisätty."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "Tietovarastoa ei voitu lukita, toinen toiminto on meneillään."
-
-msgid "New string has been added."
-msgstr "Uusi teksti on lisätty."
-
-#, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Tämä komponentti on tällä hetkellä lukittu."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -24319,13 +25124,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "Tietovarastoa ei voitu lukita, toinen toiminto on meneillään."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Tietovarastoa ei voitu lukita, toinen toiminto on meneillään."
 
 #, fuzzy
@@ -24529,6 +25327,14 @@ msgstr "Projektista poistettiin kieli."
 msgid "A language in the category was removed."
 msgstr "Luokasta poistettiin kieli."
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Open component settings"
+msgstr "Muokkaa komponentin asetuksia"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -24678,6 +25484,12 @@ msgstr "Sinulla ei ole oikeuksia muuttaa projektin pääsynhallinta-asetuksia."
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -25385,6 +26197,11 @@ msgstr ""
 "Kuvan lataaminen annetusta URL-osoitteesta ei onnistu (HTTP-tilakoodi: "
 "%(code)s)."
 
+#, fuzzy
+#| msgid "Search query is too complex."
+msgid "Regular expression is too complex."
+msgstr "Hakukysely on liian monimutkainen."
+
 msgid "Search query is too complex."
 msgstr "Hakukysely on liian monimutkainen."
 
@@ -25684,6 +26501,16 @@ msgstr "Komponentti ja tärkeys"
 #| msgid "Service is currently not available."
 msgid "Customer care is currently unavailable."
 msgstr "Palvelu ei ole tällä hetkellä saatavilla."
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Käännökset sisältävä ZIP-tiedosto"
 
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
@@ -26120,6 +26947,20 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "Application ID"
+msgstr "Sovelluksen pohja URL-osoite"
+
+msgid "Secret"
+msgstr "Salaisuus"
+
+#, fuzzy
+#| msgid "Invalid language chosen!"
+msgid "Enter a valid GitLab host."
+msgstr "Epäkelpo kieli valittu!"
+
 msgid "This will force push changes to the upstream repository."
 msgstr "Tämä pakottaa työntämään muutokset ylävirran tietovarastoon."
 
@@ -26250,6 +27091,106 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "Projektin pääsynhallinta"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Henkilökohtainen API-avain"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Aktivointitunnus"
+
+#, fuzzy
+#| msgid "Check user access"
+msgid "Revoked"
+msgstr "Tarkista käyttäjän pääsy"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Weblaten hallinnointi"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "GitLab application saved."
+msgstr "Sovelluksen pohja URL-osoite"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "New translation component was created"
+msgid "GitLab application credentials removed."
+msgstr "Uusi käännöskomponentti luotiin"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Tunnistautuminen peruttu."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Vahvista käyttäjätilin poistaminen"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Skannaa uudelleen kaikki Weblate-tietovaraston käännöstiedostot"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Tämä teksti näyttää jo olevan olemassa."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Tämä tili ei ole aktiivinen."
+
+#, fuzzy
+#| msgid "Could not remove the string: %s"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Tekstin poistaminen epäonnistui: %s"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Tietovarasto alustettu"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "Tämä työntää muutokset ylävirran Mercurial-tietovarastoon."
@@ -26463,6 +27404,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Ei saatavilla"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Could not get host key: %s"
 msgid "Could not read stored host keys."
@@ -26487,6 +27431,11 @@ msgid ""
 msgstr ""
 "Lisätty isäntäavain %(host)s sormenjäljellä %(fingerprint)s (%(keytype)s), "
 "varmista että se on oikein."
+
+#, fuzzy
+#| msgid "Could not create project directory: %s"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Projektin kansiota ei voitu luoda: %s"
 
 #, fuzzy, python-format
 #| msgid "Could not remove the string: %s"
@@ -27126,6 +28075,14 @@ msgid "Weblate status"
 msgstr "Weblaten tila"
 
 #, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Luo"
+
+msgid "Maintenance"
+msgstr "Ylläpito"
+
+#, fuzzy
 #| msgid ""
 #| "Please change SITE_TITLE in settings to make your Weblate easy to "
 #| "recognize in discover."
@@ -27258,6 +28215,11 @@ msgid "Workspace created."
 msgstr "Komponentti luotu"
 
 #, fuzzy
+#| msgid "Resource update"
+msgid "Workspace name"
+msgstr "Resurssien päivitys"
+
+#, fuzzy
 #| msgid "Weblate keys"
 msgid "Weblate workspaces"
 msgstr "Weblaten avaimet"
@@ -27272,14 +28234,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Etana ei vastaa poistettavaksi merkittyä!"
 
 #, fuzzy
+#| msgid "Resource update"
+msgid "Name workspace automatically"
+msgstr "Resurssien päivitys"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Restricted component"
 msgid "Inherited component defaults"
 msgstr "Rajoitettu komponentti"
-
-#, fuzzy
-#| msgid "Resource update"
-msgid "Workspace name"
-msgstr "Resurssien päivitys"
 
 #, fuzzy
 #| msgid "Allow translation propagation"
@@ -27342,6 +28312,23 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "Lähdeteksti on poistettu."
+
+#~ msgid "User not found."
+#~ msgstr "Käyttäjää ei löytynyt."
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Kokeile Weblatea ilmaiseksi"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "Paikallisessa arkistossa on useita muutoksia verrattuna muutoksiin "
+#~ "etäarkistossa. Yhdistä arkistot käsin, tai laita automaattisen arkistoon "
+#~ "viennin (push) asetukset kuntoon."
+
+#~ msgid "Source needs review"
+#~ msgstr "Lähde vaatii tarkistamista"
 
 #~ msgid "Delete entry"
 #~ msgstr "Poista merkintä"
@@ -27847,9 +28834,6 @@ msgstr "Lähdeteksti on poistettu."
 #~ msgstr ""
 #~ "Kaikki tietovarastot on nollattu, käännösten päivitykset ovat meneillään."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Kaikki arkistot on siivottu."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -27905,9 +28889,6 @@ msgstr "Lähdeteksti on poistettu."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Luo komponentti"
-
-#~ msgid "Report issue"
-#~ msgstr "Ilmoita ongelmasta"
 
 #, python-format
 #~ msgid ""
@@ -28125,11 +29106,6 @@ msgstr "Lähdeteksti on poistettu."
 
 #~ msgid "You cannot remove yourself."
 #~ msgstr "Et voi poistaa itseäsi."
-
-#, fuzzy
-#~| msgid "Check user access"
-#~ msgid "Revoke access"
-#~ msgstr "Tarkista käyttäjän pääsy"
 
 #, fuzzy
 #~| msgid "admin"
@@ -28382,9 +29358,6 @@ msgstr "Lähdeteksti on poistettu."
 #~ msgid_plural "%(count)s hours from now"
 #~ msgstr[0] "%(count)s tunnin päästä"
 #~ msgstr[1] "%(count)s tunnin päästä"
-
-#~ msgid "Secret"
-#~ msgstr "Salaisuus"
 
 #~ msgid "A Base64 encoded string"
 #~ msgstr "Base64-koodattu teksti"
@@ -28815,9 +29788,6 @@ msgstr "Lähdeteksti on poistettu."
 #~ msgid "I confirm logout"
 #~ msgstr "Vahvistan uloskirjautumisen"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Lisää uusi termi sanastoon"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Kielletty käännös: %s"
@@ -28852,9 +29822,6 @@ msgstr "Lähdeteksti on poistettu."
 #~ msgid "Please request support through other means."
 #~ msgstr "Pyydä tukea muilla tavoin."
 
-#~ msgid "New translation"
-#~ msgstr "Uusi käännös"
-
 #~ msgid "Committed changes"
 #~ msgstr "Muutosten commitointi"
 
@@ -28869,9 +29836,6 @@ msgstr "Lähdeteksti on poistettu."
 
 #~ msgid "Parse error"
 #~ msgstr "Jäsennysvirhe"
-
-#~ msgid "Removed translation"
-#~ msgstr "Poistetut käännökset"
 
 #~ msgid "Changed visibility"
 #~ msgstr "Muutettu näkyvyys"
@@ -28981,9 +29945,6 @@ msgstr "Lähdeteksti on poistettu."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Muokkaa tekstiä"
-
-#~ msgid "Approved string"
-#~ msgstr "Hyväksytty teksti"
 
 #~ msgid "New language"
 #~ msgstr "Uusi kieli"
@@ -29102,9 +30063,6 @@ msgstr "Lähdeteksti on poistettu."
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Lähetä muutokset etäarkistoon"
 
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Puuttuvat sitoumukset Weblat-tietovarastossa"
-
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Päivitä muutoksilla etätietovarastolta"
 
@@ -29119,9 +30077,6 @@ msgstr "Lähdeteksti on poistettu."
 
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr "Vedä muutokset etätietovarastosta ilman pikakelausta"
-
-#~ msgid "Maintenance"
-#~ msgstr "Ylläpito"
 
 #~ msgid "The following string has different context, but the same source."
 #~ msgid_plural ""
@@ -29536,9 +30491,6 @@ msgstr "Lähdeteksti on poistettu."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Löytyneet epäonnistuneet tarkistukset"
-
-#~ msgid "Daily activity"
-#~ msgstr "Päiväkohtainen toiminta"
 
 #~ msgid "Weekly activity"
 #~ msgstr "Viikkokohtainen toiminta"
@@ -30027,9 +30979,6 @@ msgstr "Lähdeteksti on poistettu."
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Projektille %(project)s on uusi valkotauluviesti"
 
-#~ msgid "Project access control"
-#~ msgstr "Projektin pääsynhallinta"
-
 #~ msgid "Import existing translations"
 #~ msgstr "Tuo olemassa olevia käännöksiä"
 
@@ -30321,9 +31270,6 @@ msgstr "Lähdeteksti on poistettu."
 #~ msgid "Dictionaries"
 #~ msgstr "Sanakirjat"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Tarkista lähdetekstejä käännöksessä %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "Viesti vaatii muokkaamista"
 
@@ -30459,9 +31405,6 @@ msgstr "Lähdeteksti on poistettu."
 
 #~ msgid "Host:"
 #~ msgstr "Isäntä:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Lisää automaattisesti kielitiedosto"
 
 #~ msgid "No language additions"
 #~ msgstr "Ei kielten lisäyksiä"
@@ -31834,9 +32777,6 @@ msgstr "Lähdeteksti on poistettu."
 
 #~ msgid "Herero"
 #~ msgstr "Herero"
-
-#~ msgid "Interlingua"
-#~ msgstr "Interlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "Indonesia"

@@ -22,6 +22,7 @@ from django.test import Client, SimpleTestCase, TransactionTestCase, override_se
 from django.urls import reverse
 from django.utils import timezone
 from jsonschema.exceptions import ValidationError as SchemaValidationError
+from lxml import etree
 from rest_framework.request import Request
 from rest_framework.test import APIClient, APIRequestFactory
 from translate.storage.base import ParseError as TranslateParseError
@@ -41,7 +42,11 @@ from weblate.kotlin_sdk.api import (
 from weblate.kotlin_sdk.models import KotlinSDKBuild, KotlinSDKCleanup
 from weblate.kotlin_sdk.publication import Publication
 from weblate.kotlin_sdk.retention import select_retired_builds
-from weblate.kotlin_sdk.translations import LocaleSnapshot, LocaleValues
+from weblate.kotlin_sdk.translations import (
+    LocaleSnapshot,
+    LocaleValues,
+    serialize_children,
+)
 from weblate.trans.actions import ActionEvents
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.models import Category, Change, Component, Translation, Unit
@@ -81,6 +86,27 @@ def locales(snapshot: TranslationSnapshot) -> list[LocaleSnapshot]:
 
 
 class MetadataTest(SimpleTestCase):
+    def test_styled_text_namespaces(self) -> None:
+        element = etree.fromstring(
+            (
+                '<string xmlns:unused="https://example.com/long-namespace">'
+                "<b>český</b><i>two</i></string>"
+            ).encode()
+        )
+        original = etree.tostring(element)
+        markup = "<b>český</b><i>two</i>"
+        markup_bytes = len(markup.encode("utf-8"))
+
+        with override_settings(TRANSLATION_MAX_SIZE=markup_bytes):
+            self.assertEqual(serialize_children(element), markup)
+        self.assertEqual(etree.tostring(element), original)
+
+        with (
+            override_settings(TRANSLATION_MAX_SIZE=markup_bytes - 1),
+            self.assertRaisesMessage(ValueError, "markup exceeds"),
+        ):
+            serialize_children(element)
+
     def test_manifest_schema(self) -> None:
         from weblate.kotlin_sdk.preparation import (  # ruff: ignore[import-outside-top-level]
             BuildInput,

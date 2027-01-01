@@ -27,6 +27,7 @@ from weblate.utils.requests import (
     ResponseTooLarge,
     async_fetch_url,
     async_fetch_validated_url,
+    buffered_response,
     fetch_url,
     fetch_validated_url,
 )
@@ -63,6 +64,21 @@ class ChunkStream(httpx2.SyncByteStream, httpx2.AsyncByteStream):
 
 class ResponseLimitsTest(SimpleTestCase):
     url = "https://example.com/data"
+
+    def test_buffered_response_rejects_non_web_codecs(self) -> None:
+        request = httpx2.Request("GET", self.url)
+        for content_type, body, expected in (
+            ("text/plain; charset=punycode", b"9" * 1024, "9" * 1024),
+            ("text/plain; charset=iso-8859-2", "čaj".encode("iso-8859-2"), "čaj"),
+        ):
+            with self.subTest(content_type=content_type):
+                response = httpx2.Response(
+                    200,
+                    stream=ChunkStream([body]),
+                    headers={"Content-Type": content_type},
+                    request=request,
+                )
+                self.assertEqual(buffered_response(response, body).text, expected)
 
     @staticmethod
     def make_transport(
@@ -169,6 +185,40 @@ class ResponseLimitsTest(SimpleTestCase):
                         self.fetch(mode, 1024)
                     self.assertEqual(stream.consumed, 1)
                     self.assertTrue(stream.closed)
+
+    def test_stacked_content_encoding_is_rejected_before_body_read(self) -> None:
+        for mode in ("sync", "async", "validated", "async_validated"):
+            stream = ChunkStream([b"body"])
+            with (
+                self.subTest(mode=mode),
+                patch(
+                    "weblate.utils.requests._TEST_TRANSPORT.transport",
+                    self.make_transport(
+                        stream, headers={"Content-Encoding": "gzip, deflate"}
+                    ),
+                ),
+                self.assertRaises(httpx2.DecodingError),
+            ):
+                self.fetch(mode, 1024)
+            self.assertEqual(stream.consumed, 0)
+            self.assertTrue(stream.closed)
+
+    def test_identity_does_not_count_as_stacked_encoding(self) -> None:
+        body = b"valid content"
+        for mode in ("sync", "async", "validated", "async_validated"):
+            stream = ChunkStream([gzip.compress(body)])
+            with (
+                self.subTest(mode=mode),
+                patch(
+                    "weblate.utils.requests._TEST_TRANSPORT.transport",
+                    self.make_transport(
+                        stream, headers={"Content-Encoding": "identity, gzip"}
+                    ),
+                ),
+            ):
+                self.assertEqual(self.fetch(mode, 1024).content, body)
+            self.assertEqual(stream.consumed, 1)
+            self.assertTrue(stream.closed)
 
     def test_default_budget(self) -> None:
         stream = ChunkStream([b"x" * DEFAULT_RESPONSE_SIZE, b"x"])

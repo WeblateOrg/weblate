@@ -15,7 +15,6 @@ from uuid import UUID
 
 from celery.result import AsyncResult
 from django.conf import settings
-from django.contrib.messages import get_messages
 from django.core.exceptions import (
     PermissionDenied,
 )
@@ -24,13 +23,25 @@ from django.core.exceptions import (
 )
 from django.db import (
     DEFAULT_DB_ALIAS,
-    DatabaseError,
     IntegrityError,
     router,
     transaction,
 )
-from django.db.models import Exists, OuterRef, Prefetch, Q
-from django.http import FileResponse, Http404
+from django.db.models import (
+    BigIntegerField,
+    Case,
+    Exists,
+    ExpressionWrapper,
+    F,
+    IntegerField,
+    OuterRef,
+    Prefetch,
+    Q,
+    Value,
+    When,
+)
+from django.db.models.deletion import ProtectedError
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.cache import add_never_cache_headers
 from django.utils.datastructures import MultiValueDictKeyError
@@ -100,10 +111,8 @@ from weblate.api.serializers import (
     AnnouncementSerializer,
     AutomationExecutionRequestSerializer,
     AutomationPreviewRequestSerializer,
-    AutoTranslateBackgroundSerializer,
     AutoTranslateRequestSerializer,
     AutoTranslateResponseSerializer,
-    BackgroundRequestSerializer,
     BackupSerializer,
     BasicUserSerializer,
     BilingualSourceUnitSerializer,
@@ -166,7 +175,6 @@ from weblate.api.serializers import (
     UnitSourceSerializer,
     UnitWriteSerializer,
     UploadRequestSerializer,
-    UploadResultSerializer,
     UserStatisticsSerializer,
     UserUpdateRequestSerializer,
     WorkflowSettingSerializer,
@@ -192,7 +200,7 @@ from weblate.auth.utils import (
 )
 from weblate.formats.models import EXPORTERS
 from weblate.lang.forms import validate_language_code
-from weblate.lang.models import Language
+from weblate.lang.models import LANGUAGE_IN_USE_MESSAGE, Language
 from weblate.machinery.api import InstallationSerializer
 from weblate.machinery.base import MACHINERY_DEFAULT_THRESHOLD
 from weblate.machinery.models import MachineryInstallation
@@ -201,15 +209,12 @@ from weblate.metrics.models import Metric
 from weblate.metrics.wrapper import MetricsWrapper
 from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ActionEvents
-from weblate.trans.autotranslate import AutoTranslate, check_auto_translate_permission
+from weblate.trans.autotranslate import check_auto_translate_permission
 from weblate.trans.backups import list_backups
 from weblate.trans.defines import CATEGORY_DEPTH
-from weblate.trans.exceptions import (
-    FailedCommitError,
-    FileParseError,
-    PluralFormsMismatchError,
-)
-from weblate.trans.forms import AutoForm
+from weblate.trans.exceptions import FileParseError
+from weblate.trans.forms import AutoForm, validate_restricted_project_move
+from weblate.trans.mixins import RepositoryStorageMoveError
 from weblate.trans.models import (
     Announcement,
     Category,
@@ -234,11 +239,8 @@ from weblate.trans.repository import (
     RepositoryOperation,
     RepositoryOperationConflictError,
     can_access_repository_operation_task,
-    get_repository_components,
     queue_repository_operation,
-    reserve_repository_operation,
 )
-from weblate.trans.repository_context import defer_repository_background_tasks
 from weblate.trans.tasks import (
     auto_translate,
     category_removal,
@@ -260,7 +262,7 @@ from weblate.trans.views.files import (
     prepare_download_scope,
 )
 from weblate.trans.views.reports import get_report_scope_values, render_report_data
-from weblate.trans.views.settings import locked_for_rename
+from weblate.trans.views.settings import locked_category_settings, locked_for_rename
 from weblate.trans.workspace_move import get_project_move_plan_error
 from weblate.utils.celery import (
     get_task_metadata,
@@ -272,6 +274,7 @@ from weblate.utils.docs import get_doc_url
 from weblate.utils.errors import report_error
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.messages import store_task_completion_message
+from weblate.utils.responses import IncrementalFileResponse
 from weblate.utils.search import SearchQueryError, parse_query
 from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.similarity import Comparer
@@ -305,7 +308,7 @@ from .renderers import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator
+    from collections.abc import Generator
 
     from django.db.models import Model
     from django.http import HttpResponse
@@ -341,17 +344,6 @@ REPORT_TASK_RESPONSE_SERIALIZER = inline_serializer(
         "detail": serializers.CharField(),
         "task_url": serializers.URLField(),
     },
-)
-
-DELETION_TRACKING_PARAMETER = OpenApiParameter(
-    "background",
-    OpenApiTypes.BOOL,
-    OpenApiParameter.QUERY,
-    description=(
-        "Deletion always runs as a task. The default (false) returns 204 No Content "
-        "even while deletion is pending. Set to true to receive 202 Accepted and "
-        "a task_url for queued work. Eager execution returns 204 No Content."
-    ),
 )
 
 SCHEDULED_OPERATION_SERIALIZER = inline_serializer(
@@ -636,18 +628,18 @@ USER_RESPONSE_SERIALIZER = PolymorphicProxySerializer(
     resource_type_field_name=None,
 )
 
-REPO_OPERATIONS: dict[str, tuple[str, str, tuple, dict, bool]] = {
-    "push": ("vcs.push", "do_push", (), {}, True),
-    "pull": ("vcs.update", "do_update", (), {}, True),
-    "pull-rebase": ("vcs.update", "do_update", (), {"method": "rebase"}, True),
-    "pull-merge": ("vcs.update", "do_update", (), {"method": "merge"}, True),
-    "pull-merge-noff": ("vcs.update", "do_update", (), {"method": "merge_noff"}, True),
-    "reset": ("vcs.reset", "do_reset", (), {}, True),
-    "reset-keep": ("vcs.reset", "do_reset", (), {"keep_changes": True}, True),
-    "cleanup": ("vcs.reset", "do_cleanup", (), {}, True),
-    "commit": ("vcs.commit", "commit_pending", ("api",), {}, False),
-    "file-sync": ("vcs.reset", "do_file_sync", (), {}, True),
-    "file-scan": ("vcs.reset", "do_file_scan", (), {}, True),
+REPO_OPERATION_PERMISSIONS: dict[RepositoryOperation, str] = {
+    "push": "vcs.push",
+    "pull": "vcs.update",
+    "pull-rebase": "vcs.update",
+    "pull-merge": "vcs.update",
+    "pull-merge-noff": "vcs.update",
+    "reset": "vcs.reset",
+    "reset-keep": "vcs.reset",
+    "cleanup": "vcs.reset",
+    "commit": "vcs.commit",
+    "file-sync": "vcs.reset",
+    "file-scan": "vcs.reset",
 }
 
 REPOSITORY_OPERATION_RESPONSES = {
@@ -684,9 +676,11 @@ class NotSourceUnit(APIException):
 class WeblateExceptionHandler(ExceptionHandler):
     def convert_known_exceptions(self, exc: Exception) -> Exception:
         if isinstance(exc, SearchBudgetExceededError):
-            return ValidationError({"q": gettext("Regular expression is too complex.")})
+            return ValidationError({"q": exc.get_message()})
         if isinstance(exc, RepositoryTemplateError):
             return ValidationError(str(exc))
+        if isinstance(exc, RepositoryStorageMoveError):
+            return ValidationError(exc.messages)
         if isinstance(exc, WeblateLockTimeoutError):
             if exc.lock.scope == "repository":
                 return LockedError(
@@ -824,7 +818,7 @@ class DownloadViewSet(viewsets.ReadOnlyModelViewSet):
             raise Http404(msg)
         if repository is not None:
             return snapshot_file_response(filename, content_type, as_attachment=True)
-        return FileResponse(
+        return IncrementalFileResponse(
             open(filename, "rb"),
             content_type=content_type,
             as_attachment=True,
@@ -861,63 +855,6 @@ class WeblateViewSet(DownloadViewSet):
             ],
         }
 
-    def repository_operation(self, request: Request, obj, operation: str):
-        permission, method, args, kwargs, takes_request = REPO_OPERATIONS[operation]
-        user = get_request_user(request)
-
-        if not user.has_perm(permission, obj):
-            raise PermissionDenied
-
-        selection = None
-        repository_components = None
-        if isinstance(obj, Project):
-            selection = get_project_repository_selection(user, obj, (permission,))
-            if not selection.repositories:
-                raise PermissionDenied
-            repository_components = selection.repositories
-            kwargs = {**kwargs, "repo_components": repository_components}
-
-        repositories, _display_components = get_repository_components(
-            obj, repository_components
-        )
-
-        # Reset and reapply may rebuild a missing checkout in its own durable
-        # transaction, which cannot be nested. Run it outside this transaction,
-        # like the queued task does. Without a commit to hook the reservation
-        # release to, hold back follow-up tasks until it is released.
-        in_transaction = operation != "reset-keep"
-        deferred_tasks: list[Callable[[], None]] = []
-        transaction_context = transaction.atomic() if in_transaction else nullcontext()
-        deferral_context = (
-            nullcontext(deferred_tasks)
-            if in_transaction
-            else defer_repository_background_tasks()
-        )
-        with (
-            reserve_repository_operation(
-                [component.pk for component in repositories],
-                cast("RepositoryOperation", operation),
-            ) as release_reservation,
-            transaction_context as _transaction,
-            deferral_context as deferred_tasks,
-        ):
-            if in_transaction:
-                # Register this before repository operations add their
-                # follow-ups. Django runs on-commit callbacks in registration
-                # order, so the reservation covers the commit but not the
-                # follow-up tasks.
-                transaction.on_commit(release_reservation)
-            if takes_request:
-                result = getattr(obj, method)(*args, request, **kwargs)
-            else:
-                result = getattr(obj, method)(*args, user, **kwargs)
-        for publish in deferred_tasks:
-            publish()
-        data = {"result": result}
-        if selection is not None:
-            data.update(self.get_repository_scope_data(user, selection))
-        return data
-
     @staticmethod
     def repository_operation_conflict_response(
         request: Request,
@@ -943,7 +880,7 @@ class WeblateViewSet(DownloadViewSet):
         obj: Project | Component | Translation,
         operation: RepositoryOperation,
     ) -> Response:
-        permission = REPO_OPERATIONS[operation][0]
+        permission = REPO_OPERATION_PERMISSIONS[operation]
         user = get_request_user(request)
         if not user.has_perm(permission, obj):
             raise PermissionDenied
@@ -1021,29 +958,7 @@ class WeblateViewSet(DownloadViewSet):
             request_serializer.is_valid(raise_exception=True)
             operation = request_serializer.validated_data["operation"]
 
-            if request_serializer.validated_data["background"]:
-                return self.queue_repository_operation(request, obj, operation)
-
-            try:
-                data = self.repository_operation(request, obj, operation)
-            except RepositoryOperationConflictError as error:
-                user = get_request_user(request)
-                scope_data = {}
-                if isinstance(obj, Project):
-                    permission = REPO_OPERATIONS[operation][0]
-                    selection = get_project_repository_selection(
-                        user, obj, (permission,)
-                    )
-                    scope_data = self.get_repository_scope_data(user, selection)
-                return self.repository_operation_conflict_response(
-                    request, user, error, scope_data
-                )
-
-            storage = get_messages(request)
-            if storage:
-                data["detail"] = "\n".join(m.message for m in storage)
-
-            return Response(data)
+            return self.queue_repository_operation(request, obj, operation)
 
         if not request.user.has_perm("meta:vcs.status", obj):
             raise PermissionDenied
@@ -1256,12 +1171,6 @@ class MemoryLookupResultData(TypedDict):
     match: MemoryLookupMatchData | None
 
 
-def background_requested(request: Request) -> bool:
-    serializer = BackgroundRequestSerializer(data=request.query_params)
-    serializer.is_valid(raise_exception=True)
-    return serializer.validated_data["background"]
-
-
 def scheduled_operation_response(
     request: Request, task: AsyncResult, detail: str
 ) -> Response:
@@ -1289,21 +1198,35 @@ def locked_for_storage_move(
     """Keep repository paths stable while moving project or category storage."""
     instance = cast("Project | Category", serializer.instance)
     if not any(field in serializer.validated_data for field in fields):
+        if isinstance(instance, Category):
+            with locked_category_settings(instance) as locked_instance:
+                serializer.instance = locked_instance
+                yield
+            return
         yield
         return
-    with locked_for_rename(instance):
+    target_project = serializer.validated_data.get("project")
+    target_project_id = (
+        target_project.pk
+        if isinstance(instance, Category) and target_project is not None
+        else None
+    )
+    with locked_for_rename(
+        instance, target_project_id=target_project_id
+    ) as locked_instance:
         # The serializer instance was loaded before waiting for repository locks.
-        # Save against the current database values and recalculate its path.
-        instance.refresh_from_db()
+        # Save against the locked instance, which also carries lock handover state.
+        instance = cast("Project | Category", locked_instance)
+        serializer.instance = instance
         instance.invalidate_path_cache()
         if isinstance(instance, Project):
             instance.__dict__.pop("all_repo_components", None)
         elif "project" in serializer.validated_data:
             # The target project can also have been renamed while we waited.
             target = serializer.validated_data["project"]
-            serializer.validated_data["project"] = (
-                Project.objects.select_for_update().get(pk=target.pk)
-            )
+            serializer.validated_data["project"] = Project.objects.select_for_update(
+                no_key=True
+            ).get(pk=target.pk)
         if isinstance(instance, Category):
             parent = serializer.validated_data.get("category")
             if parent is not None:
@@ -1312,7 +1235,10 @@ def locked_for_storage_move(
                 )
             # The pre-lock validation may no longer match the current project.
             try:
-                serializer.validate(serializer.validated_data)
+                category_serializer = cast(
+                    "serializers.ModelSerializer[Category]", serializer
+                )
+                category_serializer.validate(category_serializer.validated_data)
             except DjangoValidationError as error:
                 detail = (
                     error.message_dict
@@ -1593,11 +1519,26 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
+    def get_ordering(self) -> str | None:
+        if self.action == "list" and self.discovery_unit is not None:
+            return "contributor_order"
+        return None
+
     def order_by_contributions(self, queryset):
         """Rank contributors to the given unit first in user listings."""
         unit = self.discovery_unit
         if unit is None:
             return queryset
+        # Cursor pagination stores only the first ordering field, so pack the
+        # contributor rank and user id into one unique integer. Rank 0 is a
+        # unit contributor, 1 a translation contributor, and 2 everyone else.
+        # The stride is larger than AutoField ids, so rank groups never overlap.
+        contributor_rank = Case(
+            When(contributed_unit=True, then=Value(0)),
+            When(contributed_translation=True, then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        )
         return queryset.annotate(
             contributed_unit=Exists(
                 Change.objects.filter(user=OuterRef("pk"), unit=unit)
@@ -1605,7 +1546,11 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
             contributed_translation=Exists(
                 Change.objects.filter(user=OuterRef("pk"), translation=unit.translation)
             ),
-        ).order_by("-contributed_unit", "-contributed_translation", "id")
+            contributor_order=ExpressionWrapper(
+                contributor_rank * 10_000_000_000 + F("id"),
+                output_field=BigIntegerField(),
+            ),
+        ).order_by("contributor_order")
 
     def perm_check(
         self,
@@ -1645,11 +1590,20 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
             return super().update(request, *args, **kwargs)
 
     def perform_update(self, serializer) -> None:
-        serializer.instance.store_audit_state()
-        super().perform_update(serializer)
-        serializer.instance.log_audit_state(
-            cast("AuthenticatedHttpRequest", self.request)
-        )
+        # Determine the request's changes against the instance used for validation.
+        # An unchanged submitted field must not restore a concurrent account edit.
+        for name, value in tuple(serializer.validated_data.items()):
+            if getattr(serializer.instance, name) == value:
+                del serializer.validated_data[name]
+        with transaction.atomic():
+            serializer.instance = User.objects.select_for_update().get(
+                pk=serializer.instance.pk
+            )
+            serializer.instance.store_audit_state()
+            super().perform_update(serializer)
+            serializer.instance.log_audit_state(
+                cast("AuthenticatedHttpRequest", self.request)
+            )
 
     @extend_schema(
         description=(
@@ -1704,20 +1658,23 @@ class UserViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         if request.method == "POST":
             limit_languages = parse_limit_language_codes(request.data)
             validate_api_team_assignable_user(obj, "username", allow_bot=True)
-            try:
-                validate_admin_team_assignment(
-                    obj, group, limit_languages=limit_languages
-                )
-            except DjangoValidationError as error:
-                raise ValidationError({"group_id": error.messages}) from error
-            had_membership = obj.team_memberships.filter(group=group).exists()
-            obj.add_team(request, group)
-            if limit_languages is not None:
-                TeamMembership.objects.get(user=obj, group=group).set_limit_languages(
-                    limit_languages,
-                    request,
-                    audit=had_membership,
-                )
+            with audit_team_changes(group, cast("User", request.user), request):
+                try:
+                    validate_admin_team_assignment(
+                        obj, group, limit_languages=limit_languages
+                    )
+                except DjangoValidationError as error:
+                    raise ValidationError({"group_id": error.messages}) from error
+                had_membership = obj.team_memberships.filter(group=group).exists()
+                obj.add_team(request, group)
+                if limit_languages is not None:
+                    TeamMembership.objects.get(
+                        user=obj, group=group
+                    ).set_limit_languages(
+                        limit_languages,
+                        request,
+                        audit=had_membership,
+                    )
         if request.method == "DELETE":
             if obj.is_bot and not obj.groups.exclude(pk=group.pk).exists():
                 raise ValidationError(
@@ -2034,7 +1991,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["delete"], url_path="roles/(?P<role_id>[0-9]+)")
     # pylint: disable-next=redefined-builtin
-    def delete_roles(self, request: AuthenticatedRequest, id, role_id) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def delete_roles(self, request: AuthenticatedRequest, id, role_id) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         obj = self.get_object()
         self.perm_check(request, obj)
 
@@ -2100,7 +2057,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         language_code: str,
     ) -> Response:
         obj = self.get_object()
@@ -2161,7 +2118,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         project_id: str,
     ) -> Response:
         obj = self.get_object()
@@ -2225,7 +2182,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id,  # ruff: ignore[builtin-argument-shadowing]
+        id,  # ruff: ignore[builtin-parameter-shadowing]
         component_list_id,
     ):
         obj = self.get_object()
@@ -2298,7 +2255,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
         self,
         request: AuthenticatedRequest,
         # pylint: disable-next=redefined-builtin
-        id: str,  # ruff: ignore[builtin-argument-shadowing]
+        id: str,  # ruff: ignore[builtin-parameter-shadowing]
         component_id: str,
     ) -> Response:
         obj = self.get_object()
@@ -2328,7 +2285,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["post"], url_path="admins")
     # pylint: disable-next=redefined-builtin
-    def grant_admin(self, request: AuthenticatedRequest, id) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def grant_admin(self, request: AuthenticatedRequest, id) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         group = self.get_object()
         if not request.user.has_perm("meta:team.users", group):
             self.perm_check(request, group)
@@ -2343,13 +2300,13 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
             msg = "User not found"
             raise ValidationError({"user_id": msg}) from error
         validate_api_team_assignable_user(user, "user_id")
-        try:
-            validate_admin_team_assignment(user, group, team_admin=True)
-        except DjangoValidationError as error:
-            raise ValidationError({"user_id": error.messages}) from error
         with audit_team_changes(group, request.user, request):
+            try:
+                validate_admin_team_assignment(user, group, team_admin=True)
+            except DjangoValidationError as error:
+                raise ValidationError({"user_id": error.messages}) from error
             group.admins.add(user)
-        user.add_team(cast("AuthenticatedHttpRequest", request), group)
+            user.add_team(cast("AuthenticatedHttpRequest", request), group)
         return Response(
             {"detail": "Administration rights granted."}, status=HTTP_200_OK
         )
@@ -2361,7 +2318,7 @@ class GroupViewSet(SensitiveSessionVerificationMixin, viewsets.ModelViewSet):
     )
     @action(detail=True, methods=["delete"], url_path="admins/(?P<user_pk>[0-9]+)")
     # pylint: disable-next=redefined-builtin
-    def revoke_admin(self, request: AuthenticatedRequest, id, user_pk) -> Response:  # ruff: ignore[builtin-argument-shadowing]
+    def revoke_admin(self, request: AuthenticatedRequest, id, user_pk) -> Response:  # ruff: ignore[builtin-parameter-shadowing]
         group = self.get_object()
         if not request.user.has_perm("meta:team.users", group):
             self.perm_check(request, group)
@@ -2685,6 +2642,11 @@ class ProjectViewSet(
     AnnouncementsMixin,
 ):
     """Translation projects API."""
+
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-id"
+        return None
 
     sensitive_fields = frozenset({"access_control", "public_sharing", "enforced_2fa"})
 
@@ -3136,6 +3098,7 @@ class ProjectViewSet(
             if not request.user.has_perm("project.edit", obj):
                 self.permission_denied(request, "Can not create saved searches")
             with transaction.atomic():
+                Project.objects.select_for_update(no_key=True).get(pk=obj.pk)
                 serializer = SavedSearchSerializer(
                     data=request.data, context={"request": request, "project": obj}
                 )
@@ -3295,7 +3258,16 @@ class ProjectViewSet(
             for field in self.sensitive_fields
         ):
             self.check_sensitive_verification(self.request)
-        with locked_for_storage_move(serializer, ("slug",)), transaction.atomic():
+        rename_context = (
+            nullcontext()
+            if getattr(self, "_project_update_repo_locked", False)
+            else locked_for_storage_move(serializer, ("slug",))
+        )
+        with rename_context, transaction.atomic():
+            user = cast("User", self.request.user)
+            user.clear_permissions_cache()
+            if not user.has_perm("project.edit", serializer.instance):
+                self.permission_denied(self.request, "Can not edit project")
             workspace = serializer.validated_data.get("workspace")
             if (
                 "weblate.billing" in settings.INSTALLED_APPS
@@ -3326,6 +3298,23 @@ class ProjectViewSet(
         """Edit a project by a PUT request."""
         instance = self.get_object()
         if not request.user.has_perm("project.edit", instance):
+            self.permission_denied(request, "Can not edit project")
+        if isinstance(request.data, Mapping) and "slug" in request.data:
+            # Match web rename's repository-before-row lock ordering.
+            with locked_for_rename(instance):
+                self._project_update_repo_locked = True
+                return self._update_locked(request, *args, **kwargs)
+        with transaction.atomic():
+            # Settings-only updates need no repository lock.
+            Project.objects.select_for_update(no_key=True).filter(
+                pk=instance.pk
+            ).exists()
+            return self._update_locked(request, *args, **kwargs)
+
+    def _update_locked(self, request: Request, *args, **kwargs):
+        cast("User", request.user).clear_permissions_cache()
+        current = self.get_object()
+        if not request.user.has_perm("project.edit", current):
             self.permission_denied(request, "Can not edit project")
         return super().update(request, *args, **kwargs)
 
@@ -3688,7 +3677,6 @@ class ProjectViewSet(
         description="Delete a component.",
         responses=REMOVAL_RESPONSES,
         parameters=[
-            DELETION_TRACKING_PARAMETER,
             OpenApiParameter(
                 "delete_memory",
                 type=OpenApiTypes.BOOL,
@@ -3713,6 +3701,11 @@ class ComponentViewSet(
     AnnouncementsMixin,
 ):
     """Translation components API."""
+
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-id"
+        return None
 
     raw_urls: tuple[str, ...] = ("component-file",)
     raw_formats = ("zip", *(f"zip:{exporter}" for exporter in EXPORTERS))
@@ -3748,6 +3741,11 @@ class ComponentViewSet(
             self._locked_component_instance = locked_instance
             try:
                 return super().update(request, *args, **kwargs)
+            except ValidationError:
+                # Model validation can configure a remote before rejecting a
+                # different field. Restore the persisted component's remote.
+                locked_instance.restore_repo_configuration()
+                raise
             finally:
                 self.__dict__.pop("_locked_component_instance", None)
 
@@ -3888,10 +3886,7 @@ class ComponentViewSet(
             language_code = input_serializer.validated_data["language_code"]
             source_components = input_serializer.validated_data["from_component"]
 
-            background = (
-                input_serializer.validated_data["background"]
-                and not settings.CELERY_TASK_ALWAYS_EAGER
-            )
+            background = not settings.CELERY_TASK_ALWAYS_EAGER
             if not obj.can_add_new_language(request.user, fast=background):
                 self.permission_denied(request, message=obj.new_lang_error_message)
             if source_components and not request.user.has_perm("translation.auto", obj):
@@ -4067,13 +4062,12 @@ class ComponentViewSet(
             validate_component_removal(instance.pk)
         except DjangoValidationError as error:
             raise ValidationError(error.messages) from error
-        background = background_requested(request)
         task = component_removal.delay(
             instance.pk,
             request.user.pk,
             get_delete_memory_option(request),
         )
-        if background and not settings.CELERY_TASK_ALWAYS_EAGER:
+        if not settings.CELERY_TASK_ALWAYS_EAGER:
             return scheduled_operation_response(
                 request, task, "Component deletion scheduled."
             )
@@ -4462,6 +4456,11 @@ class MemoryViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
 class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsMixin):
     """Translation components API."""
 
+    def get_ordering(self) -> str | None:
+        if self.action == "changes":
+            return "-id"
+        return None
+
     request: AuthenticatedRequest  # type: ignore[assignment]
     queryset = Translation.objects.none()
     serializer_class = TranslationSerializer
@@ -4597,11 +4596,8 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
         description=(
             "Requires translation upload permission. For a raw file body, send "
             "`Content-Disposition` with a filename. Use multipart data to pass "
-            "import settings alongside the file. The multipart `background` field "
-            "takes precedence over the query parameter.\n\n"
-            "A synchronous upload returns import counts. For a queued upload, "
-            "poll `task_url` and inspect its result for import counts or an error "
-            "description."
+            "import settings alongside the file. Poll `task_url` and inspect its "
+            "result for import counts or an error description."
         ),
         methods=["post", "put"],
         request={
@@ -4618,19 +4614,8 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
                     "example `attachment; filename=messages.po`."
                 ),
             ),
-            OpenApiParameter(
-                "background",
-                bool,
-                OpenApiParameter.QUERY,
-                description=(
-                    "Process a raw file upload in the background. The multipart "
-                    "background field takes precedence. This temporary option "
-                    "will be removed in 2027.1, when all uploads will run in the background."
-                ),
-            ),
         ],
         responses={
-            HTTP_200_OK: UploadResultSerializer,
             HTTP_202_ACCEPTED: inline_serializer(
                 "UploadTask",
                 {
@@ -4680,10 +4665,7 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
         if not isinstance(request.data, Mapping):
             msg = "Expected form data."
             raise ValidationError(msg)
-        upload_data = dict(request.data.items())
-        if "background" not in upload_data:
-            upload_data["background"] = request.query_params.get("background", False)
-        serializer = UploadRequestSerializer(data=upload_data)
+        serializer = UploadRequestSerializer(data=dict(request.data.items()))
         serializer.is_valid(raise_exception=True)
         serializer.check_perms(user, obj)
 
@@ -4701,75 +4683,19 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
             author_email = data.get("author_email")
 
         try:
-            if data["background"]:
-                task = queue_translation_upload(
-                    obj,
-                    user,
-                    data["file"],
-                    {
-                        "conflicts": data["conflicts"],
-                        "author_name": author_name,
-                        "author_email": author_email,
-                        "method": data["method"],
-                        "fuzzy": data["fuzzy"],
-                        "ignore_language": data["ignore_language"],
-                    },
-                )
-                return Response(
-                    {
-                        "detail": "Translation upload has been queued.",
-                        "task_url": reverse(
-                            "api:task-detail", kwargs={"pk": task.id}, request=request
-                        ),
-                    },
-                    status=HTTP_202_ACCEPTED,
-                )
-            not_found, skipped, accepted, total = obj.handle_upload(
-                request,
+            task = queue_translation_upload(
+                obj,
+                user,
                 data["file"],
-                data["conflicts"],
-                author_name,
-                author_email,
-                data["method"],
-                data["fuzzy"],
-                ignore_language=data["ignore_language"],
+                {
+                    "conflicts": data["conflicts"],
+                    "author_name": author_name,
+                    "author_email": author_email,
+                    "method": data["method"],
+                    "fuzzy": data["fuzzy"],
+                    "ignore_language": data["ignore_language"],
+                },
             )
-        except PluralFormsMismatchError as error:
-            raise ValidationError(
-                {"file": "Plural forms do not match the language."}
-            ) from error
-        except FileParseError as error:
-            raise ValidationError(
-                {
-                    "file": get_upload_error_message(
-                        error,
-                        repo_urls=(obj.component.repo, obj.component.push),
-                        extra_paths=(obj.component.full_path,),
-                    )
-                }
-            ) from error
-        except FailedCommitError as error:
-            report_error("Upload error", project=obj.component.project)
-            raise ValidationError(
-                {
-                    "file": get_upload_error_message(
-                        error,
-                        repo_urls=(obj.component.repo, obj.component.push),
-                        extra_paths=(obj.component.full_path,),
-                    )
-                }
-            ) from error
-        except DatabaseError as error:
-            report_error("Upload error", print_tb=True, project=obj.component.project)
-            raise ValidationError(
-                {
-                    "file": get_upload_error_message(
-                        error,
-                        repo_urls=(obj.component.repo, obj.component.push),
-                        extra_paths=(obj.component.full_path,),
-                    )
-                }
-            ) from error
         except Exception as error:
             report_error("Upload error", print_tb=True, project=obj.component.project)
             raise ValidationError(
@@ -4783,15 +4709,13 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
             ) from error
 
         return Response(
-            data={
-                "not_found": not_found,
-                "skipped": skipped,
-                "accepted": accepted,
-                "total": total,
-                # Compatibility with older less detailed API
-                "result": accepted > 0,
-                "count": total,
-            }
+            {
+                "detail": "Translation upload has been queued.",
+                "task_url": reverse(
+                    "api:task-detail", kwargs={"pk": task.id}, request=request
+                ),
+            },
+            status=HTTP_202_ACCEPTED,
         )
 
     @extend_schema(
@@ -4826,6 +4750,10 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
         )
         queryset = ChangesFilterBackend().filter_queryset(request, queryset, self)
         page = self.paginate_queryset(queryset)
+        if page is None:
+            msg = "Changes endpoint requires pagination"
+            raise RuntimeError(msg)
+        page = Change.objects.preload_list(page)
 
         serializer = ChangeSerializer(page, many=True, context={"request": request})
 
@@ -4951,46 +4879,6 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
                 getattr(auto_permission, "reason", "Can not auto translate"),
             )
 
-        background_serializer = AutoTranslateBackgroundSerializer(data=request.data)
-        background_serializer.is_valid(raise_exception=True)
-        if background_serializer.validated_data["background"]:
-            return self.queue_autotranslate(request, translation, autoform)
-
-        auto = AutoTranslate(
-            user=get_request_user(request),
-            translation=translation,
-            q=autoform.cleaned_data["q"],
-            mode=autoform.cleaned_data["mode"],
-        )
-        component = autoform.cleaned_data["component"]
-        auto.perform(
-            auto_source=autoform.cleaned_data["auto_source"],
-            source_component_ids=(
-                [component.pk] if hasattr(component, "pk") else [component]
-            )
-            if component
-            else None,
-            engines=autoform.cleaned_data["engines"],
-            threshold=autoform.cleaned_data["threshold"],
-        )
-
-        result = sanitize_task_result(
-            "",
-            {
-                "message": auto.get_message(),
-                "errors": auto.get_errors(),
-                "_error_details": auto.get_error_details(),
-            },
-            cast("User", request.user),
-        )
-        return Response(
-            data={"details": result["message"], "errors": result["errors"]},
-            status=HTTP_200_OK,
-        )
-
-    def queue_autotranslate(
-        self, request: Request, translation: Translation, autoform: AutoForm
-    ) -> Response:
         task = auto_translate.delay(
             translation_id=translation.id,
             user_id=request.user.id,
@@ -5024,27 +4912,13 @@ class TranslationViewSet(MultipleFieldViewSet, DestroyModelMixin, AnnouncementsM
             status=HTTP_202_ACCEPTED,
         )
 
-    @extend_schema(
-        parameters=[
-            OpenApiParameter(
-                "background",
-                OpenApiTypes.BOOL,
-                OpenApiParameter.QUERY,
-                description=(
-                    "By default (false), delete the translation before returning "
-                    "204 No Content. Set to true to queue deletion and receive "
-                    "202 Accepted and a task_url. Eager execution returns 204 No Content."
-                ),
-            )
-        ],
-        responses=REMOVAL_RESPONSES,
-    )
+    @extend_schema(responses=REMOVAL_RESPONSES)
     def destroy(self, request: Request, *args, **kwargs):
         """Delete a translation."""
         instance = self.get_object()
         if not request.user.has_perm("translation.delete", instance):
             self.permission_denied(request, "Can not delete translation")
-        if background_requested(request) and not settings.CELERY_TASK_ALWAYS_EAGER:
+        if not settings.CELERY_TASK_ALWAYS_EAGER:
             task = remove_translation.delay(instance.pk, request.user.pk)
             return scheduled_operation_response(
                 request, task, "Translation deletion scheduled."
@@ -5114,6 +4988,8 @@ class LanguageViewSet(viewsets.ModelViewSet):
                 super().perform_destroy(instance)
         except DjangoValidationError as error:
             raise ValidationError(error.messages) from error
+        except ProtectedError as error:
+            raise ValidationError(str(LANGUAGE_IN_USE_MESSAGE)) from error
 
     @extend_schema(
         description="Return statistics for a language.",
@@ -5169,6 +5045,11 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
 
     request: AuthenticatedRequest  # type: ignore[assignment]
     pagination_class = LargePagination
+
+    def get_ordering(self) -> str | None:
+        if self.action == "suggestions":
+            return "-id"
+        return None
 
     queryset = Unit.objects.none()
     serializer_class = UnitWriteSerializer
@@ -5603,7 +5484,7 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
                 status=HTTP_200_OK,
             )
 
-        qs = unit.suggestion_set.load_votes().select_related("user").order()
+        qs = unit.suggestion_set.load_votes().select_related("user").order_by("-id")
         page = self.paginate_queryset(qs)
         serializer = SuggestionSerializer(page, context={"request": request}, many=True)
         return self.get_paginated_response(serializer.data)
@@ -5616,6 +5497,9 @@ class UnitViewSet(viewsets.ReadOnlyModelViewSet, UpdateModelMixin, DestroyModelM
 class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
     """Suggestions API."""
 
+    def get_ordering(self) -> str:
+        return "-id"
+
     queryset = Suggestion.objects.none()
     serializer_class = SuggestionSerializer
     pagination_class = LargePagination
@@ -5624,7 +5508,7 @@ class SuggestionViewSet(viewsets.ReadOnlyModelViewSet, DestroyModelMixin):
         return (
             Suggestion.objects.filter_access(self.request.user)
             .select_related("unit", "user", "unit__translation__component__project")
-            .order_by("-timestamp")
+            .order_by("-id")
             .load_votes()
         )
 
@@ -5791,7 +5675,7 @@ class ScreenshotViewSet(DownloadViewSet, viewsets.ModelViewSet):
             except FileNotFoundError as error:
                 msg = "File not found"
                 raise Http404(msg) from error
-            return FileResponse(
+            return IncrementalFileResponse(
                 handle,
                 content_type="application/binary",
                 as_attachment=True,
@@ -5969,6 +5853,9 @@ class ChangesFilterBackend(filters.DjangoFilterBackend):
 class ChangeViewSet(viewsets.ReadOnlyModelViewSet):
     """Changes API."""
 
+    def get_ordering(self) -> str:
+        return "-id"
+
     request: AuthenticatedRequest  # type: ignore[assignment]
     queryset = Change.objects.none()
     serializer_class = ChangeSerializer
@@ -6114,7 +6001,6 @@ class ComponentListViewSet(SensitiveSessionVerificationMixin, viewsets.ModelView
         description="Delete a category.",
         responses=REMOVAL_RESPONSES,
         parameters=[
-            DELETION_TRACKING_PARAMETER,
             OpenApiParameter(
                 "delete_memory",
                 type=OpenApiTypes.BOOL,
@@ -6178,13 +6064,12 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
             validate_category_removal(instance)
         except DjangoValidationError as error:
             raise ValidationError(error.messages) from error
-        background = background_requested(request)
         task = category_removal.delay(
             instance.pk,
             request.user.pk,
             get_delete_memory_option(request),
         )
-        if background and not settings.CELERY_TASK_ALWAYS_EAGER:
+        if not settings.CELERY_TASK_ALWAYS_EAGER:
             return scheduled_operation_response(
                 request, task, "Category deletion scheduled."
             )
@@ -6198,18 +6083,43 @@ class CategoryViewSet(viewsets.ModelViewSet, ReportsMixin, AnnouncementsMixin):
             self.permission_denied(
                 self.request, "Can not manage categories in this project"
             )
-        serializer.save()
+        try:
+            serializer.save()
+        except DjangoValidationError as error:
+            # The category tree was changed since validating the request
+            raise ValidationError(
+                error.message_dict if hasattr(error, "message_dict") else error.messages
+            ) from error
 
     def perform_update(self, serializer) -> None:
-        if not self.request.user.has_perm(
-            "project.edit",
-            serializer.validated_data.get("project", serializer.instance.project),
-        ):
-            self.permission_denied(
-                self.request, "Can not manage categories in this project"
-            )
         with locked_for_storage_move(serializer, ("slug", "project", "category")):
-            serializer.save()
+            user = cast("User", self.request.user)
+            user.clear_permissions_cache()
+            if not user.has_perm(
+                "project.edit", serializer.instance.project
+            ) or not user.has_perm(
+                "project.edit",
+                serializer.validated_data.get("project", serializer.instance.project),
+            ):
+                self.permission_denied(
+                    self.request, "Can not manage categories in this project"
+                )
+            try:
+                validate_restricted_project_move(
+                    serializer.instance,
+                    serializer.validated_data.get(
+                        "project", serializer.instance.project
+                    ),
+                    user,
+                )
+                serializer.save()
+            except DjangoValidationError as error:
+                # The category tree may have changed since request validation.
+                raise ValidationError(
+                    error.message_dict
+                    if hasattr(error, "message_dict")
+                    else error.messages
+                ) from error
 
     @extend_schema(
         description="""Return statistics for a category.""",
@@ -6400,7 +6310,7 @@ class Metrics(APIView):
     serializer_class = MetricsSerializer
 
     # pylint: disable-next=redefined-builtin
-    def get(self, request: Request, format=None):  # ruff: ignore[builtin-argument-shadowing]
+    def get(self, request: Request, format=None):  # ruff: ignore[builtin-parameter-shadowing]
         """Return server metrics."""
         data = get_server_metrics_data()
         if request.accepted_renderer.format == "openmetrics":
@@ -6430,7 +6340,7 @@ class Search(APIView):
         responses=SearchResultSerializer(many=True),
     )
     # pylint: disable-next=redefined-builtin
-    def get(self, request: Request, format=None):  # ruff: ignore[builtin-argument-shadowing]
+    def get(self, request: Request, format=None):  # ruff: ignore[builtin-parameter-shadowing]
         """Return site-wide search results as a list."""
         user = self.request.user
         projects = user.allowed_projects

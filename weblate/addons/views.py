@@ -248,6 +248,7 @@ class AddonList(PathViewMixin, ListView):
         result["object"] = target
         result["change_actions"] = Change.ACTIONS_ADDON
         if target is None:
+            result["management_page"] = "manage-addons"
             result["last_changes"] = (
                 Change.objects.filter(
                     action__in=Change.ACTIONS_ADDON,
@@ -442,6 +443,7 @@ class AddonList(PathViewMixin, ListView):
             template=["addons/addon_detail.html"],
             context={
                 "addon": integration_addon,
+                "management_page": "manage-addons" if obj is None else None,
                 "form": form,
                 "object": self.path_object,
                 "integration_instructions": integration_addon.get_integration_instructions(
@@ -503,6 +505,8 @@ class BaseAddonView(DetailView):
         result["object"] = (
             self.object.component or self.object.category or self.object.project
         )
+        if result["object"] is None:
+            result["management_page"] = "manage-addons"
         result["instance"] = self.object
         result["addon"] = self.object.addon if self.object.is_valid else None
         result["addon_name"] = self.object.addon_name
@@ -723,6 +727,7 @@ class AddonLogs(BaseAddonView):
         result["addon_activity_log"] = get_paginator(
             self.request,
             self.object.get_addon_activity_logs(),
+            max_page_limit=25,
         )
         return result
 

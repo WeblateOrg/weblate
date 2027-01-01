@@ -7,7 +7,9 @@ from __future__ import annotations
 import errno
 import os
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import sys
 import time
+from contextlib import suppress
 from datetime import timedelta
 from email.utils import parseaddr
 from itertools import chain
@@ -651,6 +653,37 @@ def check_filesystem_latency(
             )
         )
     return errors
+
+
+@register(deploy=True)
+def check_uwsgi_python_executable(
+    *,
+    app_configs: Sequence[AppConfig] | None,
+    databases: Sequence[str] | None,
+    **kwargs: object,
+) -> Iterable[CheckMessage]:
+    """Detect uWSGI using its own executable to launch Python helpers."""
+    if not sys.executable:
+        return []
+
+    executable = Path(sys.executable)
+    names = {executable.name}
+    with suppress(OSError, RuntimeError):
+        names.add(executable.resolve(strict=True).name)
+    if not any(name.startswith("uwsgi") for name in names):
+        return []
+
+    return [
+        weblate_check(
+            "weblate.W055",
+            gettext(
+                "uWSGI is configured to launch Weblate's Python helpers with "
+                "the uWSGI executable. Set py-executable to the absolute path "
+                "to your virtual environment's bin/python and restart uWSGI."
+            ),
+            DjangoWarning,
+        )
+    ]
 
 
 @register(deploy=True)

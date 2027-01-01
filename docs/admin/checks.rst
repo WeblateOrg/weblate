@@ -50,6 +50,17 @@ in the string. For example:
 
    placeholders:"special:value":"other value", regex:.*
 
+A flag list can contain up to 1,024 unquoted commas and colons in total.
+Separators between empty entries count toward this limit. Commas and colons
+inside quoted values do not count. The limit applies separately to each
+saved list. Effective flags can exceed it when Weblate combines inherited
+and local settings.
+
+If the combined list exceeds the limit, translation exports include the file
+and manual string flags only. If those also exceed the limit, Weblate exports
+only the file flags. When you import the file back into the same component,
+Weblate reapplies the settings and manual overrides.
+
 Both single and double quotes are accepted, special characters are being escaped using backslash:
 
 .. code-block:: text
@@ -188,6 +199,13 @@ replacements. Configurations or text exceeding these budgets fail the check
 with a rendering-limit message instead of being measured at a different
 threshold. New previews are clipped to 2,048 × 2,048 pixels. Existing cached
 previews can still be served.
+Negative character spacing can make the width of successive wrap candidates
+nonmonotonic; these are checked individually under a 512-measurement budget.
+
+Font checks measure and draw without hinting, so widths can differ slightly
+from hinted rendering on another device. Fonts for which FreeType ignores the
+no-hinting setting are rejected at upload and when loading previously stored
+files for rendering.
 
 
 .. _own-checks:
