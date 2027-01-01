@@ -137,6 +137,7 @@ LEGACY_REPOSITORY_LOCK_MAX_RETRIES = 3
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    from uuid import UUID
 
     from celery import Celery, Task
 
@@ -1515,7 +1516,7 @@ def _schedule_removal_propagation_rebuilds(
         .order_by("pk")
     )
     scheduled: set[tuple[int | str, str | None]] = set()
-    surviving_projects: dict[int, Project | None] = {}
+    surviving_projects: dict[UUID, Project | None] = {}
     for component in components.iterator():
         project = component.project
         if project.pk == exclude_project_id:
