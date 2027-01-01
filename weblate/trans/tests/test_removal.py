@@ -59,9 +59,7 @@ class RemovalAlertTest(RepoTestCase):
         Component.objects.exclude(pk__in=pks).update(
             allow_translation_propagation=False
         )
-        Component.objects.filter(pk__in=pks).update(
-            allow_translation_propagation=True
-        )
+        Component.objects.filter(pk__in=pks).update(allow_translation_propagation=True)
 
     def assert_removal_defers_alerts(self, kind: str) -> None:
         Screenshot.objects.bulk_create(
@@ -253,9 +251,7 @@ class RemovalAlertTest(RepoTestCase):
         third = self.create_po(name="Third", project=self.project)
         # self.linked lives in the survivor project and is deleted with
         # self.component, so that boundary loses a member too.
-        self.set_propagation(
-            self.component, other, third, self.survivor, self.linked
-        )
+        self.set_propagation(self.component, other, third, self.survivor, self.linked)
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
