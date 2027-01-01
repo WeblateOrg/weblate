@@ -23,6 +23,7 @@ from weblate.auth.permissions import check_permission
 from weblate.fonts.models import Font, FontGroup, FontOverride
 from weblate.lang import data, models
 from weblate.lang.models import Language, Plural
+from weblate.machinery.models import MachineryInstallation
 from weblate.memory.models import Memory
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import (
@@ -306,6 +307,40 @@ class LanguageMoveTest(LanguageMoveFixtures):
         Language.objects.move_language(self.source, self.target)
         self.assert_relations_moved(records, self.target)
 
+    def test_machinery_limits(self) -> None:
+        field = "allowed_target_languages"
+        workspace = self.workspace_fixture()
+        site = MachineryInstallation.objects.create(
+            engine="deepl", configuration={field: [self.source.code], "key": "test"}
+        )
+        paused = MachineryInstallation.objects.create(
+            engine="deepl",
+            workspace=workspace,
+            enabled=False,
+            configuration={
+                field: [self.source.code, self.target.code, self.unrelated.code]
+            },
+        )
+        local = MachineryInstallation.objects.create(
+            engine="deepl",
+            project=self.project,
+            configuration={field: [self.source.code]},
+        )
+        unrestricted = MachineryInstallation.objects.create(
+            engine="deepl", project=self.project, configuration={field: []}
+        )
+
+        Language.objects.move_language(self.source, self.target)
+
+        for installation in (site, paused, local, unrestricted):
+            installation.refresh_from_db()
+        self.assertEqual(site.configuration, {field: [self.target.code], "key": "test"})
+        self.assertEqual(
+            paused.configuration[field], [self.unrelated.code, self.target.code]
+        )
+        self.assertEqual(local.configuration[field], [self.target.code])
+        self.assertEqual(unrestricted.configuration[field], [])
+
     def test_move_existing_selections(self) -> None:
         records = self.populate_relations(self.target)
         Language.objects.move_language(self.source, self.target)
@@ -338,8 +373,14 @@ class LanguageMoveTest(LanguageMoveFixtures):
         self.component.new_lang = "add"
         self.component.save()
         self.component.add_new_language(self.target, None)
+        configuration = {"allowed_target_languages": [self.source.code]}
+        installation = MachineryInstallation.objects.create(
+            engine="deepl", project=self.project, configuration=configuration
+        )
         records = self.populate_relations()
         self.assert_move_skipped(records)
+        installation.refresh_from_db()
+        self.assertEqual(installation.configuration, configuration)
 
     def test_workflow_conflict(self) -> None:
         records = self.populate_relations()

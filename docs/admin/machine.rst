@@ -34,6 +34,18 @@ You can exclude an inherited installation, or all inherited installations of
 one service, in workspace or project settings. Pausing an installation keeps
 its configuration for later use.
 
+.. _machinery-allowed-target-languages:
+
+Use :guilabel:`Allowed target languages` in an installation's settings to limit
+:ref:`translation suggestions <machine-translation>` and
+:ref:`bulk automatic translation <auto-translation>`. For example, you can
+select Simplified Chinese (``zh_Hans``) for one installation and Traditional
+Chinese (``zh_Hant``) for another. Weblate checks the exact language code
+before mapping it to the provider's codes.
+
+Leave the field empty to allow all language pairs the service supports.
+This option is available only for services with editable settings.
+
 Select a service in the listing to open its details, settings, and controls.
 Installed services use their numeric installation ID in the detail-page URL.
 The detail page provides selectors to use in Automation workflows. Inherited
