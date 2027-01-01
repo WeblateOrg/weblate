@@ -40,6 +40,7 @@ Weblate 2027.1.0
 * Bound :ref:`automation <automation-workflows>` trigger approvals to the triggering text, including chained result scopes.
 * Required :ref:`verified e-mail addresses <api-users>` when changing the primary address through the REST API.
 * Bounded expanded translation memory text and import batch size for TMX files.
+* Protected repository boundaries during Django gettext extraction, including when source directories are excluded.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
 * Bounded Fluent HTML check work on repeated nested elements.
 * Rejected HTTP responses with multiple content encodings before decoding.
