@@ -2945,10 +2945,8 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             set(team.roles.values_list("name", flat=True)),
             set(restored_team.roles.values_list("name", flat=True)),
         )
-        self.assertEqual(
-            set(team.admins.values_list("username", flat=True)),
-            set(restored_team.admins.values_list("username", flat=True)),
-        )
+        # A legacy administrator with a language restriction retains the limit.
+        self.assertFalse(restored_team.admins.exists())
         self.assertEqual(
             set(team.user_set.values_list("username", flat=True)),
             set(restored_team.user_set.values_list("username", flat=True)),

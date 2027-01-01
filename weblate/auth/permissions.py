@@ -1574,7 +1574,10 @@ def check_team_edit_users(
 
     if check_team_edit(user, permission, obj):
         return True
-    if not isinstance(obj, Group) or obj.pk not in user.administered_group_ids:
+    if (
+        not isinstance(obj, Group)
+        or not user.effective_administered_groups().filter(pk=obj.pk).exists()
+    ):
         return False
     if obj.enforced_2fa and not (user.is_bot or user.profile.has_2fa):
         return False

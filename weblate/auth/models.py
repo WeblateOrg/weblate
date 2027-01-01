@@ -1426,7 +1426,6 @@ class User(AbstractBaseUser):
             "accessible_managed_projects",
             "visible_repository_conflict_ids",
             "global_permissions",
-            "administered_group_ids",
             "cached_memberships",
         )
         for name in perm_caches:
@@ -1800,10 +1799,6 @@ class User(AbstractBaseUser):
         """Suspend legacy conflicting grants until a manager resolves them."""
         limited = self.team_memberships.filter(limit_languages__isnull=False)
         return self.administered_group_set.exclude(pk__in=limited.values("group_id"))
-
-    @cached_property
-    def administered_group_ids(self):
-        return set(self.effective_administered_groups().values_list("id", flat=True))
 
     @cached_property
     def cached_memberships(self) -> list[CachedPermissionMembership]:
