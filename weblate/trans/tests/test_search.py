@@ -1128,7 +1128,7 @@ class SharedComponentScopeTest(ReusableViewTestCase):
         ):
             with self.subTest(path=path):
                 response = self.client.get(
-                    reverse("search", kwargs={"path": path}), {"q": "", "limit": 100}
+                    reverse("search", kwargs={"path": path}), {"q": "", "limit": "100"}
                 )
                 self.assertEqual(
                     set(response.context["page_obj"].object_list), set(expected)
@@ -1140,7 +1140,7 @@ class SharedComponentScopeTest(ReusableViewTestCase):
             translation__component=own, translation__language__code="cs"
         )
         self.assertTrue(own_units.exists())
-        response = self.client.get(self.search_url, {"q": "", "limit": 100})
+        response = self.client.get(self.search_url, {"q": "", "limit": "100"})
         listed = [unit.pk for unit in response.context["page_obj"].object_list]
         self.assertEqual(len(listed), len(set(listed)))
         self.assertEqual(
