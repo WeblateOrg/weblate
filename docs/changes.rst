@@ -49,6 +49,7 @@ Weblate 2027.1.0
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
 * Bounded the cost of matching closing tags in the MDX quality check.
 * Scoped user edit reverts to the project that currently owns the string.
+* Limited nesting and grouping in search queries to bound parsing work.
 * Shared one diff-rendering time budget across all forms of a translation.
 * Enforced public-only billing plans when moving categories through the REST API.
 * Applied repository validation deadlines to hostname resolution.
