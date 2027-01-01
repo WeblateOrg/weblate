@@ -401,6 +401,67 @@ class RemovalAlertTest(RepoTestCase):
             [remaining.pk],
         )
 
+    def test_category_glossary_component_name_workspace_scope(self) -> None:
+        # Under component_name scope the propagation rebuild is narrowed
+        # to the removed component's name, but check_glossary is
+        # project-wide: differently named survivors in the glossary's
+        # project still need the legacy full refresh, once each even
+        # when the category holds two glossaries. The same-name peer in
+        # the other workspace project only gets the narrow rebuild, and
+        # a differently named peer there gets neither.
+        workspace = Workspace.objects.create(
+            name="Removal glossary", propagation_scope="component_name"
+        )
+        Project.objects.filter(
+            pk__in=[self.project.pk, self.survivor.project.pk]
+        ).update(workspace=workspace)
+        for name in ("Glossary", "Terms"):
+            glossary = self.create_po(
+                name=name, project=self.project, category=self.category
+            )
+            Component.objects.filter(pk=glossary.pk).update(is_glossary=True)
+        remaining = self.create_po(name="Remaining", project=self.project)
+        disabled = self.create_po(name="Disabled", project=self.project)
+        peer = self.create_po(name="Peer", project=self.survivor.project)
+        self.assertNotEqual(remaining.name, self.component.name)
+        self.assertEqual(self.survivor.name, self.component.name)
+        self.set_propagation(self.component, remaining, self.survivor, peer)
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as update_checks,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            category_removal(self.category.pk, self.user.pk)
+        self.assertFalse(
+            Component.objects.filter(
+                pk__in=[self.component.pk, self.linked.pk]
+            ).exists()
+        )
+        self.assertEqual(
+            Component.objects.filter(
+                pk__in=[remaining.pk, disabled.pk, self.survivor.pk, peer.pk]
+            ).count(),
+            4,
+        )
+        self.assertEqual(
+            [
+                call.args[0].pk
+                for call in update_checks.call_args_list
+                if call.args[0].pk
+                in {remaining.pk, disabled.pk, self.survivor.pk, peer.pk}
+            ],
+            [remaining.pk, disabled.pk],
+        )
+        schedule.assert_called_once_with(
+            self.survivor.pk,
+            [],
+            ["inconsistent", "reused"],
+            batch_mode=True,
+            refresh_source_checks=True,
+        )
+
     def test_project_removal_rebuilds_workspace_boundary(self) -> None:
         # A workspace-scoped boundary is shared with the surviving project,
         # so deleting this project must still queue one rebuild for it even
