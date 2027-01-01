@@ -1515,6 +1515,12 @@ def _schedule_removal_propagation_rebuilds(
         .select_related("project__workspace")
         .order_by("pk")
     )
+    # check_glossary is neither propagating nor a batch check, so the
+    # rebuild below cannot refresh it after a glossary in the same batch
+    # is deleted; those boundaries need the full-check fallback instead.
+    removed_glossary = Component.objects.filter(
+        pk__in=batch.removed_component_ids, is_glossary=True
+    ).exists()
     scheduled: set[tuple[int | str, str | None]] = set()
     surviving_projects: dict[UUID, Project | None] = {}
     for component in components.iterator():
@@ -1545,7 +1551,15 @@ def _schedule_removal_propagation_rebuilds(
         if key in scheduled:
             continue
         scheduled.add(key)
-        schedule_propagation_rebuild(project, component.name)
+        # Clearing propagated warnings can also clear a survivor's source
+        # multiple_failures warning, so refresh dependent source checks
+        # in the same batch instead of leaving them for the next recheck.
+        schedule_propagation_rebuild(
+            project,
+            component.name,
+            refresh_source_checks=True,
+            refresh_all_checks=removed_glossary,
+        )
 
 
 @app.task(trail=False)

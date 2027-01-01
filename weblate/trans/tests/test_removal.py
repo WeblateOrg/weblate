@@ -285,7 +285,9 @@ class RemovalAlertTest(RepoTestCase):
         )
         for call in schedule.call_args_list:
             self.assertEqual(call.args[1:], ([], ["inconsistent", "reused"]))
-            self.assertEqual(call.kwargs, {"batch_mode": True})
+            self.assertEqual(
+                call.kwargs, {"batch_mode": True, "refresh_source_checks": True}
+            )
 
     def test_category_removal_queues_one_propagation_rebuild(self) -> None:
         second = self.create_po(
@@ -314,7 +316,44 @@ class RemovalAlertTest(RepoTestCase):
             [],
         )
         schedule.assert_called_once_with(
-            remaining.pk, [], ["inconsistent", "reused"], batch_mode=True
+            remaining.pk,
+            [],
+            ["inconsistent", "reused"],
+            batch_mode=True,
+            refresh_source_checks=True,
+        )
+
+    def test_category_removal_with_glossary_refreshes_all_checks(self) -> None:
+        # check_glossary depends on the removed glossary terms but is
+        # neither propagating nor a batch check, so a category holding
+        # both a glossary and an ordinary component must fall back to a
+        # full check run for the survivors, as removal did before.
+        glossary = self.create_po(
+            name="Glossary", project=self.project, category=self.category
+        )
+        Component.objects.filter(pk=glossary.pk).update(is_glossary=True)
+        remaining = self.create_po(name="Remaining", project=self.project)
+        self.set_propagation(self.component, remaining)
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as update_checks,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            category_removal(self.category.pk, self.user.pk)
+        self.assertFalse(
+            Component.objects.filter(pk__in=[self.component.pk, glossary.pk]).exists()
+        )
+        self.assertTrue(Component.objects.filter(pk=remaining.pk).exists())
+        schedule.assert_not_called()
+        self.assertEqual(
+            [
+                call.args[0].pk
+                for call in update_checks.call_args_list
+                if call.args[0].pk == remaining.pk
+            ],
+            [remaining.pk],
         )
 
     def test_project_removal_rebuilds_workspace_boundary(self) -> None:
@@ -349,7 +388,11 @@ class RemovalAlertTest(RepoTestCase):
             [],
         )
         schedule.assert_called_once_with(
-            self.survivor.pk, [], ["inconsistent", "reused"], batch_mode=True
+            self.survivor.pk,
+            [],
+            ["inconsistent", "reused"],
+            batch_mode=True,
+            refresh_source_checks=True,
         )
 
     def test_component_removal_custom_propagating_check_falls_back(self) -> None:
