@@ -29,7 +29,8 @@ Weblate 2027.1.0
 * Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
 * Added claim names, parameter names, and recognized failure reasons to :doc:`authentication provider <admin/auth>` logs.
 * Track :ref:`source issue reports <source-reviews>` with a persistent :ref:`check-source-issue` check across file formats.
-
+* Added :ref:`account removal diagnostics <account-removal-diagnostics>` and former account lookup in the management interface.
+* Cancel :setting:`automatic account removal <INACTIVE_ACCOUNT_EXPIRY>` when a user confirms a password reset.
 * Raised the default :ref:`rate limits <rate-limit>` to 120 interactive translation service requests and 60 editor submissions per minute. Reduced the default submission lockout to 60 seconds.
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
 * Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` to group nested source files, suggest exclusions and include components without translations.
