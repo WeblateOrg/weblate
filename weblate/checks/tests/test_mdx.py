@@ -224,12 +224,14 @@ class SafeMDXCheckTest(CheckTestCase):
         )
 
     def test_unmatched_closing_tags_keep_expression_context(self) -> None:
-        text = "<outer>" + "<item>" * 2000 + "</missing>" * 2000
+        # A reverse stack scan for every miss would compare 10 billion tags.
+        depth = 100_000
+        text = "<outer>" + "<item>" * depth + "</missing>" * depth
         text += "{before}</outer><item>{x}</item>{y}"
         self.assertEqual(
             list(self.check.get_jsx_expression_signatures(text)),
             [
-                ("text", "", ("outer",) + ("item",) * 2000, "{before}"),
+                ("text", "", ("outer",) + ("item",) * depth, "{before}"),
                 ("text", "", ("item",), "{x}"),
                 ("text", "", (), "{y}"),
             ],
