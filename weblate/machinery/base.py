@@ -1573,13 +1573,21 @@ class BatchMachineTranslation(DocVersionsMixin):
     def _update_incomplete_marker(
         result: UnitMemoryResultDict, plural_map: list[str], quality: list[int]
     ) -> None:
-        incomplete = any(
-            bool(source_text) and (plural >= len(quality) or not quality[plural])
-            for plural, source_text in enumerate(plural_map)
-        )
-        if incomplete:
+        # Later engines may have an unmappable source for a previously missing
+        # plural. Keep that requirement until a translation actually fills it.
+        required = result.get("missing_plurals", set()) | {
+            plural for plural, source_text in enumerate(plural_map) if source_text
+        }
+        missing = {
+            plural
+            for plural in required
+            if plural >= len(quality) or not quality[plural]
+        }
+        if missing:
+            result["missing_plurals"] = missing
             result["incomplete"] = True
-        elif plural_map:
+        else:
+            result.pop("missing_plurals", None)
             result.pop("incomplete", None)
 
     def batch_translate(

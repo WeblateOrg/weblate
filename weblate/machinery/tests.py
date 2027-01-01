@@ -779,6 +779,51 @@ class TargetLanguageFilteringTest(TestCase):
         self.assertEqual(download.call_args.args[:2], ("en", "de"))
 
 
+class PluralBatchTranslationTest(SimpleTestCase):
+    def test_partial_plural_pass_preserves_missing_requirements(self) -> None:
+        unit = make_unit(code="ru", source=["One", "Other"])
+        first = DummyTranslation({})
+        second = DummyTranslation({})
+        third = DummyTranslation({})
+        unmapped = make_unit(code="ru", source=["One", "Other"])
+        czech = make_language("cs")
+        alternate = make_unit(code="cs", target=["One", "Few", "Other"])
+
+        def result(text: str) -> list[dict[str, object]]:
+            return [{"text": text, "quality": 90, "service": "Dummy", "source": text}]
+
+        with (
+            patch.object(
+                PluralMapper,
+                "get_other_units",
+                return_value={unit.id_hash: alternate, unmapped.id_hash: alternate},
+            ),
+            patch.object(DummyTranslation, "get_languages", return_value=("en", "ru")),
+            patch.object(first, "_translate_sources") as first_response,
+            patch.object(second, "_translate_sources") as second_response,
+            patch.object(third, "_translate_sources") as third_response,
+        ):
+            first_response.return_value = [result("first"), [], result("last")]
+            first.batch_translate([unit])
+            self.assertEqual(unit.plural_map, ["Other"] * 3)
+            self.assertTrue(unit.machinery["incomplete"])
+
+            second_response.return_value = [[], [], []]
+            second.batch_translate([unit], source_language=czech)
+            self.assertEqual(unit.plural_map, ["Other", "", "Other"])
+            self.assertTrue(unit.machinery.get("incomplete"))
+            self.assertEqual(unit.machinery["translation"], ["first", "", "last"])
+
+            second_response.return_value = [result("first"), [], result("last")]
+            second.batch_translate([unmapped], source_language=czech)
+            self.assertFalse(unmapped.machinery.get("incomplete"))
+
+            third_response.return_value = [[], result("middle"), []]
+            third.batch_translate([unit])
+            self.assertFalse(unit.machinery.get("incomplete"))
+            self.assertEqual(unit.machinery["translation"], ["first", "middle", "last"])
+
+
 class MachineTranslationTest(BaseMachineTranslationTest):
     def test_translate_error_details(self) -> None:
         extracted: object
