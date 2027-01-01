@@ -34,7 +34,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-12-23 02:34+0000\n"
 "Last-Translator: Kaya Zeren <kayazeren@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Turkish <https://hosted.weblate.org/projects/weblate/"
@@ -505,6 +505,14 @@ msgstr "Parola sıfırlama onaylandı, parola kapatıldı."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "{method} ({name}) ile oturum açma yapılandırıldı."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1578,6 +1586,16 @@ msgstr "Bazı ayarlar içe aktarılamadı: %s"
 
 msgid "Your settings have been imported."
 msgstr "Ayarlarınız içe aktarıldı."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Tüm depolar temizlendi."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "Çeviri kaldırıldı."
 
 msgid "Could not remove user identity"
 msgstr "Kullanıcı kimliği kaldırılamadı"
@@ -6770,6 +6788,9 @@ msgstr "Dil sınırı yok"
 msgid "Enter a valid language code."
 msgstr "Geçerli bir dil kodu yazın."
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Dil adı"
 
@@ -7861,6 +7882,11 @@ msgstr "Proje dosyası"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Kişisel dosya"
+
+#, fuzzy, python-format
+#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr "Çeviri dosyası izin verilen en fazla %d bayt boyutunu aşıyor."
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9042,6 +9068,51 @@ msgstr "Bağlı bir oturum açma hesabı yok."
 msgid "Add sign-in method"
 msgstr "Oturum açma yöntemi ekle"
 
+#, fuzzy
+#| msgid "Active entries"
+msgid "Active sessions"
+msgstr "Kayıtları etkinleştir"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Keşfe göz at"
+
+msgid "IP address"
+msgstr "IP adresi"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Oturum aç"
+
+#, fuzzy
+#| msgid "Daily activity"
+msgid "Last activity"
+msgstr "Günlük etkinlik"
+
+#, fuzzy
+#| msgctxt "Plural type"
+#| msgid "Unknown"
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "İletişim formunu aç"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "Geçerli bağlantılar"
+
+msgid "Sign out"
+msgstr "Oturumu kapat"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "API erişimi"
 
@@ -9118,9 +9189,6 @@ msgstr "Denetim günlüğü"
 
 msgid "When"
 msgstr "Ne zaman"
-
-msgid "IP address"
-msgstr "IP adresi"
 
 msgid "User agent"
 msgstr "Kullanıcı uygulaması"
@@ -10359,9 +10427,6 @@ msgstr "Faturalama özeti"
 
 msgid "Translation memory"
 msgstr "Çeviri belleği"
-
-msgid "Sign out"
-msgstr "Oturumu kapat"
 
 msgid "Help"
 msgstr "Yardım"
@@ -13329,6 +13394,21 @@ msgstr "Kişisel anahtarı indir"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "Kişisel anahtar, uzak yedekleme deposuna erişmek için gereklidir."
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "Yönetilen ad"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Yönetim"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Gezinmeyi aç/kapat"
+
 msgid "SSH keys"
 msgstr "SSH anahtarları"
 
@@ -15180,6 +15260,11 @@ msgstr "%(project)s projesini izlemeye başla"
 msgid "Watch component %(component)s"
 msgstr "%(component)s bileşenini izlemeye başla"
 
+#, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Weblate sitesine git"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr "Weblate hesabınızın parolasını sıfırlamaya geçmek üzeresiniz."
@@ -15702,6 +15787,21 @@ msgstr ""
 "Bu bileşen, depo erişimi ve çekme istekleri için Weblate GitHub App "
 "kullanabilir."
 
+#, fuzzy
+#| msgid "Back to connections"
+msgid "Manage GitLab connections"
+msgstr "Bağlantılara dön"
+
+#, fuzzy
+#| msgid ""
+#| "Ask your project administrator to coordinate access with the repository "
+#| "owner."
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+"Proje yöneticinizden depo sahibi ile erişim izinlerini düzenlemesini isteyin."
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16090,6 +16190,11 @@ msgid "Start from scratch"
 msgstr "Sıfırdan başlayarak"
 
 msgid "From GitHub"
+msgstr "GitHub üzerinden"
+
+#, fuzzy
+#| msgid "From GitHub"
+msgid "From GitLab"
 msgstr "GitHub üzerinden"
 
 msgid "Create component"
@@ -17086,6 +17191,11 @@ msgstr "Bağlantılara dön"
 msgid "Connected accounts"
 msgstr "Bağlı hesaplar"
 
+#, fuzzy
+#| msgid "GitHub host"
+msgid "GitLab host"
+msgstr "GitHub sunucusu"
+
 msgid "Provider ID"
 msgstr "Hizmet sağlayıcı kimliği"
 
@@ -17094,6 +17204,11 @@ msgstr "Depolar"
 
 msgid "No connected accounts yet."
 msgstr "Henüz bağlanmış bir hesap yok."
+
+#, fuzzy
+#| msgid "Create a workspace before connecting a GitHub account."
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Bir GitHub hesabı bağlamadan önce bir çalışma alanı oluşturun."
 
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "Bir GitHub hesabı bağlamadan önce bir çalışma alanı oluşturun."
@@ -17104,6 +17219,11 @@ msgid ""
 msgstr ""
 "Bir hesabın bağlanabilmesi için önce bir site yöneticisinin bu sunucu için "
 "bir GitHub App kaydetmesi gerekiyor."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Bir çalışma alanı sahibinden bir GitHub hesabı bağlamasını isteyin."
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17175,6 +17295,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "%(hostname)s üzerine kur"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub account: %(login)s"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Bağlı GitHub hesabı: %(login)s"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr "Bağlı GitHub hesabı: %(login)s"
@@ -17195,6 +17320,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub kurulum kimliği"
 
+msgid "Access"
+msgstr "Erişim"
+
 msgid "Repositories updated"
 msgstr "Depolar güncellendi"
 
@@ -17204,8 +17332,16 @@ msgstr "Kullanılabilecek depolar"
 msgid "Visibility"
 msgstr "Görünürlük"
 
-msgid "Import"
-msgstr "İçe aktar"
+#, fuzzy
+#| msgid ""
+#| "No repositories found. Click 'Refresh repositories' to fetch the list "
+#| "from GitHub."
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
+"Herhangi bir depo bulunamadı. Listeyi GitHub üzerinden almak için 'Depoları "
+"yenile' üzerine tıklayın."
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17217,10 +17353,15 @@ msgstr ""
 msgid "Weblate GitHub Apps"
 msgstr "Weblate GitHub Apps"
 
+#, fuzzy
+#| msgid ""
+#| "No code-hosting app is registered yet. Use the button above to create one "
+#| "with the right permissions and webhook URL already filled in — Weblate "
+#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 "Henüz bir kod barındırma uygulaması kaydedilmemiş. Doğru izinleri ve zaten "
 "doldurulmuş internet kancası adresi olan bir tane oluşturmak için yukarıdaki "
@@ -17237,90 +17378,36 @@ msgstr ""
 "bilgilerini sağlar. Depoları o hesap ile içe aktarmak için her uygulamaya "
 "bir hesap bağlayın."
 
-msgid "No code-hosting app is registered yet."
+#, fuzzy
+#| msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Henüz bir kod barındırma uygulaması kaydedilmemiş."
-
-msgid "Remove app"
-msgstr "Uygulamayı kaldır"
-
-msgid "Remove connected accounts first."
-msgstr "Önce bağlı hesapları kaldırın."
-
-msgid "App ID"
-msgstr "Uygulama kimliği"
-
-msgid "Remove Weblate GitHub App?"
-msgstr "Weblate GitHub App kaldırılsın mı?"
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-"Bu işlem, <code>%(host)s</code> üzerindeki <code>%(slug)s</code> uygulaması "
-"için kaydedilmiş kimlik doğrulama bilgilerini siler."
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-"Uygulamanın kendisi GitHub üzerinde kurulu kalır. Artık gerek duymuyorsanız "
-"ayrıca GitHub üzerinden de silin."
-
-#, python-format
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Bir bağlı hesap"
-msgstr[1] "%(count)s bağlı hesap"
-
-msgid "View connections"
-msgstr "Bağlantıları görüntüle"
 
 msgid "View all connections"
 msgstr "Tüm bağlantıları görüntüle"
 
-msgid "From connected account"
-msgstr "Bağlı hesaptan"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "GitLab applications"
+msgstr "Uygulamayı yetkilendir"
 
-msgid "Import from connected account"
-msgstr "Bağlı hesaptan içe aktar"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "Register GitLab application"
+msgstr "Uygulamayı yetkilendir"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
-"Bir hesabı bağlamadan önce çalışma alanı olan bir proje seçin. Kod "
-"barındırma hesapları çalışma alanlarına bağlanır."
 
-msgid "Refresh"
-msgstr "Yenile"
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Henüz bir kimlik doğrulama uygulaması kaydedilmemiş."
 
-msgid "Repositories from these accounts"
-msgstr "Bu hesapların depoları"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-"İçe aktarılacak bir depo seçin. Bu işlem, bileşen oluşturma formunu depo "
-"adresi ve dal ile önceden dolduracaktır."
-
-msgid "No repositories available from connected accounts."
-msgstr "Bağlı hesaplarda bir depo yok."
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-"Bir kuruluş veya kullanıcı hesabını bağlamak için Weblate GitHub App kurun."
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr "Bir çalışma alanı sahibinden bir GitHub hesabı bağlamasını isteyin."
-
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Weblate GitHub App bu Weblate kopyasında kayıtlı değil."
-
-msgid "Try refreshing the repository list."
-msgstr "Depo listesini yenilemeyi deneyin."
+#, fuzzy
+#| msgid "View all connections"
+msgid "View all GitLab connections"
+msgstr "Tüm bağlantıları görüntüle"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -17388,25 +17475,132 @@ msgstr "Aramanızla eşleşen bir bağlı çalışma alanı yok."
 msgid "Migrate all eligible components across workspaces"
 msgstr "Çalışma alanlarındaki uygun tüm bileşenleri aktar"
 
+#, fuzzy
+#| msgid "Connect GitHub account"
+msgid "Connect GitLab account"
+msgstr "GitHub hesabı bağla"
+
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace_name)s"
+msgid "Connect GitLab to %(name)s"
+msgstr "%(workspace_name)s ile bir GitHub hesabını bağlayın"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Etiket adı"
+
+#, fuzzy
+#| msgid "Choose cleanup actions"
+msgid "Choose a namespace"
+msgstr "Temizleme işlemlerini seçin"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Bağlanabilirlik"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connect or update GitHub account"
+msgid "Register or update GitLab application"
+msgstr "GitHub hesabına bağlanın veya güncelleyin"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Kod barındırma bağlantıları için bir çalışma alanı seçin"
 
-msgid "Remove connected account?"
-msgstr "Bağlı hesap kaldırılsın mı?"
+msgid "From connected account"
+msgstr "Bağlı hesaptan"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
-msgstr ""
-"Bu işlem, bağlı hesabı <code>%(login)s</code> Weblate üzerinden kaldırır."
+msgid "Import from connected account"
+msgstr "Bağlı hesaptan içe aktar"
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
 msgstr ""
-"Başka hiçbir Weblate çalışma alanı bu bağlantıyı kullanmıyorsa, Weblate "
-"GitHub App da GitHub üzerinden kaldırılır. Yeniden bağlamak için uygulamanın "
-"yeniden GitHub üzerine kurulması gerekir."
+"Bir hesabı bağlamadan önce çalışma alanı olan bir proje seçin. Kod "
+"barındırma hesapları çalışma alanlarına bağlanır."
+
+msgid "Repositories from these accounts"
+msgstr "Bu hesapların depoları"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
+msgstr ""
+"İçe aktarılacak bir depo seçin. Bu işlem, bileşen oluşturma formunu depo "
+"adresi ve dal ile önceden dolduracaktır."
+
+msgid ""
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr "Bağlı hesaplarda bir depo yok."
+
+#, fuzzy
+#| msgid "A site administrator needs to register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr "Önce bir site yöneticisi bir kod barındırma uygulaması kaydetmelidir."
+
+#, fuzzy
+#| msgid ""
+#| "Connect or update the GitHub App to grant access to the remaining "
+#| "repositories."
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr "Kalan depoları erişmek için GitHub App ile bağlayın veya güncelleyin."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr "Bir çalışma alanı sahibinden bir GitHub hesabı bağlamasını isteyin."
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+"Bir kuruluş veya kullanıcı hesabını bağlamak için Weblate GitHub App kurun."
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Bir çalışma alanı sahibinden bir GitHub hesabı bağlamasını isteyin."
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Weblate GitHub App bu Weblate kopyasında kayıtlı değil."
+
+msgid "Try refreshing the repository list."
+msgstr "Depo listesini yenilemeyi deneyin."
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Bağlantıyı kes"
+
+msgid "Refresh"
+msgstr "Yenile"
 
 #, python-format
 msgid "The following component will lose access to its repository:"
@@ -17421,6 +17615,106 @@ msgid_plural "and %(counter)s more components"
 msgstr[0] "ve %(counter)s diğer bileşen"
 msgstr[1] "ve %(counter)s diğer bileşen"
 
+msgid "Remove connected account?"
+msgstr "Bağlı hesap kaldırılsın mı?"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+"Bu işlem, bağlı hesabı <code>%(login)s</code> Weblate üzerinden kaldırır."
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+"Başka hiçbir Weblate çalışma alanı bu bağlantıyı kullanmıyorsa, Weblate "
+"GitHub App da GitHub üzerinden kaldırılır. Yeniden bağlamak için uygulamanın "
+"yeniden GitHub üzerine kurulması gerekir."
+
+msgid "Remove app"
+msgstr "Uygulamayı kaldır"
+
+msgid "Remove connected accounts first."
+msgstr "Önce bağlı hesapları kaldırın."
+
+msgid "App ID"
+msgstr "Uygulama kimliği"
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Çeviri kaldırıldı"
+
+msgid "Remove Weblate GitHub App?"
+msgstr "Weblate GitHub App kaldırılsın mı?"
+
+#, fuzzy, python-format
+#| msgid ""
+#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
+#| "<code>%(host)s</code>."
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+"Bu işlem, <code>%(host)s</code> üzerindeki <code>%(slug)s</code> uygulaması "
+"için kaydedilmiş kimlik doğrulama bilgilerini siler."
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+"Bu işlem, <code>%(host)s</code> üzerindeki <code>%(slug)s</code> uygulaması "
+"için kaydedilmiş kimlik doğrulama bilgilerini siler."
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+"Uygulamanın kendisi GitHub üzerinde kurulu kalır. Artık gerek duymuyorsanız "
+"ayrıca GitHub üzerinden de silin."
+
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Bir bağlı hesap"
+msgstr[1] "%(count)s bağlı hesap"
+
+msgid "View connections"
+msgstr "Bağlantıları görüntüle"
+
+#, fuzzy
+#| msgid "TLS credentials"
+msgid "Update credentials"
+msgstr "TLS kimlik doğrulama bilgileri"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "İnterlingua"
+
+msgid "Import"
+msgstr "İçe aktar"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "Webhook registered"
+msgstr "Kaydedilmemiş"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "No webhook registered"
+msgstr "Kaydedilmemiş"
+
 msgid "Find a workspace"
 msgstr "Çalışma alanı bul"
 
@@ -17430,15 +17724,28 @@ msgstr "Aramanızla eşleşen bir çalışma alanı yok."
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr "Önce bir site yöneticisi bir kod barındırma uygulaması kaydetmelidir."
 
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 "Depoları içe aktarmak ve var olan bileşenleri aktarmak için bağlı hesapları "
 "kullanın."
 
 msgid "Migrate all eligible components"
 msgstr "Uygun tüm bileşenleri aktar"
+
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
+msgid "Use a connected GitLab account to import repositories."
+msgstr ""
+"Depoları içe aktarmak ve var olan bileşenleri aktarmak için bağlı hesapları "
+"kullanın."
 
 msgid "Code-hosting app"
 msgstr "Kod barındırma uygulaması"
@@ -17455,6 +17762,12 @@ msgstr ""
 "%(hostname)s için kod barındırma uygulaması kimlik doğrulama bilgileri "
 "kayıtlı değil. Var olan bağlı hesaplar kaldırılabilir, ancak bir site "
 "yöneticisi uygulamayı yeniden kaydedene kadar yeni hesaplar bağlanamaz."
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
+msgstr ""
 
 msgid "Invitations"
 msgstr "Davetler"
@@ -17559,6 +17872,15 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr "Faturalama ile ilişkili bir çalışma alanı kaldırılamaz."
+
+#, fuzzy
+#| msgid ""
+#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
+#| "credentials."
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr ""
+"Uygulama kimlik doğrulama bilgilerini kaldırmadan önce %(hostname)s "
+"üzerindeki bağlı GitHub hesaplarını kaldırın."
 
 msgid "I understand the consequences, delete this workspace"
 msgstr "Sonuçları anladım. Bu çalışma alanını sil"
@@ -18366,6 +18688,11 @@ msgstr "Eşleşen bir dosya maskesi yok."
 msgid "Inexistent files."
 msgstr "Var olmayan dosyalar."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Bu çevirinin düzenlemesi gerekiyor."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr "Bu bileşen Weblate GitHub App bütünleştirmesi ile birleştirilebilir."
 
@@ -18734,6 +19061,11 @@ msgid ""
 "preview."
 msgstr "Depo tarama sırası, ön izlemedeki yinelenen çevirilerle eşleşmiyor."
 
+#, fuzzy
+#| msgid "You cannot use GitHub App installations in this workspace."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Bu çalışma alanında GitHub App kurulumlarını kullanamazsınız."
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr "Bu çalışma alanında GitHub App kurulumlarını kullanamazsınız."
 
@@ -18935,6 +19267,14 @@ msgstr "Keşif yapılandırması"
 #, python-format
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "%(setting)s kalıbı görelleştirilemedi: %(error)s"
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because the repository contains too many "
+#| "paths."
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr "Depoda çok fazla yol bulunduğundan bileşen keşfi durduruldu."
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -19936,9 +20276,6 @@ msgstr ""
 "gereklidir. Çeviri onaylama özelliğini kapatmadan önce lütfen farklı bir "
 "işleme ilkesi seçin."
 
-msgid "Access"
-msgstr "Erişim"
-
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
@@ -20054,6 +20391,11 @@ msgid ""
 msgstr ""
 "Çevirinin kaynak dilin aynısı olarak, değiştirilmeden kalması gerekiyorsa bu "
 "seçeneği işaretleyin."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr "Bir sözlük kaydı, aynı dilde hem çevrilemez hem de yasaklanmış olamaz."
 
 msgid "Invalid string selection!"
 msgstr "Dizge seçimi geçersiz!"
@@ -21852,11 +22194,6 @@ msgstr ""
 "%(current)s olarak değişti. Düzenleyiciyi yeniden yükleyin ve kaydetmeden "
 "önce değişikliklerinizi gözden geçirin."
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr "Bir sözlük kaydı, aynı dilde hem çevrilemez hem de yasaklanmış olamaz."
-
 msgid "Unmark as untranslatable for all languages"
 msgstr "Tüm diller için çevrilemez olarak imle"
 
@@ -22457,9 +22794,6 @@ msgstr "Proje sorumlularına yeni bir çeviri isteği gönderildi."
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr "Tüm diller eklendi. Çeviri güncellemeleri sürüyor."
-
-msgid "User not found."
-msgstr "Kullanıcı bulunamadı."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "Önerileri kabul etme izniniz yok."
@@ -23899,6 +24233,11 @@ msgstr ""
 "Müşteri hizmetleri bu e-posta adresini reddetti. Lütfen kontrol edin ya da "
 "başka bir adres yazın."
 
+#, fuzzy
+#| msgid "The ZIP file contains too much uncompressed data."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "ZIP dosyasında çok fazla sıkıştırılmamış veri var."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP dosyasında geçersiz bir yol var: {path}"
@@ -24327,6 +24666,20 @@ msgstr ""
 "Burada herkese açık ifadesi, uygulamanın yalnızca sahibi ile sınırlı "
 "olmadığı anlamına gelir. Uygulama GitHub Marketplace üzerinde listelenmez."
 
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "Application ID"
+msgstr "Uygulama adı"
+
+msgid "Secret"
+msgstr "Parola"
+
+#, fuzzy
+#| msgid "Enter a valid GitHub host."
+msgid "Enter a valid GitLab host."
+msgstr "Geçerli bir GitHun sunucusu yazın."
+
 msgid "This will force push changes to the upstream repository."
 msgstr "Bu işlem değişikliklerin üst kaynaktaki depoya itilmesini dayatır."
 
@@ -24444,6 +24797,107 @@ msgid ""
 "workspace."
 msgstr ""
 "Depo, bu çalışma alanı için bağlı bir GitHub hesabından kullanılamıyor."
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "Proje erişim kontrolü"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Kişisel API anahtarı"
+
+#, fuzzy
+#| msgid "Authorization code"
+msgid "Reauthorization required"
+msgstr "Yetkilendirme kodu"
+
+#, fuzzy
+#| msgid "Revoke access"
+msgid "Revoked"
+msgstr "Yetkiyi geri al"
+
+#, fuzzy
+#| msgid "GitHub (via Weblate GitHub app)"
+msgid "GitLab (via Weblate integration)"
+msgstr "GitHub (Weblate GitHub App ile)"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "GitLab application saved."
+msgstr "Uygulama adı"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "Bir çeviri bileşeni kaldırıldı."
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Kimlik doğrulaması iptal edildi."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+#, fuzzy
+#| msgid "This filter requires a list, tuple, or string."
+msgid "This integration requires GitLab 19.1 or later."
+msgstr "Bu süzgeç için bir liste, demet veya dizge gerekir."
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Hesap silme işlemini onayla"
+
+#, fuzzy
+#| msgid "Could not detect translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Depodaki çeviri dosyaları algılanamadı."
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Bu dizge zaten var gibi görünüyor."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Bu hesap etkin değil."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Adresin etki alanı çözümlenemedi."
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Depo yeniden yerleştirildi"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "Bu işlem değişiklikleri Mercurial üst kaynak deposuna iter."
@@ -25211,6 +25665,14 @@ msgstr "Raporlar"
 msgid "Weblate status"
 msgstr "Weblate durumu"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Oluştur"
+
+msgid "Maintenance"
+msgstr "Bakım"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -25383,6 +25845,9 @@ msgstr "Çalışma alanı kullanıldığı için kaldırılamaz."
 
 msgid "The workspace has been removed."
 msgstr "Çalışma alanı kaldırıldı."
+
+#~ msgid "User not found."
+#~ msgstr "Kullanıcı bulunamadı."
 
 #~ msgid ""
 #~ "Use Django template syntax. This template must include {{ component }}."
@@ -26069,9 +26534,6 @@ msgstr "Çalışma alanı kaldırıldı."
 #~ "progress."
 #~ msgstr "Tüm depolar sıfırlandı. Çeviri güncellemeleri sürüyor."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Tüm depolar temizlendi."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -26363,9 +26825,6 @@ msgstr "Çalışma alanı kaldırıldı."
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "%s kullanıcısı fatura yöneticiliğinden kaldırıldı."
 
-#~ msgid "Revoke access"
-#~ msgstr "Yetkiyi geri al"
-
 #~ msgid "Add admin"
 #~ msgstr "Yönetici ekle"
 
@@ -26408,9 +26867,6 @@ msgstr "Çalışma alanı kaldırıldı."
 
 #~ msgid "Add team"
 #~ msgstr "Takım ekle"
-
-#~ msgid "The ZIP file contains too much uncompressed data."
-#~ msgstr "ZIP dosyasında çok fazla sıkıştırılmamış veri var."
 
 #~ msgid "Verification failed. Try again later."
 #~ msgstr "Doğrulanamadı. Lütfen bir süre sonra yeniden deneyin."
@@ -26619,9 +27075,6 @@ msgstr "Çalışma alanı kaldırıldı."
 #~ msgid_plural "%(count)s hours from now"
 #~ msgstr[0] "şu andan itibaren %(count)s saat"
 #~ msgstr[1] "şu andan itibaren %(count)s saat"
-
-#~ msgid "Secret"
-#~ msgstr "Parola"
 
 #~ msgid "A Base64 encoded string"
 #~ msgstr "Base64 ile kodlanmış bir dizge"
@@ -27115,9 +27568,6 @@ msgstr "Çalışma alanı kaldırıldı."
 #~ msgid "Parse error"
 #~ msgstr "İşleme sorunu"
 
-#~ msgid "Removed translation"
-#~ msgstr "Çeviri kaldırıldı"
-
 #~ msgid "Changed visibility"
 #~ msgstr "Görünürlük değiştirildi"
 
@@ -27353,9 +27803,6 @@ msgstr "Çalışma alanı kaldırıldı."
 
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr "Hızlı ilerlemeden uzak depodan değişiklikleri çek"
-
-#~ msgid "Maintenance"
-#~ msgstr "Bakım"
 
 #~ msgid ""
 #~ "No projects in this billing. You might have other billings with projects "
@@ -27762,9 +28209,6 @@ msgstr "Çalışma alanı kaldırıldı."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Bulunan kusur denetimi"
-
-#~ msgid "Daily activity"
-#~ msgstr "Günlük etkinlik"
 
 #~ msgid "Weekly activity"
 #~ msgstr "Haftalık etkinlik"
@@ -28272,9 +28716,6 @@ msgstr "Çalışma alanı kaldırıldı."
 
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "%(project)s projesinde yeni beyaz tahta iletisi"
-
-#~ msgid "Project access control"
-#~ msgstr "Proje erişim kontrolü"
 
 #~ msgid "Import existing translations"
 #~ msgstr "Var olan çevirileri içe aktar"
@@ -30045,9 +30486,6 @@ msgstr "Çalışma alanı kaldırıldı."
 
 #~ msgid "Herero"
 #~ msgstr "Hereroca"
-
-#~ msgid "Interlingua"
-#~ msgstr "İnterlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "Endonezce"
