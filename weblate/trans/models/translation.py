@@ -2757,6 +2757,30 @@ class Translation(
                     % {"language": code, "expected": expected.code}
                 )
 
+    def validate_source_upload_review(
+        self, user: User, store: TranslationFormat
+    ) -> None:
+        from weblate.auth.permissions import check_approved_unit_changes  # ruff: ignore[import-outside-top-level]
+
+        # A bilingual source upload drops any identity no longer present,
+        # including a changed plural form with an unchanged singular.
+        incoming = {(unit.context, unit.source) for unit in store.content_units}
+        removed = (
+            pk
+            for pk, context, source in self.unit_set.values_list(
+                "pk", "context", "source"
+            ).iterator()
+            if (context, source) not in incoming
+        )
+        for batch in batched(removed, 1000):
+            denied = check_approved_unit_changes(
+                user, Unit.objects.filter(source_unit_id__in=batch)
+            )
+            if denied is not None:
+                raise FileParseError(
+                    gettext("Only reviewers can change approved strings.")
+                )
+
     def handle_source(
         self,
         request: AuthenticatedHttpRequest,
@@ -2790,6 +2814,7 @@ class Translation(
             self.validate_upload_language(store, source=True)
         self.validate_upload_text_length(store)
         with component.repository.lock, source_operation(component):
+            self.validate_source_upload_review(request.user, store)
             # Commit pending changes
             try:
                 component.commit_pending("source update", author)
