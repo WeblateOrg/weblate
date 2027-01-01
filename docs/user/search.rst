@@ -6,6 +6,10 @@ Searching
 Results while translating
 +++++++++++++++++++++++++
 
+Select a string in the search results to open it in your preferred
+:guilabel:`Translation editor mode`. The :guilabel:`Translate` button uses
+the same preference and keeps the search filters and sort order.
+
 The translation editor keeps the current search results while you translate.
 For example, translating an untranslated string does not remove it from the
 list, so you can navigate back to it. Reloading a page with a saved position

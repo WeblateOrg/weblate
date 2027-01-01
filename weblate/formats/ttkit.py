@@ -681,6 +681,11 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
     ) -> str | multistring:
         return key
 
+    @cached_property
+    def _validate_source_key(self) -> Callable[[str], None]:
+        """Share the parsed target index and padding budget across queued writes."""
+        return self.get_new_context_validator()
+
     def create_unit(
         self,
         key: str,
@@ -729,7 +734,9 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
         elif self.set_context_bilingual and key:
             unit.setcontext(key)
         elif isinstance(unit, BaseJsonUnit):
-            # Bilingual JSON
+            # Recheck source-derived keys when writing previously queued units.
+            if self.has_hierarchical_contexts:
+                self._validate_source_key(str(initial_source))
             unit.setid(initial_source)
 
         if self.use_settarget and self.source_language:
@@ -3077,12 +3084,7 @@ class JSONFormat[S: JsonFile, U: BaseJsonUnit, T: JSONUnit](DictStoreFormat[S, U
         return "json"
 
 
-class JSONNestedFormat(JSONFormat):
-    # Translators: File format name
-    name = gettext_lazy("JSON nested structure file")
-    format_id = "json-nested"
-    loader = JsonNestedFile
-    autoload: tuple[str, ...] = ()
+class HierarchicalContextMixin(ContextIdValidationMixin):
     has_hierarchical_contexts = True
     max_context_length = 65536
     max_depth = 32
@@ -3091,14 +3093,18 @@ class JSONNestedFormat(JSONFormat):
     @classmethod
     def bounded_context_parts(cls, context: str) -> list[tuple[str, str | int]]:
         """Parse a key only after a cheap bound on path allocation."""
+        separator = cls.get_class().UnitClass.IdClass.KEY_SEPARATOR  # type: ignore[attr-defined]
+        # Bound both kinds of path segments before parsing. YAML uses
+        # the same separator before keys and indices, so avoid counting twice.
         if (
             len(context) > cls.max_context_length
-            or context.count(".") + context.count("[") >= cls.max_depth
+            or context.removeprefix(separator).count(separator) >= cls.max_depth
+            or context.count("[") > cls.max_depth
         ):
-            raise ValidationError(gettext("The JSON key is too deeply nested."))
+            raise ValidationError(gettext("The key is too deeply nested."))
         parts = cls.parse_new_context_id(context).parts
         if len(parts) > cls.max_depth:
-            raise ValidationError(gettext("The JSON key is too deeply nested."))
+            raise ValidationError(gettext("The key is too deeply nested."))
         return parts
 
     @classmethod
@@ -3122,7 +3128,7 @@ class JSONNestedFormat(JSONFormat):
             gap = max(index - size, 0)
             if gap > remaining:
                 raise ValidationError(
-                    gettext("The JSON key leaves too many empty list entries.")
+                    gettext("The key leaves too many empty list entries.")
                 )
             remaining -= gap
             if index >= size:
@@ -3144,7 +3150,7 @@ class JSONNestedFormat(JSONFormat):
             self.bounded_context_parts(pending_context)
         super().validate_new_context(context, pending_contexts=pending, unit=unit)
         sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
-        for existing in self.all_store_units:
+        for existing in cast("TTKitFormat", self).all_store_units:
             if existing is unit:
                 # setid() removes this unit from its old list position.
                 continue
@@ -3163,10 +3169,10 @@ class JSONNestedFormat(JSONFormat):
     def get_new_context_validator(
         self, pending_contexts: Iterable[str] | None = None
     ) -> Callable[[str], None]:
-        """Apply nested JSON depth and list-gap limits to batched additions."""
+        """Apply key depth and list-gap limits to batched additions."""
         pending = list(pending_contexts or ())
         sizes: dict[tuple[tuple[str, str | int], ...], int] = {}
-        for existing in self.all_store_units:
+        for existing in cast("TTKitFormat", self).all_store_units:
             parts = existing.get_unitid().parts[: self.max_depth]
             for position, (_element, index) in enumerate(parts):
                 if isinstance(index, int):
@@ -3202,6 +3208,14 @@ class JSONNestedFormat(JSONFormat):
         return validate_batch_context
 
 
+class JSONNestedFormat(HierarchicalContextMixin, JSONFormat):
+    # Translators: File format name
+    name = gettext_lazy("JSON nested structure file")
+    format_id = "json-nested"
+    loader = JsonNestedFile
+    autoload: tuple[str, ...] = ()
+
+
 class WebExtensionJSONFormat(JSONFormat):
     # Translators: File format name
     name = gettext_lazy("WebExtension JSON file")
@@ -3214,7 +3228,7 @@ class WebExtensionJSONFormat(JSONFormat):
     supports_descriptions: bool = True
 
 
-class I18NextFormat(JSONFormat):
+class I18NextFormat(HierarchicalContextMixin, JSONFormat):
     # Translators: File format name
     name = gettext_lazy("i18next JSON file v3")
     format_id = "i18next"
@@ -3223,7 +3237,6 @@ class I18NextFormat(JSONFormat):
     check_flags = ("i18next-interpolation",)
     language_format: str = "bcp"
     supports_plural: bool = True
-    has_hierarchical_contexts = True
 
 
 class I18NextV4Format(I18NextFormat):
@@ -3319,7 +3332,7 @@ class RESJSONFormat(JSONFormat):
     unit_class = TTKitUnit  # type: ignore[assignment]
 
 
-class TOMLFormat(ContextIdValidationMixin, TTKitFormat):
+class TOMLFormat(HierarchicalContextMixin, TTKitFormat):
     # Translators: File format name
     name = gettext_lazy("TOML file")
     format_id = "toml"
@@ -3327,7 +3340,6 @@ class TOMLFormat(ContextIdValidationMixin, TTKitFormat):
     autoload: tuple[str, ...] = ("*.toml",)
     monolingual = True
     empty_file_template = "\n"
-    has_hierarchical_contexts = True
 
     @staticmethod
     def mimetype() -> str:
@@ -3745,7 +3757,7 @@ class CSVSimpleFormat(CSVFormat):
         return self.parse_simple_csv(content, filename)
 
 
-class YAMLFormat(DictStoreFormat):
+class YAMLFormat(HierarchicalContextMixin, DictStoreFormat):
     # Translators: File format name
     name = gettext_lazy("YAML file")
     format_id = "yaml"
@@ -3753,7 +3765,6 @@ class YAMLFormat(DictStoreFormat):
     unit_class = MonolingualSimpleUnit
     autoload: tuple[str, ...] = ("*.pyml",)
     empty_file_template = "{}\n"
-    has_hierarchical_contexts = True
 
     @staticmethod
     def mimetype() -> str:

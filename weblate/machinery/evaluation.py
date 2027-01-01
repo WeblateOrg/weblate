@@ -5,10 +5,13 @@
 from __future__ import annotations
 
 import json
-from typing import Literal, TypedDict, cast
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 from weblate.checks.ai import AI_CATEGORIES
 from weblate.machinery.base import MachineTranslationError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class EvaluationResponseError(MachineTranslationError):
@@ -45,7 +48,10 @@ Use an empty issues array for units without issues. No Markdown or additional ke
 
 
 def parse_evaluation_response(
-    response: str | None, unit_ids: set[int]
+    response: str | None,
+    unit_ids: set[int],
+    *,
+    unwrap: Callable[[str], str] | None = None,
 ) -> dict[int, list[EvaluationIssue]]:
     if not response:
         message = "The evaluation response was empty."
@@ -53,6 +59,8 @@ def parse_evaluation_response(
     if len(response) > 500_000:
         message = "The evaluation response exceeded the size limit."
         raise EvaluationResponseError(message)
+    if unwrap is not None:
+        response = unwrap(response)
     try:
         result = json.loads(response)
     except (ValueError, RecursionError) as error:

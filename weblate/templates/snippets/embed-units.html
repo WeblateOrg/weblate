@@ -2,6 +2,7 @@
 
 {% any_unit_has_context units as any_unit_has_context %}
 {% get_embed_unit_query as embed_query %}
+{% firstof editor_view "translate" as unit_editor %}
 
 <table class="table table-sm table-embed-units">
   <thead>
@@ -87,6 +88,7 @@
   <tbody class="unit-listing-body">
 
     {% for unit in units %}
+      {% url unit_editor path=unit.translation.get_url_path as unit_url %}
       {% querystring embed_query checksum=unit.checksum as unit_query %}
       <tr class="{% if current_unit.id == unit.id %}current_translation{% endif %}"
           data-unit-id="{{ unit.pk }}">
@@ -109,7 +111,7 @@
         {% if not hide_context and any_unit_has_context %}
           <td class="unit-context-cell">
             {% if unit.context %}
-              <a href="{{ unit.translation.get_translate_url }}{{ unit_query }}">
+              <a href="{{ unit_url }}{{ unit_query }}">
                 {% format_source_string unit.context unit wrap=True search_match=search_query search_field="context" %}
               </a>
             {% endif %}
@@ -117,13 +119,11 @@
         {% endif %}
         {% if force_source or not hide_source and not unit.is_source %}
           <td>
-            <a href="{{ unit.translation.get_translate_url }}{{ unit_query }}">
-              {% format_unit_source unit search_match=search_query %}
-            </a>
+            <a href="{{ unit_url }}{{ unit_query }}">{% format_unit_source unit search_match=search_query %}</a>
           </td>
         {% endif %}
         <td>
-          <a href="{{ unit.translation.get_translate_url }}{{ unit_query }}">
+          <a href="{{ unit_url }}{{ unit_query }}">
             {% if not unit.get_target_plurals|join:"" %}
               <span class="visually-hidden">{% blocktranslate with source=unit.get_source_plurals.0 %}Translate “{{ source }}”{% endblocktranslate %}</span>
             {% endif %}

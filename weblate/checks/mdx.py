@@ -255,6 +255,9 @@ class SafeMDXCheck(TargetCheck):
         code_span_ends = _get_markdown_code_span_ends(text)
         autolink_ends = _get_markdown_autolink_ends(text)
         stack: list[str] = []
+        # Keep the open positions of each tag. An unmatched closing tag must
+        # not scan the stack, and each open position is removed at most once.
+        positions: dict[str, list[int]] = {}
         open_tag: tuple[int, bool, str, bool, int | None] | None = None
         pending_attr: str | None = None
         quote = ""
@@ -294,11 +297,12 @@ class SafeMDXCheck(TargetCheck):
                     continue
                 elif i == end and char == ">":
                     if closing:
-                        for index in range(len(stack) - 1, -1, -1):
-                            if stack[index] == tag:
-                                del stack[index:]
-                                break
+                        if matches := positions.get(tag):
+                            index = matches[-1]
+                            while len(stack) > index:
+                                positions[stack.pop()].pop()
                     elif not self_closing:
+                        positions.setdefault(tag, []).append(len(stack))
                         stack.append(tag)
                     open_tag = None
                     pending_attr = None

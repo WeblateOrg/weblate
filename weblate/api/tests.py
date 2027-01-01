@@ -2711,6 +2711,24 @@ class UserAPITest(APIBaseTest):
         self.assertEqual(response.data["email"], verified_email.lower())
         self.assertEqual(self.user.email, verified_email.lower())
 
+    def test_patch_self_email_rejects_unicode_equivalence(self) -> None:
+        verified = "member@faß.example"
+        social = self.user.social_auth.create(
+            provider="email", uid=verified, id_key="email"
+        )
+        VerifiedEmail.objects.create(social=social, email=verified)
+        original = self.user.email
+        self.do_request(
+            "api:user-detail",
+            kwargs={"username": self.user.username},
+            method="patch",
+            code=400,
+            request={"email": "member@fass.example"},
+        )
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, original)
+        self.assertFalse(self.user.has_email("member@fass.example"))
+
     def test_patch_self_email_does_not_reveal_accounts(self) -> None:
         User.objects.create_user("victim", "victim@example.org", "x")
         former = User.objects.create_user("former", "former@example.org", "x")

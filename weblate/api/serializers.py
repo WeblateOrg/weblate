@@ -129,6 +129,7 @@ from weblate.trans.workspace_move import (
 )
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.change_origin import acting_user_context, get_acting_user
+from weblate.utils.email import email_key
 from weblate.utils.files import remove_tree
 from weblate.utils.forms import AssetImageField, QueryField
 from weblate.utils.pii import mask_email
@@ -1374,7 +1375,7 @@ class SelfUserSerializer(ProfileUpdateMixin, serializers.ModelSerializer[User]):
             if value is None and self.instance.email is None:
                 return value
             if value is not None and any(
-                value.casefold() == email.casefold()
+                email_key(value) == email_key(email)
                 for email in get_all_user_mails(self.instance)
             ):
                 if (

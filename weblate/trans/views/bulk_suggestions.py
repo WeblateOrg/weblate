@@ -9,14 +9,13 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
+from django.db.models import Count
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_POST
 
-from weblate.auth.models import User
 from weblate.trans.models import Suggestion, Translation
 from weblate.trans.tasks import (
     bulk_accept_user_suggestions as bulk_accept_user_suggestions_task,
@@ -31,14 +30,6 @@ class BulkAcceptForm(forms.Form):
     """Form for validating bulk accept request."""
 
     username = forms.CharField(max_length=150)
-
-    def clean_username(self) -> User:
-        """Validate and return the user object."""
-        username = self.cleaned_data["username"]
-        try:
-            return User.objects.get(username=username)
-        except User.DoesNotExist:
-            raise ValidationError(gettext("User not found.")) from None
 
 
 def add_bulk_accept_result_message(
@@ -101,13 +92,38 @@ def bulk_accept_user_suggestions(
             status=400,
         )
 
-    target_user = form.cleaned_data["username"]
-
-    suggestions = Suggestion.objects.filter(
-        unit__translation=translation, user=target_user
+    username = form.cleaned_data["username"]
+    match = (
+        Suggestion.objects.filter(
+            unit__translation=translation, user__username=username
+        )
+        .values("user_id", "user__username")
+        .annotate(total=Count("id"))
+        .order_by("user_id")
+        .first()
     )
-    total = suggestions.count()
+    total = 0 if match is None else match["total"]
     can_approve = bool(request.user.has_perm("unit.review", translation))
+
+    if match is None:
+        payload: dict[str, bool | int | str] = {
+            "success": True,
+            "total": 0,
+            "username": username,
+            "can_approve": can_approve,
+            "completed": True,
+        }
+        if "preview" in request.POST:
+            payload["preview"] = True
+        elif "confirmed" in request.POST:
+            message = gettext("No suggestions found.")
+            payload["message"] = message
+            if "zen" not in request.POST:
+                messages.info(request, message)
+        return JsonResponse(payload)
+
+    target_user_id = match["user_id"]
+    target_username = match["user__username"]
 
     if "preview" in request.POST:
         return JsonResponse(
@@ -115,7 +131,7 @@ def bulk_accept_user_suggestions(
                 "success": True,
                 "preview": True,
                 "total": total,
-                "username": target_user.username,
+                "username": target_username,
                 "can_approve": can_approve,
             }
         )
@@ -136,7 +152,7 @@ def bulk_accept_user_suggestions(
     if settings.CELERY_TASK_ALWAYS_EAGER:
         result = bulk_accept_user_suggestions_task(
             translation_id=translation.id,
-            target_user_id=target_user.id,
+            target_user_id=target_user_id,
             user_id=request.user.id,
             approve=approve,
             return_url=get_bulk_accept_return_url(request, translation),
@@ -146,7 +162,7 @@ def bulk_accept_user_suggestions(
 
     task = bulk_accept_user_suggestions_task.delay(
         translation_id=translation.id,
-        target_user_id=target_user.id,
+        target_user_id=target_user_id,
         user_id=request.user.id,
         approve=approve,
         return_url=get_bulk_accept_return_url(request, translation),
@@ -159,7 +175,7 @@ def bulk_accept_user_suggestions(
             total,
         ) % {
             "count": total,
-            "user": target_user.username,
+            "user": target_username,
         }
     else:
         message = ngettext(
@@ -168,7 +184,7 @@ def bulk_accept_user_suggestions(
             total,
         ) % {
             "count": total,
-            "user": target_user.username,
+            "user": target_username,
         }
     if "zen" not in request.POST:
         messages.success(request, message, f"task:{task.id}")
