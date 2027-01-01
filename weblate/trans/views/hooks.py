@@ -1456,8 +1456,6 @@ class ServiceHookView(BaseHookView):
 def gitlab_integration_hook_helper(
     data: dict, request: Request | None, *, hostname: str
 ) -> HandlerResponse | None:
-    from weblate.trans.models import Project  # ruff: ignore[import-outside-top-level]
-
     project = data.get("project")
     project_id = project.get("id") if isinstance(project, dict) else None
     if project_id is None:
