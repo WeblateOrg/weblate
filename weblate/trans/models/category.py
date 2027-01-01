@@ -508,9 +508,14 @@ class Category(
         self.category_tree_lock(self.project_id, using=using).acquire_transaction()
 
     @staticmethod
-    def category_tree_lock(project_id: int, *, using: str = "default") -> AdvisoryLock:
+    def category_tree_lock(
+        project_id: int, *, using: str = "default", timeout: float | None = None
+    ) -> AdvisoryLock:
         return AdvisoryLock(
-            (LockScope.CATEGORY_TREE, project_id), scope="category-tree", using=using
+            (LockScope.CATEGORY_TREE, project_id),
+            scope="category-tree",
+            using=using,
+            timeout=timeout,
         )
 
     def validate_nesting(

@@ -41,6 +41,7 @@ from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.vcs import RepositoryChanges
 from weblate.trans.component_copy import replace_component_checkout
+from weblate.trans.discovery import ComponentDiscovery
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.file_format_params import get_default_params_for_file_format
 from weblate.trans.models import (
@@ -77,7 +78,7 @@ from weblate.trans.tests.utils import (
 from weblate.trans.util import join_plural
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.files import PathMatchBudget, remove_tree
-from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.lock import LockScope, WeblateLockTimeoutError
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -1921,6 +1922,52 @@ class ComponentHistoryMoveTest(RepoTestMixin, TransactionTestCase):
         self.clone_test_repos()
         self.component = self.create_component()
         self.destination = self.create_project(name="Destination", slug="destination")
+
+    def test_background_discovery_does_not_wait_for_category_rename(self) -> None:
+        discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="po",
+            match=r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
+            name_template="{{ component|title }}",
+            language_regex="^(?!xx).+$",
+        )
+
+        match = discovery.matched_components["second-po/*.po"]
+        other = connection.copy()
+        self.addCleanup(other.close)
+        with other.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_try_advisory_lock(%s, %s)",
+                [LockScope.CATEGORY_TREE.value, self.component.project_id],
+            )
+            self.assertTrue(cursor.fetchone()[0])
+
+        def discover() -> None:
+            discovery.create_component(
+                self.component,
+                match,
+                background=True,
+                existing_slugs=set(),
+                existing_names=set(),
+            )
+
+        with self.component.repository.lock, transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL lock_timeout = '5s'")
+            with (
+                override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+                patch("weblate.trans.discovery.create_component.delay") as delay,
+            ):
+                discover()
+                self.assertEqual(
+                    delay.call_args.kwargs["repo"], self.component.get_repo_link_url()
+                )
+            with (
+                override_settings(CELERY_TASK_ALWAYS_EAGER=True),
+                self.assertRaises(WeblateLockTimeoutError),
+            ):
+                discover()
 
     def test_category_waits_for_component_checkout(self) -> None:
         proposed = Component(

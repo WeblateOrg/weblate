@@ -6549,7 +6549,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
         redirect_retry: bool = True,
     ) -> None:
         using = router.db_for_write(type(self), instance=self)
-        with self._creation_path_lock(using), repository_validation_deadline():
+        # Discovery can already hold the repository lock. Linked validation
+        # creates no checkout, so defer the tree lock to save() for links.
+        with (
+            nullcontext() if self.is_repo_link else self._creation_path_lock(using),
+            repository_validation_deadline(),
+        ):
             self._clean_repo_with_deadline(
                 validate_worktree=validate_worktree,
                 redirect_retry=redirect_retry,
