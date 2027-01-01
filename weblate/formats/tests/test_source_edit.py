@@ -25,6 +25,29 @@ if TYPE_CHECKING:
     from weblate.trans.file_format_params import FileFormatParams
 
 
+@pytest.mark.parametrize(
+    "format_id", ["i18next", "i18nextv4", "yaml", "ruby-yaml", "toml", "go-i18n-toml"]
+)
+def test_hierarchical_key_limits(format_id: str) -> None:
+    cls = FILE_FORMATS[format_id]
+    content = cls.get_new_file_content()
+    assert content is not None
+    store = cls(BytesIO(content), is_template=True)
+    with pytest.raises(ValidationError, match="empty list entries"):
+        store.validate_new_context("items[10001]")
+    separator = "->" if "yaml" in format_id else "."
+    cls.validate_context(separator.join(["a"] * 32))
+    if "yaml" in format_id:
+        cls.validate_context(".".join(["a"] * 40))
+    with pytest.raises(ValidationError, match="deeply nested"):
+        cls.validate_context(separator.join(["a"] * 33))
+    validate = store.get_new_context_validator()
+    validate("items[6000]")
+    with pytest.raises(ValidationError, match="empty list entries"):
+        validate("other[6000]")
+    validate("items[6001]")
+
+
 def test_json_nested_new_key_bounds_sparse_lists_and_depth() -> None:
     cls = FILE_FORMATS["json-nested"]
     with (
