@@ -581,7 +581,9 @@ def show_project(request: AuthenticatedHttpRequest, obj: Project) -> HttpRespons
             "delete_form": optional_form(
                 ProjectDeleteForm, user, "project.edit", obj, obj=obj
             ),
-            "managed_teams": obj.defined_groups.filter(admins=request.user),
+            "managed_teams": request.user.effective_administered_groups().filter(
+                defining_project=obj
+            ),
             "rename_form": optional_form(
                 ProjectRenameForm,
                 user,

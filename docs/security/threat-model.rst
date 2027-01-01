@@ -806,6 +806,8 @@ Security properties Weblate provides
        management permissions. *(documented)* (source: :doc:`/admin/access`,
        :doc:`/admin/auth`, :doc:`/admin/memory`)
      - Permission assignments match the intended trust relationship.
+       A per-member language limit suspends delegated administration of
+       that team. Independent access-management grants remain effective.
        Team-level enforced 2FA is satisfied by human users before
        team-derived permissions apply. Pending authenticator app registrations
        do not satisfy 2FA requirements. Registration requires a valid,

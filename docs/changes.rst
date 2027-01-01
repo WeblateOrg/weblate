@@ -55,6 +55,7 @@ Weblate 2027.1.0
 * Bounded replacement expansion in maximum length and line quality checks.
 * Hid inaccessible repository names in linked component tooltips.
 * Hide contributor names from shared background task logs while retaining actor attribution in history.
+* Prevented combining :ref:`team administration <team-admins>` with a per-member language limit.
 * Bounded ITS rule namespace and attribute processing during add-on validation.
 * Keep history visibility and parent details aligned with current project and workspace access.
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
