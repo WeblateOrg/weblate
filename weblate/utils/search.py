@@ -1118,13 +1118,15 @@ class UnitTermExpr(BaseTermExpr):
         with and using exists ensures each label condition gets its own join.
         """
         lookup = "name__iexact" if self.operator == ":=" else "name__icontains"
-        label_filter = {lookup: text}
-        label_query = Label.objects.filter(**label_filter)
-        project = context.get("project")
-        if project:
-            label_query = label_query.filter(project=project)
-
-        return Q(Exists(label_query.filter(unit__id=OuterRef("source_unit_id"))))
+        return Q(
+            Exists(
+                Label.objects.filter(
+                    **{lookup: text},
+                    project_id=OuterRef("translation__component__project_id"),
+                    unit=OuterRef("source_unit_id"),
+                )
+            )
+        )
 
     def check_field(self, text: str, context: dict) -> Q:
         """
