@@ -3031,7 +3031,8 @@ class Invitation(models.Model):
             None,
             [email],
             "invite",
-            info=f"{self}",
+            # The full name can be an e-mail address, so neither is logged
+            info=f"invitation for {'existing' if self.user else 'new'} user to {self.group}",
             context={
                 "invitation": self,
                 "validity": settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
