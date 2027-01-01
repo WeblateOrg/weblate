@@ -405,6 +405,30 @@ class ConsistencyCheckTest(ConsistencyUnitsMixin, ReusableComponentTestCase):
         # No units should be now failing
         self.assertEqual(Check.objects.filter(name="reused").count(), 0)
 
+    def test_batch_checks_skip_glossary_units(self) -> None:
+        Component.objects.filter(pk=self.other.pk).update(is_glossary=True)
+        first = self.add_unit(self.translation_1, "same", "Same", "First")
+        glossary = self.add_unit(
+            self.translation_2, "same", "Same", "Second", increment=False
+        )
+        reused_first = self.add_unit(self.translation_1, "one", "One", "Shared")
+        reused_glossary = self.add_unit(self.translation_2, "two", "Two", "Shared")
+        # A stale warning on a glossary entry is cleaned up, not kept.
+        Check.objects.create(unit=glossary, name="inconsistent")
+
+        self.component.refresh_peer_source_checks = True
+        for check in (ConsistencyCheck(), ReusedCheck()):
+            check.perform_batch(self.component)
+
+        self.assertTrue(Check.objects.filter(unit=first, name="inconsistent").exists())
+        self.assertFalse(
+            Check.objects.filter(unit=glossary, name="inconsistent").exists()
+        )
+        self.assertTrue(Check.objects.filter(unit=reused_first, name="reused").exists())
+        self.assertFalse(
+            Check.objects.filter(unit=reused_glossary, name="reused").exists()
+        )
+
     def test_batch_checks_exclude_ineligible_translations(self) -> None:
         self.add_unit(self.translation_1, "same", "Same", "First")
         self.add_unit(self.translation_2, "same", "Same", "Second", increment=False)
