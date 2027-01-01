@@ -1725,7 +1725,7 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
             try:
                 with transaction.atomic():
                     component.save(force_insert=True)
-            except IntegrityError:
+            except (IntegrityError, ValidationError):
                 if is_glossary:
                     try:
                         return self.component_set.get(name=name, slug=slug)

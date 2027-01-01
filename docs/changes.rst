@@ -38,6 +38,7 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Serialized component and category creation to prevent conflicting repository paths.
 * Bound :ref:`automation <automation-workflows>` trigger approvals to the triggering text, including chained result scopes.
 * Required :ref:`verified e-mail addresses <api-users>` when changing the primary address through the REST API.
 * Bounded expanded translation memory text and import batch size for TMX files.
