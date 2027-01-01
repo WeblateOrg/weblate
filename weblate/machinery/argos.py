@@ -48,7 +48,7 @@ class ArgosTranslation(MachineTranslation):
             # ruff: ignore[import-outside-top-level]
             from argostranslate.translate import get_installed_languages
         except ImportError as error:
-            msg = f"Could not load Argos Translate: {error}"
+            msg = gettext("Could not load Argos Translate: %s") % error
             raise MachineTranslationError(msg) from error
 
         # This is cached by the library for the lifetime of the process
