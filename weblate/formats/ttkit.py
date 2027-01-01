@@ -681,6 +681,11 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
     ) -> str | multistring:
         return key
 
+    @cached_property
+    def _validate_source_key(self) -> Callable[[str], None]:
+        """Share the parsed target index and padding budget across queued writes."""
+        return self.get_new_context_validator()
+
     def create_unit(
         self,
         key: str,
@@ -729,7 +734,9 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
         elif self.set_context_bilingual and key:
             unit.setcontext(key)
         elif isinstance(unit, BaseJsonUnit):
-            # Bilingual JSON
+            # Recheck source-derived keys when writing previously queued units.
+            if self.has_hierarchical_contexts:
+                self._validate_source_key(str(initial_source))
             unit.setid(initial_source)
 
         if self.use_settarget and self.source_language:

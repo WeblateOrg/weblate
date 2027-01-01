@@ -2401,17 +2401,17 @@ class Translation(
         if self.get_upload_unit_too_long_texts(unit):
             raise self.get_upload_text_length_error(unit)
 
-    @staticmethod
     def validate_upload_unit_context(
-        unit: TranslationUnit, validate_context: Callable[[str], None]
+        self, unit: TranslationUnit, validate_context: Callable[[str], None]
     ) -> None:
+        key = self.new_unit_key(unit.context, unit.source)
         try:
-            validate_context(unit.context)
+            validate_context(key)
         except ValidationError as error:
             raise FileParseError(
                 gettext("The uploaded file contains an invalid key %(key)s: %(error)s")
                 % {
-                    "key": Truncator(unit.context).chars(50),
+                    "key": Truncator(key).chars(50),
                     "error": "; ".join(error.messages),
                 }
             ) from error
@@ -3685,7 +3685,7 @@ class Translation(
                 )
 
         if not is_batch_update:
-            self._validate_new_unit_context(context)
+            self._validate_new_unit_context(context, source)
             self._validate_new_unit_duplicate(
                 context,
                 source,
@@ -4083,6 +4083,16 @@ class Translation(
 
                 reconcile_component_parents(self.component)
 
+    def uses_source_key(self) -> bool:
+        return (
+            self.component.file_format in {"json-nested", "i18next", "i18nextv4"}
+            and not self.component.has_template()
+        )
+
+    def new_unit_key(self, context: str, source: str) -> str:
+        # Bilingual BaseJsonUnit.setid receives the source, not the context.
+        return split_plural(source)[0] if self.uses_source_key() else context
+
     def _get_new_unit_pending_contexts(self) -> list[str] | None:
         if not self.component.file_format_cls.has_hierarchical_contexts:
             return None
@@ -4092,6 +4102,38 @@ class Translation(
             )
         )
 
+    def _source_key_validators(self) -> list[Callable[[str], None]]:
+        # Virtual source additions are written to every target. Each file has
+        # its own existing list lengths, pending keys and padding budget.
+        targets = (
+            list(
+                self.component.translation_set.exclude(pk=self.pk).select_related(
+                    "language"
+                )
+            )
+            if self.is_source
+            else [self]
+        )
+        pending: dict[int, list[str]] = {}
+        for translation_id, source in (
+            Unit.objects.filter(translation__in=targets, pending_changes__add_unit=True)
+            .order_by("pk")
+            .values_list("translation_id", "source")
+        ):
+            pending.setdefault(translation_id, []).append(split_plural(source)[0])
+
+        validators = []
+        for target in targets or [self]:
+            store = (
+                target.store
+                if target.filename
+                else self.component.file_format_cls(
+                    NamedBytesIO("keys.json", b"{}"), is_template=True
+                )
+            )
+            validators.append(store.get_new_context_validator(pending.get(target.pk)))
+        return validators
+
     def _get_new_unit_context_validator(self) -> Callable[[str], None]:
         """
         Return validator for keys of strings added in a batch.
@@ -4099,6 +4141,17 @@ class Translation(
         It applies the checks of _validate_new_unit_context, but the existing
         keys are loaded only once, when the first key is validated.
         """
+        if self.uses_source_key():
+            validators: list[Callable[[str], None]] = []
+
+            def validate_source(key: str) -> None:
+                if not validators:
+                    validators.extend(self._source_key_validators())
+                for validator in validators:
+                    validator(key)
+
+            return validate_source
+
         validate: Callable[[str], None] | None = None
 
         def validate_context(context: str) -> None:
@@ -4116,21 +4169,25 @@ class Translation(
 
         return validate_context
 
-    def _validate_new_unit_context(self, context: str) -> None:
-        if not context:
-            return
-
+    def _validate_new_unit_context(self, context: str, source: str) -> None:
         component = self.component
-        file_format_cls = component.file_format_cls
-        if not self.filename:
-            file_format_cls.validate_context(context)
-            return
-
+        source_key = self.uses_source_key()
+        if not source_key:
+            if not context:
+                return
+            if not self.filename:
+                component.file_format_cls.validate_context(context)
+                return
         try:
-            self.store.validate_new_context(
-                context,
-                pending_contexts=self._get_new_unit_pending_contexts(),
-            )
+            if source_key:
+                self._get_new_unit_context_validator()(
+                    self.new_unit_key(context, source)
+                )
+            else:
+                self.store.validate_new_context(
+                    context,
+                    pending_contexts=self._get_new_unit_pending_contexts(),
+                )
         except FileParseError as error:
             raise ValidationError(
                 gettext("Could not parse translation file: %s")
@@ -4281,10 +4338,11 @@ class Translation(
                         "Approved state is not available as reviews are not enabled."
                     )
                 )
-        self._validate_new_unit_context(context)
+        joined_source = join_plural(source)
+        self._validate_new_unit_context(context, joined_source)
         self._validate_new_unit_duplicate(
             context,
-            join_plural(source),
+            joined_source,
             auto_context=auto_context,
             skip_existing=skip_existing,
         )
