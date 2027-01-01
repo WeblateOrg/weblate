@@ -3588,6 +3588,263 @@ class GroupAPITest(APIBaseTest):
         ]
         self.assertEqual(len(component_link_queries), 1, component_link_queries)
 
+    def _create_blocked_member_team(self):
+        private_project = Project.objects.create(
+            name="Hidden Private",
+            slug="hidden-private",
+            access_control=Project.ACCESS_PRIVATE,
+        )
+        private_component = self._create_component(
+            "po-mono",
+            "po-mono/*.po",
+            "po-mono/en.po",
+            project=private_project,
+            name="HiddenPart",
+        )
+        visible_project = Project.objects.create(
+            name="Visible public", slug="visible-public"
+        )
+        restricted = self._create_component(
+            "po-mono",
+            "po-mono/*.po",
+            "po-mono/en.po",
+            project=visible_project,
+            name="VisibleRestricted",
+            restricted=True,
+        )
+        hidden_list = ComponentList.objects.create(
+            name="Hidden list", slug="hidden-list"
+        )
+        hidden_list.components.add(private_component)
+        team = Group.objects.create(
+            name="Blocked member team",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        team.projects.add(visible_project, private_project)
+        team.components.add(restricted, private_component)
+        list_team = Group.objects.create(
+            name="Blocked member list team",
+            project_selection=SELECTION_COMPONENT_LIST,
+            language_selection=SELECTION_ALL,
+        )
+        list_team.componentlists.add(hidden_list)
+        self.user.groups.add(team, list_team)
+        block = UserBlock.objects.create(user=self.user, project=private_project)
+        self.user.clear_permissions_cache()
+        return (
+            team,
+            list_team,
+            private_project,
+            private_component,
+            visible_project,
+            restricted,
+            hidden_list,
+            block,
+        )
+
+    def test_blocked_member_group_hides_inaccessible_assignments(self) -> None:
+        (
+            team,
+            list_team,
+            private_project,
+            private_component,
+            visible_project,
+            restricted,
+            hidden_list,
+            block,
+        ) = self._create_blocked_member_team()
+
+        self.do_request("api:project-detail", {"slug": private_project.slug}, code=404)
+        self.do_request(
+            "api:component-detail",
+            {
+                "project__slug": private_project.slug,
+                "slug": private_component.slug,
+            },
+            code=404,
+        )
+        response = self.do_request("api:group-detail", kwargs={"id": team.pk}, code=200)
+        payload = str(response.data)
+        self.assertNotIn(private_project.slug, payload)
+        self.assertNotIn(private_component.slug, payload)
+        self.assertIn(visible_project.slug, payload)
+        self.assertIn(restricted.slug, payload)
+        list_response = self.do_request(
+            "api:group-detail", kwargs={"id": list_team.pk}, code=200
+        )
+        self.assertNotIn(hidden_list.slug, str(list_response.data))
+
+        teammate = User.objects.create_user(
+            "unblocked-teammate", "teammate@example.org", "x"
+        )
+        teammate.groups.add(team, list_team)
+        private_project.add_user(teammate, "Translate")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {teammate.auth_token.key}")
+        response = self.do_request(
+            "api:group-detail",
+            kwargs={"id": team.pk},
+            authenticated=False,
+            code=200,
+        )
+        payload = str(response.data)
+        self.assertIn(private_project.slug, payload)
+        self.assertIn(private_component.slug, payload)
+
+        self.authenticate()
+        block.delete()
+        self.user.clear_permissions_cache()
+        private_project.add_user(self.user, "Translate")
+        response = self.do_request("api:group-detail", kwargs={"id": team.pk}, code=200)
+        payload = str(response.data)
+        self.assertIn(private_project.slug, payload)
+        self.assertIn(private_component.slug, payload)
+        list_response = self.do_request(
+            "api:group-detail", kwargs={"id": list_team.pk}, code=200
+        )
+        self.assertIn(hidden_list.slug, str(list_response.data))
+
+    def test_group_edit_sees_blocked_team_assignments(self) -> None:
+        (
+            team,
+            list_team,
+            private_project,
+            private_component,
+            _visible,
+            _restricted,
+            hidden_list,
+            _block,
+        ) = self._create_blocked_member_team()
+        self.grant_perm_to_user("group.edit", group_name="Site team managers")
+        self.user.clear_permissions_cache()
+
+        response = self.do_request("api:group-detail", kwargs={"id": team.pk}, code=200)
+        payload = str(response.data)
+        self.assertIn(private_project.slug, payload)
+        self.assertIn(private_component.slug, payload)
+        list_response = self.do_request(
+            "api:group-detail", kwargs={"id": list_team.pk}, code=200
+        )
+        self.assertIn(hidden_list.slug, str(list_response.data))
+
+    def test_group_component_limited_flag(self) -> None:
+        public = Project.objects.create(name="Limited public", slug="limited-public")
+        restricted = self._create_component(
+            "po-mono",
+            "po-mono/*.po",
+            "po-mono/en.po",
+            project=public,
+            name="LimitedRestricted",
+            restricted=True,
+        )
+        unrestricted = Group.objects.create(
+            name="Unrestricted member team",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        unrestricted.projects.add(public)
+        limited = Group.objects.create(
+            name="Component limited member team",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        limited.projects.add(public)
+        limited.components.add(restricted)
+        limited.roles.add(Role.objects.get(name="Translate"))
+        self.user.groups.add(unrestricted, limited)
+        self.user.clear_permissions_cache()
+
+        unrestricted_response = self.do_request(
+            "api:group-detail", kwargs={"id": unrestricted.pk}, code=200
+        )
+        self.assertFalse(unrestricted_response.data["component_limited"])
+        self.assertEqual(unrestricted_response.data["components"], [])
+
+        limited_response = self.do_request(
+            "api:group-detail", kwargs={"id": limited.pk}, code=200
+        )
+        self.assertTrue(limited_response.data["component_limited"])
+        self.assertEqual(len(limited_response.data["components"]), 1)
+        self.assertIn(restricted.slug, str(limited_response.data["components"]))
+
+        limited.enforced_2fa = True
+        limited.save(update_fields=["enforced_2fa"])
+        self.user.clear_permissions_cache()
+        hidden_response = self.do_request(
+            "api:group-detail", kwargs={"id": limited.pk}, code=200
+        )
+        self.assertTrue(hidden_response.data["component_limited"])
+        self.assertEqual(hidden_response.data["components"], [])
+        self.assertIn(public.slug, str(hidden_response.data["projects"]))
+        self.do_request(
+            "api:component-detail",
+            {"project__slug": public.slug, "slug": restricted.slug},
+            code=404,
+        )
+
+        self.grant_perm_to_user("group.edit", group_name="Component limit managers")
+        self.user.clear_permissions_cache()
+        manager_response = self.do_request(
+            "api:group-detail", kwargs={"id": limited.pk}, code=200
+        )
+        self.assertTrue(manager_response.data["component_limited"])
+        self.assertEqual(len(manager_response.data["components"]), 1)
+        self.assertIn(restricted.slug, str(manager_response.data["components"]))
+
+    def test_group_list_component_limited_prefetches_components(self) -> None:
+        for index in range(3):
+            team = Group.objects.create(
+                name=f"Member component team {index}",
+                project_selection=SELECTION_MANUAL,
+                language_selection=SELECTION_ALL,
+            )
+            team.projects.add(self.project)
+            team.components.add(self.component)
+            self.user.groups.add(team)
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self.do_request("api:group-list", method="get", code=200)
+
+        limited_teams = [
+            group
+            for group in response.data["results"]
+            if group["name"].startswith("Member component team")
+        ]
+        self.assertEqual(len(limited_teams), 3)
+        self.assertTrue(all(group["component_limited"] for group in limited_teams))
+        component_link_queries = [
+            query["sql"]
+            for query in queries
+            if '"_prefetch_related_val_group_id"' in query["sql"]
+            and '"weblate_auth_group_components"' in query["sql"]
+        ]
+        self.assertEqual(len(component_link_queries), 1, component_link_queries)
+
+    def test_group_detail_access_filter_query_count(self) -> None:
+        team = Group.objects.create(
+            name="Prefetched member team",
+            project_selection=SELECTION_MANUAL,
+            language_selection=SELECTION_ALL,
+        )
+        self.user.groups.add(team)
+
+        def count_queries(project_count: int) -> int:
+            team.projects.clear()
+            for index in range(project_count):
+                team.projects.add(
+                    Project.objects.create(
+                        name=f"Counted {project_count}-{index}",
+                        slug=f"counted-{project_count}-{index}",
+                    )
+                )
+            self.user.clear_permissions_cache()
+            self.do_request("api:group-detail", kwargs={"id": team.pk}, code=200)
+            with CaptureQueriesContext(connection) as queries:
+                self.do_request("api:group-detail", kwargs={"id": team.pk}, code=200)
+            return len(queries)
+
+        self.assertEqual(count_queries(2), count_queries(6))
+
     def test_remove_stale_project_team_component(self) -> None:
         source = self.component.project
         destination = Project.objects.create(name="Destination", slug="destination")
@@ -15406,6 +15663,150 @@ class ComponentAPITest(APIBaseTest):
             code=200,
         )
         self.assert_paginated_count(response, 1)
+
+    def test_links_redact_inaccessible_target_project_settings(self) -> None:
+        private_component = self.create_acl()
+        target = private_component.project
+        target.instructions = "Secret instructions"
+        target.agreement = "Secret agreement"
+        target.save(update_fields=["instructions", "agreement"])
+        ComponentLink.objects.create(component=self.component, project=target)
+        self.grant_perm_to_user(
+            "component.edit",
+            group_name="Component link redaction managers",
+            component=self.component,
+        )
+        self.user.clear_permissions_cache()
+
+        self.do_request("api:project-detail", {"slug": target.slug}, code=404)
+        response = self.do_request(
+            "api:component-links",
+            self.component_kwargs,
+            code=200,
+        )
+        self.assert_paginated_count(response, 1)
+        row = response.data["results"][0]
+        self.assertEqual(row["slug"], target.slug)
+        self.assertEqual(row["name"], target.name)
+        self.assertEqual(set(row), {"name", "slug"})
+        self.assertNotIn("instructions", row)
+        self.assertNotIn("agreement", row)
+        self.assertNotIn("access_control", row)
+        self.assertNotIn("effective_agreement", row)
+
+        target.add_user(self.user, "Translate")
+        self.user.clear_permissions_cache()
+        response = self.do_request(
+            "api:component-links",
+            self.component_kwargs,
+            code=200,
+        )
+        self.assertEqual(
+            response.data["results"][0]["instructions"], "Secret instructions"
+        )
+
+    def test_links_redact_inherited_workspace_agreement(self) -> None:
+        workspace = Workspace.objects.create(
+            name="Linked workspace", agreement="Workspace secret agreement"
+        )
+        private_component = self.create_acl()
+        target = private_component.project
+        target.workspace = workspace
+        target.inherit_agreement = True
+        target.agreement = ""
+        target.save(update_fields=["workspace", "inherit_agreement", "agreement"])
+        ComponentLink.objects.create(component=self.component, project=target)
+        self.grant_perm_to_user(
+            "component.edit",
+            group_name="Component link workspace managers",
+            component=self.component,
+        )
+        self.user.clear_permissions_cache()
+
+        response = self.do_request(
+            "api:component-links",
+            self.component_kwargs,
+            code=200,
+        )
+        row = response.data["results"][0]
+        self.assertEqual(set(row), {"name", "slug"})
+        self.assertNotIn("Workspace secret agreement", str(row))
+
+    def test_links_keep_full_row_for_project_token_public_target(self) -> None:
+        target = Project.objects.create(
+            name="Public target",
+            slug="public-target",
+            instructions="Public instructions",
+        )
+        ComponentLink.objects.create(component=self.component, project=target)
+        self.user = User.objects.create(
+            username="bot-component-links",
+            email="bot-component-links@bots.noreply.weblate.org",
+            full_name="Component links token",
+            is_bot=True,
+        )
+        self.grant_perm_to_user(
+            "component.edit",
+            group_name="Project token component managers",
+            component=self.component,
+        )
+        self.user.clear_permissions_cache()
+
+        self.do_request("api:project-detail", {"slug": target.slug}, code=200)
+        response = self.do_request(
+            "api:component-links",
+            self.component_kwargs,
+            code=200,
+        )
+        row = response.data["results"][0]
+        self.assertEqual(row["slug"], target.slug)
+        self.assertEqual(row["instructions"], "Public instructions")
+
+    def test_links_redact_blocked_public_target(self) -> None:
+        target = Project.objects.create(name="Public target", slug="public-target")
+        ComponentLink.objects.create(component=self.component, project=target)
+        self.grant_perm_to_user(
+            "component.edit",
+            group_name="Component link blocked managers",
+            component=self.component,
+        )
+        UserBlock.objects.create(user=self.user, project=target)
+        self.user.clear_permissions_cache()
+
+        self.do_request("api:project-detail", {"slug": target.slug}, code=404)
+        response = self.do_request(
+            "api:component-links",
+            self.component_kwargs,
+            code=200,
+        )
+        row = response.data["results"][0]
+        self.assertEqual(row["slug"], target.slug)
+        self.assertEqual(set(row), {"name", "slug"})
+
+    def test_links_delete_inaccessible_target(self) -> None:
+        private_component = self.create_acl()
+        target = private_component.project
+        ComponentLink.objects.create(component=self.component, project=target)
+        self.grant_perm_to_user(
+            "component.edit",
+            group_name="Component link delete managers",
+            component=self.component,
+        )
+        self.user.clear_permissions_cache()
+
+        delete_kwargs = {"project_slug": target.slug}
+        delete_kwargs.update(self.component_kwargs)
+        self.do_request(
+            "api:component-delete-links",
+            delete_kwargs,
+            method="delete",
+            code=204,
+        )
+        self.assertFalse(
+            ComponentLink.objects.filter(
+                component=self.component, project=target
+            ).exists()
+        )
 
     def test_links_with_category(self) -> None:
         self.create_acl()

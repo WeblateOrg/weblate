@@ -227,28 +227,58 @@
     {% endif %}
   </form>
 
-  {% for user in users %}
+  {% if user_can_edit_team_users %}
+    {% for user in users %}
+      <form method="post" class="inlineform">
+        {% csrf_token %}
+        <input type="hidden" name="user" value="{{ user.username }}" />
+        <div class="modal fade" tabindex="-1" role="dialog" id="delete_user_{{ user.id }}">
+          <div class="modal-dialog" role="document">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h4 class="modal-title">{% translate "Are you absolutely sure?" %}</h4>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="{% translate "Close"|force_escape %}"></button>
+              </div>
+              <div class="modal-body">
+                {% blocktranslate with user=user.username %}This will remove <b>{{ user }}</b> access to this project.{% endblocktranslate %}
+              </div>
+              <div class="modal-footer">
+                <input type="submit"
+                       class="btn btn-danger"
+                       name="remove_user"
+                       value="{% translate "Remove"|force_escape %}" />
+              </div>
+            </div>
+            <!-- /.modal-content -->
+          </div>
+          <!-- /.modal-dialog -->
+        </div>
+        <!-- /.modal -->
+      </form>
+    {% endfor %}
+
     <form method="post" class="inlineform">
       {% csrf_token %}
-      <input type="hidden" name="user" value="{{ user.username }}" />
-      <div class="modal fade" tabindex="-1" role="dialog" id="delete_user_{{ user.id }}">
+      <div class="modal fade" tabindex="-1" role="dialog" id="add_user_popup">
         <div class="modal-dialog" role="document">
           <div class="modal-content">
             <div class="modal-header">
-              <h4 class="modal-title">{% translate "Are you absolutely sure?" %}</h4>
+              {% translate "Add a user" %}
+              {% documentation_icon 'admin/access' 'invite-user' %}
               <button type="button"
                       class="btn-close"
                       data-bs-dismiss="modal"
                       aria-label="{% translate "Close"|force_escape %}"></button>
             </div>
-            <div class="modal-body">
-              {% blocktranslate with user=user.username %}This will remove <b>{{ user }}</b> access to this project.{% endblocktranslate %}
-            </div>
+            <div class="modal-body">{{ add_user_form|crispy }}</div>
             <div class="modal-footer">
               <input type="submit"
-                     class="btn btn-danger"
-                     name="remove_user"
-                     value="{% translate "Remove"|force_escape %}" />
+                     class="btn btn-primary"
+                     name="add_user"
+                     value="{% translate "Add"|force_escape %}" />
             </div>
           </div>
           <!-- /.modal-content -->
@@ -257,35 +287,7 @@
       </div>
       <!-- /.modal -->
     </form>
-  {% endfor %}
-
-  <form method="post" class="inlineform">
-    {% csrf_token %}
-    <div class="modal fade" tabindex="-1" role="dialog" id="add_user_popup">
-      <div class="modal-dialog" role="document">
-        <div class="modal-content">
-          <div class="modal-header">
-            {% translate "Add a user" %}
-            {% documentation_icon 'admin/access' 'invite-user' %}
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                    aria-label="{% translate "Close"|force_escape %}"></button>
-          </div>
-          <div class="modal-body">{{ add_user_form|crispy }}</div>
-          <div class="modal-footer">
-            <input type="submit"
-                   class="btn btn-primary"
-                   name="add_user"
-                   value="{% translate "Add"|force_escape %}" />
-          </div>
-        </div>
-        <!-- /.modal-content -->
-      </div>
-      <!-- /.modal-dialog -->
-    </div>
-    <!-- /.modal -->
-  </form>
+  {% endif %}
   {% if can_view_team_audit %}
     <form method="get" action="#team-audit" id="team-audit-paginator-form">
     </form>

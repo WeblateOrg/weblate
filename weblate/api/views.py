@@ -123,6 +123,7 @@ from weblate.api.serializers import (
     CommentSerializer,
     ComponentCreateMultipartRequestSerializer,
     ComponentCreateRequestSerializer,
+    ComponentLinkProjectSerializer,
     ComponentLinkRequestSerializer,
     ComponentListSerializer,
     ComponentSerializer,
@@ -336,6 +337,12 @@ else:
 COMPONENT_LINK_RESPONSE_SERIALIZER = inline_serializer(
     "ComponentLinkResponseSerializer",
     fields={"data": ComponentSerializer()},
+)
+COMPONENT_LINKS_GET_RESPONSE = PolymorphicProxySerializer(
+    component_name="ComponentLinksProject",
+    serializers=[ProjectSerializer, ComponentLinkProjectSerializer],
+    resource_type_field_name=None,
+    many=True,
 )
 
 REPORT_TASK_RESPONSE_SERIALIZER = inline_serializer(
@@ -599,16 +606,21 @@ class WeblatePolymorphicProxySerializerExtension(PolymorphicProxySerializerExten
     """
     Use anyOf for variants that can match more than one serializer.
 
-    FullUser also matches BasicUser, and BilingualSourceUnit can match
-    BilingualUnit. The oneOf emitted without a discriminator would reject
-    values that match both schemas.
+    FullUser also matches BasicUser, BilingualSourceUnit can match
+    BilingualUnit, and a full project also matches ComponentLinkProject.
+    The oneOf emitted without a discriminator would reject values that
+    match both schemas.
     """
 
     priority = 0
 
     def map_serializer(self, auto_schema, direction):
         schema = super().map_serializer(auto_schema, direction)
-        if self.target.component_name in {"NewUnitRequest", "UserResponse"}:
+        if self.target.component_name in {
+            "ComponentLinksProject",
+            "NewUnitRequest",
+            "UserResponse",
+        }:
             schema["anyOf"] = schema.pop("oneOf")
         return schema
 
@@ -4100,7 +4112,7 @@ class ComponentViewSet(
     @extend_schema(
         description="Return projects linked with a component.",
         methods=["get"],
-        responses=ProjectSerializer(many=True),
+        responses=COMPONENT_LINKS_GET_RESPONSE,
     )
     @extend_schema(
         description="Associate project with a component.",
@@ -4119,10 +4131,27 @@ class ComponentViewSet(
         if not user.has_perm("component.edit", instance):
             queryset = queryset.filter(pk__in=user.allowed_projects)
         page = self.paginate_queryset(queryset)
+        projects = page if page is not None else queryset
+        # Match GET /api/projects/<slug>/, which uses allowed_projects.
+        # can_access_project is stricter: public and protected projects stay
+        # readable without a grant, including for project API tokens.
+        accessible_ids = set(
+            user.allowed_projects.filter(
+                pk__in=[project.pk for project in projects]
+            ).values_list("pk", flat=True)
+        )
+        data = [
+            (
+                ProjectSerializer(project, context={"request": request}).data
+                if project.pk in accessible_ids
+                else ComponentLinkProjectSerializer(
+                    project, context={"request": request}
+                ).data
+            )
+            for project in projects
+        ]
 
-        serializer = ProjectSerializer(page, many=True, context={"request": request})
-
-        return self.get_paginated_response(serializer.data)
+        return self.get_paginated_response(data)
 
     @extend_schema(
         description="Remove association of a project with a component.",

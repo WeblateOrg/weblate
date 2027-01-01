@@ -755,6 +755,16 @@ delegation options.
 
     Returns information about the group.
 
+    Team members see only assigned projects, components, and component lists
+    they can access. Team managers and users with :guilabel:`View team info`
+    see the full assignment list.
+
+    An empty ``components`` array means the team is not limited to specific
+    components only when ``component_limited`` is false. When
+    ``component_limited`` is true, the team is limited to its stored component
+    assignment even if ``components`` is empty because those components are
+    hidden from the caller.
+
     :param id: Group's ID
     :type id: int
     :>json string name: name of a group
@@ -763,6 +773,7 @@ delegation options.
     :>json array roles: link to associated roles; see :http:get:`/api/roles/(int:id)/`
     :>json array projects: link to associated projects; see :http:get:`/api/projects/(string:project)/`
     :>json array components: link to associated components; see :http:get:`/api/components/(string:project)/(string:component)/`
+    :>json boolean component_limited: whether the team has a stored component assignment
     :>json array componentlists: link to associated componentlist; see :http:get:`/api/component-lists/(str:slug)/`
     :>json str defining_project: link to the defining project, used for :ref:`manage-acl`; see :http:get:`/api/projects/(string:project)/`
     :>json array admins: link to associated administrators; see :http:get:`/api/users/(str:username)/`
@@ -793,6 +804,7 @@ delegation options.
             "components": [
                 "http://example.com/api/components/demo/weblate/"
             ],
+            "component_limited": true,
             "admins": [
                 "http://example.com/api/users/exampleusername/"
             ]
@@ -2547,13 +2559,16 @@ Components
     Component managers see every linked project. Other callers see only linked
     projects they can access.
 
+    Each result is the full project object when the caller can access that
+    project. Otherwise the result contains only ``name`` and ``slug``.
+
     .. versionadded:: 4.5
 
     :param project: Project URL slug
     :type project: string
     :param component: Component URL slug
     :type component: string
-    :>json array results: associated projects on this page; see :http:get:`/api/projects/(string:project)/`
+    :>json array results: associated projects on this page. Accessible projects use :http:get:`/api/projects/(string:project)/`. Inaccessible projects include only ``name`` and ``slug``.
 
 .. http:post:: /api/components/(string:project)/(string:component)/links/
 

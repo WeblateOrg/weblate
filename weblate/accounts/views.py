@@ -703,6 +703,9 @@ def profile_settings(
             )
             .prefetch_related("roles", "projects", "languages", "components")
             .order(),
+            "filter_inaccessible_team_scope": not (
+                user.has_perm("group.view") or user.has_perm("group.edit")
+            ),
             "profile": profile,
             "title": gettext("User profile"),
             "licenses": license_components,

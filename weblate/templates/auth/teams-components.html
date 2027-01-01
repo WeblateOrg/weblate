@@ -1,10 +1,12 @@
-{% load i18n %}
+{% load i18n permissions %}
 
 {% for component in group.components.all %}
-  {% if group.defining_project_id and component.project_id != group.defining_project_id %}
-    <span class="badge text-bg-secondary">{% translate "Moved component" %} #{{ component.pk }}</span>
-  {% else %}
-    <span class="badge text-bg-secondary">{{ component }}</span>
+  {% if not filter_inaccessible_team_scope or user|can_access_component:component %}
+    {% if group.defining_project_id and component.project_id != group.defining_project_id %}
+      <span class="badge text-bg-secondary">{% translate "Moved component" %} #{{ component.pk }}</span>
+    {% else %}
+      <span class="badge text-bg-secondary">{{ component }}</span>
+    {% endif %}
   {% endif %}
 {% empty %}
   <em>{% translate "All components" %}</em>

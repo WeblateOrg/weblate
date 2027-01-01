@@ -178,6 +178,11 @@ class TeamUpdateView(UpdateView):
             and (user.has_perm("group.view") or user.has_perm("group.edit"))
         ):
             result["management_page"] = "manage-teams"
+        result["filter_inaccessible_team_scope"] = not (
+            user.has_perm("meta:team.edit", self.object)
+            or user.has_perm("group.view")
+            or user.has_perm("group.edit")
+        )
         result["can_view_team_audit"] = (
             user.is_superuser
             or (
