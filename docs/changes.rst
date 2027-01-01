@@ -21,6 +21,7 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Showed the string state, unresolved comment count, and failing check count for each string in :ref:`search results <search-strings>`.
 * The :ref:`check-rst-references` check now detects missing captions in Sphinx ``:ref:`` roles.
 
 * Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
@@ -70,6 +71,7 @@ Weblate 2027.1.0
 
 .. rubric:: Bug fixes
 
+* Ignored resolved comments when sorting :ref:`search results <search-strings>` by number of comments.
 * Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 * Fixed :ref:`connecting a GitHub account <code-hosting-github-app-connect>` from an organization that has an installation of a deleted GitHub App.
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
