@@ -277,6 +277,21 @@ class LocalPasswordInvitationTest(TestCase):
             fetch_redirect_response=False,
         )
 
+    def test_notification_log_omits_address(self) -> None:
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            patch("weblate.accounts.notifications.queue_mails") as queue,
+        ):
+            self.invitation.send_email()
+
+        logged = "\n".join(logs.output)
+        self.assertIn(
+            "sending notification invite on invitation for new user to Deployment team",
+            logged,
+        )
+        self.assertNotIn(self.email, logged)
+        self.assertEqual(queue.call_args.args[0][0]["address"], self.email)
+
     def test_create_and_sign_in_without_email_auth(self) -> None:
         self.assertNotIn("email", get_auth_keys())
         self.check_invited_signup()
