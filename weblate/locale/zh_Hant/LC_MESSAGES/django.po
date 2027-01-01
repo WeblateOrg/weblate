@@ -28,7 +28,7 @@
 # peterxy <peterxy99@outlook.com>, 2026.
 # Tony Ng <tonyngkh@gmail.com>, 2026.
 # TCP <tcp@users.noreply.hosted.weblate.org>, 2026.
-# Lee Vincent <leevincent@users.noreply.hosted.weblate.org>, 2026.
+# Lee Vincent <leevincent@users.noreply.hosted.weblate.org>, 2026, 2027.
 # Lowenstein Yang <lowensteinyang@users.noreply.hosted.weblate.org>, 2026.
 # AWwue-work <awwue-work@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
@@ -37,9 +37,8 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-31 18:43-0600\n"
-"PO-Revision-Date: 2027-01-01 03:04+0000\n"
-"Last-Translator: Automatic translation add-on <noreply-addon-"
-"autotranslate@weblate.org>\n"
+"PO-Revision-Date: 2027-01-01 11:05+0000\n"
+"Last-Translator: Lee Vincent <leevincent@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/"
 "projects/weblate/application/zh_Hant/>\n"
 "Language: zh_Hant\n"
@@ -81,7 +80,7 @@ msgid "Watched"
 msgstr "已關注"
 
 msgid "Administered"
-msgstr "已管理"
+msgstr "管理的專案"
 
 msgid "Project"
 msgstr "專案"
@@ -477,11 +476,11 @@ msgstr "已設定使用 {method} 登入 ({name})。"
 
 #. Translators: Audit log entry
 msgid "Signed out another session."
-msgstr ""
+msgstr "已登出另一個工作階段。"
 
 #. Translators: Audit log entry
 msgid "Signed out all other sessions."
-msgstr ""
+msgstr "已登出其他所有工作階段。"
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1490,15 +1489,11 @@ msgstr "部分設定無法匯入：%s"
 msgid "Your settings have been imported."
 msgstr "已匯入您的設定。"
 
-#, fuzzy
-#| msgid "All repositories have been cleaned up."
 msgid "All other sessions have been signed out."
-msgstr "所有儲存庫已清理完畢。"
+msgstr "已登出其他所有工作階段。"
 
-#, fuzzy
-#| msgid "The translation has been removed."
 msgid "The session has been signed out."
-msgstr "翻譯已經移除。"
+msgstr "已登出這個工作階段。"
 
 msgid "Could not remove user identity"
 msgstr "無法解除此登入方式的連結"
@@ -2817,7 +2812,7 @@ msgid "ITS rule file contains too many namespace declarations."
 msgstr "ITS 規則檔案包含太多命名空間的宣告。"
 
 msgid "ITS rule namespace URI is too long."
-msgstr "ITS 規則的命名空間URI過長。"
+msgstr "ITS 規則的命名空間 URI 過長。"
 
 msgid "ITS rule file contains too many attributes."
 msgstr "ITS 規則檔案包含太多屬性。"
@@ -2835,7 +2830,7 @@ msgid "Invalid ITS directory path."
 msgstr "ITS 目錄路徑無效。"
 
 msgid "ITS rules must not contain a document type."
-msgstr "ITS 規則不得包含文件類型。"
+msgstr "ITS 規則不得包含文件類型宣告。"
 
 msgid "Invalid ITS rule document root."
 msgstr "ITS 規則文件的根元素無效。"
@@ -3248,7 +3243,7 @@ msgid "Could not obtain the lock to perform the operation."
 msgstr "無法取得鎖定以執行操作。"
 
 msgid "Specified unit id is not a translation source unit."
-msgstr "指定的單元id並非是一個翻譯的來源單元。"
+msgstr "指定的單元 ID 並未指向來源單元。"
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -5785,7 +5780,7 @@ msgid "Font has to be in the same project as the font group."
 msgstr "字型必須與字型群組位於同一個專案中。"
 
 msgid "Font rendering with negative spacing exceeded its work limit."
-msgstr "字型渲染時因負間距而超出其工作限制。"
+msgstr "使用負間距繪製文字時，超過了處理量上限。"
 
 msgid "Unsupported file format."
 msgstr "不支援的檔案格式。"
@@ -6420,7 +6415,7 @@ msgid "Enter a valid language code."
 msgstr "請輸入有效的語言代碼。"
 
 msgid "Remove the language from components and settings before deleting it."
-msgstr ""
+msgstr "刪除這個語言前，請先從組件與設定中移除。"
 
 msgid "Language name"
 msgstr "語言名稱"
@@ -7454,10 +7449,9 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "個人檔案"
 
-#, fuzzy, python-format
-#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+#, python-format
 msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
-msgstr "翻譯檔案大小超過 %d 位元組上限。"
+msgstr "翻譯記憶條目的總大小超過 %d 位元組的上限。"
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -8478,7 +8472,7 @@ msgid "Not configured"
 msgstr "尚未設定"
 
 msgid "Two-factor authentication"
-msgstr "雙重要素身分驗證（Two-factor authentication，2FA）"
+msgstr "雙重要素身分驗證 (Two-factor authentication)"
 
 msgid ""
 "Two-factor authentication adds another layer of security to your account by "
@@ -8547,47 +8541,35 @@ msgstr "尚未連結任何登入帳號。"
 msgid "Add sign-in method"
 msgstr "新增登入方式"
 
-#, fuzzy
-#| msgid "Active entries"
 msgid "Active sessions"
-msgstr "作用中的條目"
+msgstr "使用中的工作階段"
 
-#, fuzzy
-#| msgid "Browse discovery"
 msgid "Browser and device"
-msgstr "瀏覽「探索」"
+msgstr "瀏覽器與裝置"
 
 msgid "IP address"
 msgstr "IP 位址"
 
-#, fuzzy
-#| msgid "Sign in"
 msgid "Signed in"
-msgstr "登入"
+msgstr "登入時間"
 
-#, fuzzy
-#| msgid "Daily activity"
 msgid "Last activity"
-msgstr "每日活動"
+msgstr "最近活動時間"
 
 msgid "Unknown"
 msgstr "未知"
 
-#, fuzzy
-#| msgid "Open contact form"
 msgid "OpenID Connect only"
-msgstr "開啟聯絡表單"
+msgstr "僅供 OpenID Connect 使用"
 
-#, fuzzy
-#| msgid "Current links"
 msgid "Current session"
-msgstr "目前連結"
+msgstr "目前的工作階段"
 
 msgid "Sign out"
 msgstr "登出"
 
 msgid "Sign out all other sessions"
-msgstr ""
+msgstr "登出其他所有工作階段"
 
 msgid "API access"
 msgstr "API 存取"
@@ -12550,20 +12532,15 @@ msgstr "下載私鑰"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "存取遠端備份儲存庫需要私鑰。"
 
-#, fuzzy
-#| msgid "Managed name"
 msgid "Management menu"
-msgstr "自動管理名稱"
+msgstr "管理選單"
 
-#, fuzzy
-#| msgid "Manage"
 msgid "Management"
-msgstr "管理"
+msgstr "網站管理"
 
-#, fuzzy, python-format
-#| msgid "Toggle navigation"
+#, python-format
 msgid "Toggle %(label)s navigation"
-msgstr "切換導覽選單"
+msgstr "展開或收合 %(label)s 的導覽項目"
 
 msgid "SSH keys"
 msgstr "SSH 金鑰"
@@ -14284,10 +14261,8 @@ msgstr "關注 %(project)s 專案"
 msgid "Watch component %(component)s"
 msgstr "關注 %(component)s 組件"
 
-#, fuzzy
-#| msgid "Continue to Weblate"
 msgid "Sign in to Weblate"
-msgstr "繼續前往 Weblate"
+msgstr "登入 Weblate"
 
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
@@ -14735,19 +14710,13 @@ msgid ""
 "requests."
 msgstr "此組件可以使用 Weblate GitHub App 來存取儲存庫，以及處理拉取請求。"
 
-#, fuzzy
-#| msgid "Back to connections"
 msgid "Manage GitLab connections"
-msgstr "返回連結清單"
+msgstr "管理 GitLab 連結"
 
-#, fuzzy
-#| msgid ""
-#| "Ask your project administrator to coordinate access with the repository "
-#| "owner."
 msgid ""
 "Ask a workspace administrator to check the GitLab connection, renew access, "
 "and refresh the repository list."
-msgstr "請專案管理員與儲存庫擁有者協調存取權。"
+msgstr "請工作空間管理員檢查 GitLab 連結，重新授權並重新整理儲存庫清單。"
 
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
@@ -15099,10 +15068,8 @@ msgstr "從頭開始"
 msgid "From GitHub"
 msgstr "從 GitHub 匯入"
 
-#, fuzzy
-#| msgid "From GitHub"
 msgid "From GitLab"
-msgstr "從 GitHub 匯入"
+msgstr "從 GitLab 匯入"
 
 msgid "Create component"
 msgstr "建立組件"
@@ -16013,10 +15980,8 @@ msgstr "返回連結清單"
 msgid "Connected accounts"
 msgstr "已連結的帳號"
 
-#, fuzzy
-#| msgid "GitHub host"
 msgid "GitLab host"
-msgstr "GitHub 主機"
+msgstr "GitLab 主機"
 
 msgid "Provider ID"
 msgstr "服務提供者 ID"
@@ -16027,10 +15992,8 @@ msgstr "儲存庫"
 msgid "No connected accounts yet."
 msgstr "尚未連結任何帳號。"
 
-#, fuzzy
-#| msgid "Create a workspace before connecting a GitHub account."
 msgid "Create a workspace before connecting a GitLab account."
-msgstr "請先建立工作空間，再連結 GitHub 帳號。"
+msgstr "請先建立工作空間，再連結 GitLab 帳號。"
 
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "請先建立工作空間，再連結 GitHub 帳號。"
@@ -16040,10 +16003,8 @@ msgid ""
 "account can be connected."
 msgstr "網站管理員必須先為這部主機註冊 GitHub App，才能連結帳號。"
 
-#, fuzzy
-#| msgid "Ask a workspace owner to connect a GitHub account."
 msgid "Choose a workspace to connect a GitLab account"
-msgstr "請工作空間擁有者連結 GitHub 帳號。"
+msgstr "選擇要連結 GitLab 帳號的工作空間"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -16108,10 +16069,9 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "安裝至 %(hostname)s"
 
-#, fuzzy, python-format
-#| msgid "Connected GitHub account: %(login)s"
+#, python-format
 msgid "Connected GitLab account: %(login)s"
-msgstr "已連結的 GitHub 帳號：%(login)s"
+msgstr "已連結的 GitLab 帳號：%(login)s"
 
 #, python-format
 msgid "Connected GitHub account: %(login)s"
@@ -16144,14 +16104,10 @@ msgstr "可用的儲存庫"
 msgid "Visibility"
 msgstr "可見性"
 
-#, fuzzy
-#| msgid ""
-#| "No repositories found. Click 'Refresh repositories' to fetch the list "
-#| "from GitHub."
 msgid ""
 "No repositories found. Refresh the repository list to fetch projects from "
 "GitLab."
-msgstr "找不到儲存庫。按一下 [重新整理儲存庫] 從 GitHub 取得清單。"
+msgstr "找不到儲存庫。請重新整理儲存庫清單，從 GitLab 取得專案。"
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -16161,18 +16117,13 @@ msgstr "找不到儲存庫。按一下 [重新整理儲存庫] 從 GitHub 取得
 msgid "Weblate GitHub Apps"
 msgstr "Weblate 的 GitHub App"
 
-#, fuzzy
-#| msgid ""
-#| "No code-hosting app is registered yet. Use the button above to create one "
-#| "with the right permissions and webhook URL already filled in — Weblate "
-#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
 "No GitHub app is registered yet. Use the button above to create one with the "
 "right permissions and webhook URL already filled in — Weblate will store the "
 "credentials automatically once GitHub redirects back."
 msgstr ""
-"尚未註冊任何程式碼代管 App。使用上方按鈕建立已預先填妥正確權限及 Webhook URL "
-"的 App；GitHub 重新導向回來後，Weblate 會自動儲存憑證。"
+"尚未註冊 GitHub App。請點上方的按鈕建立 App，所需權限和 Webhook 網址都已預先"
+"填好。GitHub 將頁面導回 Weblate 時，系統會自動儲存憑證。"
 
 msgid ""
 "The apps below provide credentials Weblate uses to talk to code hosting "
@@ -16182,36 +16133,26 @@ msgstr ""
 "下方 App 提供 Weblate 與程式碼代管服務提供者通訊所需的憑證。請將帳號連結至每"
 "個 App，以從該帳號匯入儲存庫。"
 
-#, fuzzy
-#| msgid "No code-hosting app is registered yet."
 msgid "No GitHub app is registered yet."
-msgstr "尚未註冊程式碼代管 App。"
+msgstr "尚未註冊 GitHub App。"
 
 msgid "View all connections"
 msgstr "查看所有連結"
 
-#, fuzzy
-#| msgid "Authorize application"
 msgid "GitLab applications"
-msgstr "授權應用程式"
+msgstr "GitLab 應用程式"
 
-#, fuzzy
-#| msgid "Authorize application"
 msgid "Register GitLab application"
-msgstr "授權應用程式"
+msgstr "註冊 GitLab 應用程式"
 
 msgid "Connect a group or personal account to import repositories from GitLab."
-msgstr ""
+msgstr "連結群組或個人帳號，即可從 GitLab 匯入儲存庫。"
 
-#, fuzzy
-#| msgid "No authenticator apps registered yet."
 msgid "No GitLab application is registered yet."
-msgstr "尚未註冊驗證器應用程式。"
+msgstr "尚未註冊 GitLab 應用程式。"
 
-#, fuzzy
-#| msgid "View all connections"
 msgid "View all GitLab connections"
-msgstr "查看所有連結"
+msgstr "查看所有 GitLab 連結"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -16275,15 +16216,12 @@ msgstr "找不到符合搜尋條件且已建立連結的工作空間。"
 msgid "Migrate all eligible components across workspaces"
 msgstr "移轉所有工作空間中符合資格的組件"
 
-#, fuzzy
-#| msgid "Connect GitHub account"
 msgid "Connect GitLab account"
-msgstr "連結 GitHub 帳號"
+msgstr "連結 GitLab 帳號"
 
-#, fuzzy, python-format
-#| msgid "Connect a GitHub account to %(workspace_name)s"
+#, python-format
 msgid "Connect GitLab to %(name)s"
-msgstr "將 GitHub 帳號連結到 %(workspace_name)s"
+msgstr "將 GitLab 連結到 %(name)s"
 
 msgid ""
 "Weblate requests Developer access to the selected group and its subgroups. "
@@ -16291,43 +16229,42 @@ msgid ""
 "Weblate stores your OAuth credentials. Pushes and merge requests then act as "
 "you and depend on your continued access."
 msgstr ""
+"Weblate 會要求所選群組及其子群組的開發者 (Developer) 權限。如果無法使用群組存"
+"取權杖，或你選擇個人命名空間，Weblate 會儲存你的 OAuth 憑證。之後 Weblate 會"
+"以你的身分推送變更及建立合併請求，因此你需要保有存取權限。"
 
-#, fuzzy
-#| msgid "Label name"
 msgid "GitLab namespace"
-msgstr "標籤名稱"
+msgstr "GitLab 命名空間"
 
-#, fuzzy
-#| msgid "Choose cleanup actions"
 msgid "Choose a namespace"
-msgstr "選擇清理動作"
+msgstr "選擇命名空間"
 
 #, python-format
 msgid "Personal namespace (%(username)s)"
-msgstr ""
+msgstr "個人命名空間 (%(username)s)"
 
-#, fuzzy
-#| msgid "Connectivity"
 msgid "Connect"
-msgstr "活動"
+msgstr "連結"
 
 msgid "GitLab"
 msgstr "GitLab"
 
-#, fuzzy
-#| msgid "Connect or update GitHub account"
 msgid "Register or update GitLab application"
-msgstr "連結或更新 GitHub 帳號"
+msgstr "註冊或更新 GitLab 應用程式"
 
 msgid ""
 "Create a confidential OAuth application with api and write_repository scopes "
 "and this redirect URI."
 msgstr ""
+"請建立機密型 OAuth 應用程式，將權限範圍設為 api 和 write_repository，並使用這"
+"個重新導向 URI。"
 
 msgid ""
 "Trusted instance applications skip consent. After rotating the secret, "
 "update it here. Deleting the application revokes its grants."
 msgstr ""
+"如果將執行個體層級的應用程式設為受信任，授權時會略過同意步驟。輪替秘密金鑰後"
+"，請在這裡填入新值。在 GitLab 刪除應用程式會撤銷它取得的授權。"
 
 msgid "Choose a workspace for code-hosting connections"
 msgstr "選擇要設定程式碼代管連結的工作空間"
@@ -16356,26 +16293,20 @@ msgid ""
 "On first import, a workspace administrator can register a push webhook. "
 "GitLab may ask for authorization again."
 msgstr ""
+"首次匯入時，工作空間管理員可以註冊推送事件的 Webhook。GitLab 可能會要求重新授"
+"權。"
 
 msgid "No repositories available from connected accounts."
 msgstr "已連結的帳號沒有可用的儲存庫。"
 
-#, fuzzy
-#| msgid "A site administrator needs to register a code-hosting app first."
 msgid "A site administrator needs to register a GitLab application first."
-msgstr "請先由網站管理員註冊程式碼代管 App。"
+msgstr "需要由網站管理員先註冊 GitLab 應用程式。"
 
-#, fuzzy
-#| msgid ""
-#| "Connect or update the GitHub App to grant access to the remaining "
-#| "repositories."
 msgid "Connect a GitLab group or personal account to import repositories."
-msgstr "連結或更新 GitHub App，以授予對其餘儲存庫的存取權。"
+msgstr "連結 GitLab 群組或個人帳號，即可匯入儲存庫。"
 
-#, fuzzy
-#| msgid "Ask a workspace owner to connect a GitHub account."
 msgid "Ask a workspace owner to connect a GitLab account."
-msgstr "請工作空間擁有者連結 GitHub 帳號。"
+msgstr "請工作空間擁有者連結 GitLab 帳號。"
 
 msgid ""
 "Install the Weblate GitHub app to connect an organization or user account."
@@ -16390,10 +16321,8 @@ msgstr "此 Weblate 執行個體尚未註冊 Weblate GitHub App。"
 msgid "Try refreshing the repository list."
 msgstr "請嘗試重新整理儲存庫清單。"
 
-#, fuzzy
-#| msgid "Disconnect"
 msgid "Reconnect"
-msgstr "解除連結"
+msgstr "重新連結"
 
 msgid "Refresh"
 msgstr "重新整理"
@@ -16420,9 +16349,11 @@ msgid ""
 "Weblate removes registered webhooks and revokes access. Existing components "
 "keep their repository settings."
 msgstr ""
+"Weblate 會移除已註冊的 Webhook 並撤銷存取權限。現有組件會保留各自的儲存庫設定"
+"。"
 
 msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
-msgstr ""
+msgstr "若要移除群組存取權杖，請以 GitLab 群組擁有者 (Owner) 的身分授權 Weblate。"
 
 msgid ""
 "If no other Weblate workspace uses this connection, the Weblate GitHub App "
@@ -16441,23 +16372,17 @@ msgstr "請先移除已連結的帳號。"
 msgid "App ID"
 msgstr "App ID"
 
-#, fuzzy
-#| msgid "Removed translation"
 msgid "Remove GitLab application?"
-msgstr "移除了翻譯"
+msgstr "要從 Weblate 移除 GitLab 應用程式嗎？"
 
 msgid "Remove Weblate GitHub App?"
 msgstr "要移除 Weblate GitHub App 嗎？"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
-#| "<code>%(host)s</code>."
+#, python-format
 msgid ""
 "This deletes the stored credentials for %(host)s. The OAuth application "
 "remains on GitLab."
-msgstr ""
-"這會刪除 <code>%(host)s</code> 上 <code>%(slug)s</code> App 的已儲存憑證。"
+msgstr "這會刪除 Weblate 為 %(host)s 儲存的憑證。OAuth 應用程式仍會保留在 GitLab 上。"
 
 #, python-format
 msgid ""
@@ -16479,28 +16404,20 @@ msgstr[0] "已連結 %(count)s 個帳號"
 msgid "View connections"
 msgstr "查看連結"
 
-#, fuzzy
-#| msgid "TLS credentials"
 msgid "Update credentials"
-msgstr "TLS 憑證與金鑰"
+msgstr "更新憑證"
 
-#, fuzzy
-#| msgid "Interlingua"
 msgid "Internal"
-msgstr "拉丁國際語"
+msgstr "內部"
 
 msgid "Import"
 msgstr "匯入"
 
-#, fuzzy
-#| msgid "Not registered"
 msgid "Webhook registered"
-msgstr "未註冊"
+msgstr "已註冊 Webhook"
 
-#, fuzzy
-#| msgid "Not registered"
 msgid "No webhook registered"
-msgstr "未註冊"
+msgstr "尚未註冊 Webhook"
 
 msgid "Find a workspace"
 msgstr "尋找工作空間"
@@ -16511,24 +16428,16 @@ msgstr "找不到符合搜尋條件的工作空間。"
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr "請先由網站管理員註冊程式碼代管 App。"
 
-#, fuzzy
-#| msgid ""
-#| "Use connected accounts to import repositories and migrate existing "
-#| "components."
 msgid ""
 "Use connected accounts to import repositories. You can also migrate existing "
 "components to the GitHub App."
-msgstr "可透過已連結的帳號匯入儲存庫，也可移轉既有組件。"
+msgstr "可使用已連結的帳號匯入儲存庫，也可以移轉現有組件，改用 GitHub App。"
 
 msgid "Migrate all eligible components"
 msgstr "移轉所有符合資格的組件"
 
-#, fuzzy
-#| msgid ""
-#| "Use connected accounts to import repositories and migrate existing "
-#| "components."
 msgid "Use a connected GitLab account to import repositories."
-msgstr "可透過已連結的帳號匯入儲存庫，也可移轉既有組件。"
+msgstr "可使用已連結的 GitLab 帳號匯入儲存庫。"
 
 msgid "Code-hosting app"
 msgstr "程式碼代管應用程式"
@@ -16546,10 +16455,10 @@ msgstr ""
 "理員重新註冊 App 前，無法連結新帳號。"
 
 msgid "Pushes and merge requests use the connected user’s access."
-msgstr ""
+msgstr "推送變更及建立合併請求時，會使用已連結帳號的存取權限。"
 
 msgid "Connect the group again to try upgrading to a group token."
-msgstr ""
+msgstr "重新連結這個群組，可嘗試改用群組存取權杖。"
 
 msgid "Invitations"
 msgstr "邀請"
@@ -16646,12 +16555,8 @@ msgstr "工作空間仍包含專案時無法移除。請先移動或移除這些
 msgid "A workspace associated with billing cannot be removed."
 msgstr "已與計費項目建立關聯的工作空間無法移除。"
 
-#, fuzzy
-#| msgid ""
-#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
-#| "credentials."
 msgid "Remove connected GitLab accounts before removing this workspace."
-msgstr "移除 App 憑證前，請先移除 %(hostname)s 上已連結的 GitHub 帳號。"
+msgstr "請先移除 GitLab 帳號連結，再移除這個工作空間。"
 
 msgid "I understand the consequences, delete this workspace"
 msgstr "我瞭解所有後果，確認刪除此工作空間"
@@ -17339,7 +17244,8 @@ msgid ""
 "Outbound translation delivery is manual. Configure a push URL or a pull or "
 "merge request integration to automate it."
 msgstr ""
-"外送翻譯需要手動交付。請設定推送 URL 或拉取／合併請求整合以自動化此作業。"
+"目前需手動將譯文送回上游。若要自動處理，請設定推送 URL，或啟用拉取請求或合併"
+"請求整合。"
 
 msgid "Define translation instructions to help translators."
 msgstr "設定翻譯指引以協助翻譯者。"
@@ -17443,10 +17349,8 @@ msgstr "找不到符合檔案遮罩的翻譯檔案。"
 msgid "Inexistent files."
 msgstr "無此檔案。"
 
-#, fuzzy
-#| msgid "This translation needs editing."
 msgid "The GitLab connection needs attention."
-msgstr "此翻譯需要編輯。"
+msgstr "GitLab 連結需要處理。"
 
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr "此組件可以移轉至 Weblate GitHub App 整合。"
@@ -17786,10 +17690,8 @@ msgid ""
 "preview."
 msgstr "儲存庫的掃描順序和預覽中顯示的重複翻譯不一致。"
 
-#, fuzzy
-#| msgid "You cannot use GitHub App installations in this workspace."
 msgid "You cannot use GitLab connections in this workspace."
-msgstr "這個工作空間無法使用已安裝的 GitHub App。"
+msgstr "你沒有權限在這個工作空間使用 GitLab 連結。"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr "這個工作空間無法使用已安裝的 GitHub App。"
@@ -17981,13 +17883,9 @@ msgstr "探索設定"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "無法處理 %(setting)s 的範本：%(error)s"
 
-#, fuzzy
-#| msgid ""
-#| "Component discovery stopped because the repository contains too many "
-#| "paths."
 msgid ""
 "Component discovery stopped because matching repository paths took too long."
-msgstr "組件探索已停止，因為儲存庫包含太多路徑。"
+msgstr "比對儲存庫路徑耗時過久，已停止探索組件。"
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -18867,7 +18765,7 @@ msgid "You do not have permission to edit this project."
 msgstr "您沒有編輯這個專案的權限。"
 
 msgid "The target project's billing plan does not allow restricted components."
-msgstr "目標專案的計費方案不允許包含受限制的組件。"
+msgstr "目標專案的計費方案不允許包含受限組件。"
 
 msgid "ZIP file containing translations"
 msgstr "包含翻譯的 ZIP 檔案"
@@ -22481,10 +22379,8 @@ msgid ""
 "address."
 msgstr "客服系統拒絕了這個電子郵件地址。請確認地址是否正確，或輸入其他地址。"
 
-#, fuzzy
-#| msgid "The ZIP file contains too many entries."
 msgid "The ZIP file contains too much data after unpacking."
-msgstr "ZIP 檔案包含的項目數量過多。"
+msgstr "ZIP 檔案解壓縮後的資料量過大。"
 
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
@@ -22869,19 +22765,14 @@ msgstr ""
 "若要讓多個使用者或組織安裝 App，必須啟用此選項。此處的「公開」僅表示 App 不受"
 "限於其擁有者；並不會在 GitHub Marketplace 上列出 App。"
 
-#, fuzzy
-#| msgctxt "eTranslation configuration"
-#| msgid "Application name"
 msgid "Application ID"
-msgstr "應用程式名稱"
+msgstr "應用程式 ID"
 
 msgid "Secret"
 msgstr "秘密金鑰"
 
-#, fuzzy
-#| msgid "Enter a valid GitHub host."
 msgid "Enter a valid GitLab host."
-msgstr "請輸入有效的 GitHub 主機名稱。"
+msgstr "請輸入有效的 GitLab 主機名稱。"
 
 msgid "This will force push changes to the upstream repository."
 msgstr "這將會強制推送變更到上游儲存庫。"
@@ -22993,104 +22884,75 @@ msgid ""
 "workspace."
 msgstr "此工作空間的已連結 GitHub 帳號無法使用該儲存庫。"
 
-#, fuzzy
-#| msgid "Project access control"
 msgid "Group access token"
-msgstr "專案存取控制"
+msgstr "群組存取權杖"
 
-#, fuzzy
-#| msgid "Personal API key"
 msgid "Personal OAuth access"
-msgstr "個人 API 金鑰"
+msgstr "個人 OAuth 存取"
 
-#, fuzzy
-#| msgid "Authorization code"
 msgid "Reauthorization required"
-msgstr "授權碼"
+msgstr "需要重新授權"
 
 msgid "Revoked"
 msgstr "已撤銷"
 
-#, fuzzy
-#| msgid "GitHub (via Weblate GitHub app)"
 msgid "GitLab (via Weblate integration)"
-msgstr "GitHub (透過 Weblate GitHub App)"
+msgstr "GitLab (透過 Weblate 整合)"
 
 msgid "Connect this GitLab repository to the project workspace first."
-msgstr ""
+msgstr "請先將這個 GitLab 儲存庫連結到專案所屬的工作空間。"
 
-#, fuzzy
-#| msgctxt "eTranslation configuration"
-#| msgid "Application name"
 msgid "GitLab application saved."
-msgstr "應用程式名稱"
+msgstr "已儲存 GitLab 應用程式設定。"
 
-#, fuzzy
-#| msgid "A translation component was removed."
 msgid "GitLab application credentials removed."
-msgstr "已移除翻譯組件。"
+msgstr "已移除 GitLab 應用程式的憑證。"
 
-#, fuzzy
-#| msgid "Authentication cancelled."
 msgid "GitLab authorization was cancelled."
-msgstr "已取消身分驗證。"
+msgstr "已取消 GitLab 授權。"
 
 msgid ""
 "GitLab authorization failed. Check the application settings and try again."
-msgstr ""
+msgstr "GitLab 授權失敗。請檢查應用程式設定後再試一次。"
 
-#, fuzzy
-#| msgid "This filter requires a list, tuple, or string."
 msgid "This integration requires GitLab 19.1 or later."
-msgstr "此篩選器只接受清單、元組或字串。"
+msgstr "這項整合需要 GitLab 19.1 以上的版本。"
 
-#, fuzzy
-#| msgid "Confirm account removal"
 msgid "GitLab account removed."
-msgstr "確認移除帳號"
+msgstr "已移除 GitLab 帳號連結。"
 
-#, fuzzy
-#| msgid "Could not detect translation files in the repository."
 msgid ""
 "Could not complete the GitLab connection. Check access and refresh the "
 "repository list."
-msgstr "在儲存庫中找不到翻譯檔案。"
+msgstr "無法完成 GitLab 連結。請檢查存取權限，並重新整理儲存庫清單。"
 
-#, fuzzy
-#| msgid "This string seems to already exist."
 msgid "This GitLab connection already exists."
-msgstr "這個字串似乎已經存在。"
+msgstr "這個 GitLab 連結已存在。"
 
-#, fuzzy
-#| msgid "This account is inactive."
 msgid "GitLab account connected."
-msgstr "此帳號已停用。"
+msgstr "已連結 GitLab 帳號。"
 
-#, fuzzy
-#| msgid "Could not resolve the URL domain."
 msgid "Could not retrieve the GitLab bot username."
-msgstr "無法解析 URL 網域。"
+msgstr "無法取得 GitLab 機器人的使用者名稱。"
 
 msgid ""
 "Could not load GitLab repositories. Check access and refresh the repository "
 "list."
-msgstr ""
+msgstr "無法載入 GitLab 儲存庫。請檢查存取權限，並重新整理儲存庫清單。"
 
 msgid "GitLab could not create the webhook. Periodic updates remain available."
-msgstr ""
+msgstr "GitLab 無法建立 Webhook，仍可定期更新儲存庫。"
 
 msgid "Reconnect GitLab to renew access."
-msgstr ""
+msgstr "請重新連結 GitLab，讓 Weblate 能繼續存取儲存庫。"
 
 msgid ""
 "GitLab could not complete the operation. Check your permissions and try "
 "again."
-msgstr ""
+msgstr "GitLab 無法完成這項操作。請檢查權限後再試一次。"
 
-#, fuzzy
-#| msgid "Repository rebased"
 msgid "Repository list refreshed."
-msgstr "已 rebase 儲存庫"
+msgstr "已重新整理儲存庫清單。"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "這將會推送變更至上游 Mercurial 儲存庫。"
@@ -23808,10 +23670,8 @@ msgstr "報告"
 msgid "Weblate status"
 msgstr "Weblate 狀態"
 
-#, fuzzy
-#| msgid "Generate"
 msgid "General"
-msgstr "產生"
+msgstr "一般"
 
 msgid "Maintenance"
 msgstr "維護"
