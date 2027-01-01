@@ -483,7 +483,7 @@ def notify_auditlog(log_id: int, email: str) -> None:
                 audit.activity
             ),
         },
-        info=f"{audit.activity} from {audit.address}",
+        info=audit.activity,
         user=audit.user,
     )
 
