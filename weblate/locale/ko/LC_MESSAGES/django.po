@@ -25,7 +25,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-12-29 15:42+0000\n"
 "Last-Translator: justcontributor <kty5663@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Korean <https://hosted.weblate.org/projects/weblate/"
@@ -478,6 +478,14 @@ msgstr "비밀번호 재설정 확인됨, 기존 비밀번호 비활성화됨."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "{method}({name})을(를) 사용한 로그인 설정됨."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1527,6 +1535,16 @@ msgstr "일부 설정을 가져올 수 없습니다: %s"
 
 msgid "Your settings have been imported."
 msgstr "설정을 가져왔습니다."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "모든 저장소가 정리되었습니다."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "번역이 제거되었습니다."
 
 msgid "Could not remove user identity"
 msgstr "사용자 ID를 제거할 수 없습니다"
@@ -6913,6 +6931,9 @@ msgstr "언어 제한 없음"
 msgid "Enter a valid language code."
 msgstr "유효한 언어 코드를 입력하세요."
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "언어명"
 
@@ -8060,6 +8081,10 @@ msgstr "프로젝트 파일"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "개인 파일"
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9225,6 +9250,51 @@ msgstr "연동된 로그인 계정이 없습니다."
 msgid "Add sign-in method"
 msgstr "로그인 방식 추가"
 
+#, fuzzy
+#| msgid "Source (%(count)s)"
+msgid "Active sessions"
+msgstr "원본 (%(count)s)"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "발견 항목 보기"
+
+msgid "IP address"
+msgstr "IP 주소"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "로그인"
+
+#, fuzzy
+#| msgid "Daily activity"
+msgid "Last activity"
+msgstr "일일 활동"
+
+#, fuzzy
+#| msgctxt "Plural type"
+#| msgid "Unknown"
+msgid "Unknown"
+msgstr "알 수 없음"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "연락 양식 열기"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "현재 링크"
+
+msgid "Sign out"
+msgstr "로그아웃"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "API 접근"
 
@@ -9296,9 +9366,6 @@ msgstr "감사 로그"
 
 msgid "When"
 msgstr "일시"
-
-msgid "IP address"
-msgstr "IP 주소"
 
 msgid "User agent"
 msgstr "사용자 에이전트"
@@ -10502,9 +10569,6 @@ msgstr "결제 개요"
 
 msgid "Translation memory"
 msgstr "번역 메모리"
-
-msgid "Sign out"
-msgstr "로그아웃"
 
 msgid "Help"
 msgstr "도움말"
@@ -13625,6 +13689,21 @@ msgstr "개인 키 다운로드"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "원격 백업 저장소에 접근하려면 개인 키가 필요합니다."
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "관리 이름"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "관리"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "탐색 메뉴 전환"
+
 msgid "SSH keys"
 msgstr "SSH 키"
 
@@ -15511,6 +15590,11 @@ msgid "Watch component %(component)s"
 msgstr "%(component)s 구성요소 알림 설정"
 
 #, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Weblate로 돌아가기"
+
+#, fuzzy
 #| msgid "Set password for your Weblate account"
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
@@ -15960,6 +16044,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Manage GitLab connections"
+msgstr "계정 설정으로 돌아가기"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16345,6 +16439,9 @@ msgid "Start from scratch"
 msgstr "처음부터 시작"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -17341,6 +17438,13 @@ msgid "Connected accounts"
 msgstr "계정 삭제"
 
 #, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "GitHub 스타"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "제공자"
@@ -17351,6 +17455,11 @@ msgstr "저장소"
 msgid "No connected accounts yet."
 msgstr "아직 연결된 계정이 없습니다."
 
+#, fuzzy
+#| msgid "Manage code-hosting connections"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "코드 호스팅 연결 관리"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -17358,6 +17467,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Manage code-hosting connections"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "코드 호스팅 연결 관리"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17436,6 +17550,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "%(project_name)s 초대"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub accounts:"
+msgid "Connected GitLab account: %(login)s"
+msgstr "연결된 GitHub 계정:"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -17457,6 +17576,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub 스타"
 
+msgid "Access"
+msgstr "접근"
+
 msgid "Repositories updated"
 msgstr "저장소 업데이트됨"
 
@@ -17470,8 +17592,10 @@ msgstr "저장소"
 msgid "Visibility"
 msgstr "공개 범위 변경됨"
 
-msgid "Import"
-msgstr "가져오기"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17484,9 +17608,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Weblate 상태"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -17497,46 +17621,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "등록된 인증기 앱이 없습니다."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "제거"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "내 계정 제거"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "계정 삭제"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "번역 호스팅"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -17544,52 +17630,27 @@ msgid "View all connections"
 msgstr "모든 경고 보기"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "계정 삭제"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "인증"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "계정 삭제"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "인증"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
-msgstr "새로고침"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "내 계정 제거"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Total number of entries in this Weblate instance"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "이 Weblate 인스턴스의 총 항목 수"
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "등록된 인증 앱이 없습니다."
 
 #, fuzzy
-#| msgid "Push the repository"
-msgid "Try refreshing the repository list."
-msgstr "저장소 푸시"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "모든 경고 보기"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -17678,22 +17739,136 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "현재 작업공간의 모든 구성요소"
 
 #, fuzzy
+#| msgid "Connected GitHub accounts:"
+msgid "Connect GitLab account"
+msgstr "연결된 GitHub 계정:"
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect GitLab to %(name)s"
+msgstr "사용자 계정 {}로 생성되었습니다."
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "레이블 이름"
+
+#, fuzzy
+#| msgid "No cleanup action was selected."
+msgid "Choose a namespace"
+msgstr "지우기 동작을 선택하지 않았습니다."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "연결성"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "이 계정 삭제"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Manage code-hosting connections"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "코드 호스팅 연결 관리"
 
-msgid "Remove connected account?"
-msgstr "연결된 계정 제거?"
+#, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "계정 삭제"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "계정 삭제"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Repositories from these accounts"
+msgstr "내 계정 제거"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
 msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+#, fuzzy
+#| msgid ""
+#| "No code-hosting connections are available. A site administrator needs to "
+#| "register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+"이용 가능한 코드 호스팅 연결이 없습니다. 먼저 사이트 관리자가 코드 호스팅 애"
+"플리케이션을 등록해야 합니다."
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries in this Weblate instance"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "이 Weblate 인스턴스의 총 항목 수"
+
+#, fuzzy
+#| msgid "Push the repository"
+msgid "Try refreshing the repository list."
+msgstr "저장소 푸시"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "연결 해제"
+
+msgid "Refresh"
+msgstr "새로고침"
 
 #, fuzzy, python-format
 #| msgid "The following components would be created"
@@ -17708,6 +17883,99 @@ msgstr[0] "다음 구성요소가 생성됩니다"
 msgid "and %(counter)s more component"
 msgid_plural "and %(counter)s more components"
 msgstr[0] "%(component)s의 %(count)s개 문자열에 작업이 필요합니다"
+
+msgid "Remove connected account?"
+msgstr "연결된 계정 제거?"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "제거"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "내 계정 제거"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "제거된 번역"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "계정 삭제"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "번역 호스팅"
+
+#, fuzzy
+#| msgid "Update frequency"
+msgid "Update credentials"
+msgstr "업데이트 주기"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "국제어"
+
+msgid "Import"
+msgstr "가져오기"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Webhook registered"
+msgstr "아직 측정되지 않음"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "No webhook registered"
+msgstr "아직 측정되지 않음"
 
 #, fuzzy
 #| msgid "Add workspace"
@@ -17729,14 +17997,19 @@ msgstr ""
 "플리케이션을 등록해야 합니다."
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Created component"
 msgid "Migrate all eligible components"
 msgstr "구성요소 생성됨"
+
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "연결된 저장소가 있는 구성요소 표시"
 
 msgid "Code-hosting app"
 msgstr "코드 호스팅 앱"
@@ -17751,6 +18024,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -17849,6 +18128,11 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "내 계정 제거"
 
 #, fuzzy
 #| msgid "I understand the consequences, delete this translation"
@@ -18760,6 +19044,11 @@ msgstr "일치하는 파일 마스크가 없습니다."
 msgid "Inexistent files."
 msgstr "존재하지 않는 파일."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "이 번역은 편집이 필요합니다."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr "Weblate GitHub 앱 연동으로 마이그레이션 가능한 구성요소."
 
@@ -19154,6 +19443,11 @@ msgid ""
 "preview."
 msgstr ""
 
+#, fuzzy
+#| msgid "You do not have permission to edit the target workspace."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "대상 작업공간을 편집할 권한이 없습니다."
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
 
@@ -19373,6 +19667,10 @@ msgstr "검색 구성"
 #| msgid "Could not render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "템플릿을 렌더링할 수 없습니다: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20358,9 +20656,6 @@ msgstr ""
 "승인된 번역만 커밋하는 정책에는 번역 검토가 필요합니다. 번역 검토를 비활성화"
 "하기 전에 다른 커밋 정책을 선택하세요."
 
-msgid "Access"
-msgstr "접근"
-
 #, fuzzy
 #| msgid ""
 #| "Uses and contributes to the pool of shared translations between projects."
@@ -20471,6 +20766,11 @@ msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
 msgstr "원문 언어 그대로 유지해야 하는 문장에 이 옵션을 표시하세요."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
 
 #, fuzzy
 #| msgid "Invalid suggestion!"
@@ -22225,11 +22525,6 @@ msgstr ""
 "경되었습니다. 편집기를 새로 고침한 후 저장하기 전에 변경 사항을 다시 확인하세"
 "요."
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 msgid "Unmark as untranslatable for all languages"
 msgstr "모든 언어에 번역 불가로 표시 해제"
 
@@ -22886,9 +23181,6 @@ msgstr "새 번역 요청이 프로젝트 유지관리자에게 전송되었습�
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr "선택한 언어가 모두 추가되었으며 번역 업데이트가 진행 중입니다."
-
-msgid "User not found."
-msgstr "사용자를 찾을 수 없습니다."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "제안을 수락할 권한이 없습니다."
@@ -24450,6 +24742,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "The ZIP file contains too much uncompressed data."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "ZIP 파일에 비압축 데이터가 너무 많습니다."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP 파일에 잘못된 경로가 포함되어 있습니다: {path}"
@@ -24883,6 +25180,20 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "Application ID"
+msgstr "애플리케이션 기본 URL"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Enter a valid language code."
+msgid "Enter a valid GitLab host."
+msgstr "유효한 언어 코드를 입력하세요."
+
 msgid "This will force push changes to the upstream repository."
 msgstr "변경 사항이 업스트림 저장소에 강제로 푸시됩니다."
 
@@ -25007,6 +25318,106 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "프로젝트 액세스 관리"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "개인 API 키"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "활성화 토큰"
+
+#, fuzzy
+#| msgid "Revoke access"
+msgid "Revoked"
+msgstr "접근 권한 취소"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Weblate 관리"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "GitLab application saved."
+msgstr "애플리케이션 기본 URL"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "번역 구성요소가 제거되었습니다."
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "인증이 취소되었습니다."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "계정 제거 확인"
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "저장소의 번역 파일에서 가져왔습니다."
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "이 문자열은 이미 존재하는 것 같습니다."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "이 계정은 비활성 상태입니다."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain: {}"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "URL 도메인을 확인할 수 없습니다: {}"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "저장소 리베이스됨"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "변경 사항이 업스트림 Mercurial 저장소에 푸시됩니다."
@@ -25853,6 +26264,14 @@ msgid "Weblate status"
 msgstr "Weblate 상태"
 
 #, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "생성"
+
+msgid "Maintenance"
+msgstr "유지보수"
+
+#, fuzzy
 #| msgid ""
 #| "Please change SITE_TITLE in settings to make your Weblate easy to "
 #| "recognize in discover."
@@ -26065,6 +26484,9 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "원문이 제거되었습니다."
+
+#~ msgid "User not found."
+#~ msgstr "사용자를 찾을 수 없습니다."
 
 #~ msgid ""
 #~ "Use Django template syntax. This template must include {{ component }}."
@@ -26630,9 +27052,6 @@ msgstr "원문이 제거되었습니다."
 #~ "progress."
 #~ msgstr "모든 저장소가 재설정되었으며 번역 업데이트가 진행 중입니다."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "모든 저장소가 정리되었습니다."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -26944,9 +27363,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "%s 님이 결제 관리자에서 제거되었습니다."
 
-#~ msgid "Revoke access"
-#~ msgstr "접근 권한 취소"
-
 #~ msgid "Add admin"
 #~ msgstr "관리자 추가"
 
@@ -26986,9 +27402,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Add team"
 #~ msgstr "팀 추가"
-
-#~ msgid "The ZIP file contains too much uncompressed data."
-#~ msgstr "ZIP 파일에 비압축 데이터가 너무 많습니다."
 
 #~ msgid "Verification failed. Try again later."
 #~ msgstr "인증에 실패했습니다. 나중에 다시 시도하세요."
@@ -27670,9 +28083,6 @@ msgstr "원문이 제거되었습니다."
 #~ msgid "Parse error"
 #~ msgstr "구문 분석 오류"
 
-#~ msgid "Removed translation"
-#~ msgstr "제거된 번역"
-
 #~ msgid "Changed visibility"
 #~ msgstr "변경된 가시성"
 
@@ -27891,9 +28301,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr "빨리 감기 없이 원격 저장소에서 변경 사항 가져오기"
-
-#~ msgid "Maintenance"
-#~ msgstr "유지보수"
 
 #~ msgid ""
 #~ "No projects in this billing. You might have other billings with projects "
@@ -28312,9 +28719,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Failing checks found"
 #~ msgstr "검사를 통과하지 못한 번역 발견됨"
-
-#~ msgid "Daily activity"
-#~ msgstr "일일 활동"
 
 #~ msgid "Weekly activity"
 #~ msgstr "주간 활동"
@@ -28789,9 +29193,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "%(project)s 의 새로운 화이트보드 메시지"
-
-#~ msgid "Project access control"
-#~ msgstr "프로젝트 액세스 관리"
 
 #~ msgid "Import existing translations"
 #~ msgstr "기존 번역 내보내기"
@@ -30553,9 +30954,6 @@ msgstr "원문이 제거되었습니다."
 
 #~ msgid "Herero"
 #~ msgstr "헤레로어"
-
-#~ msgid "Interlingua"
-#~ msgstr "국제어"
 
 #~ msgid "Indonesian"
 #~ msgstr "인도네시아어"

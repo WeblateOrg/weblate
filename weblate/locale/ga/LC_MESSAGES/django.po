@@ -14,7 +14,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-12-11 11:29+0000\n"
 "Last-Translator: Aindriú Mac Giolla Eoin "
 "<aindriu80@users.noreply.hosted.weblate.org>\n"
@@ -499,6 +499,14 @@ msgstr "Deimhníodh athshocrú an phasfhocail agus díchumasaíodh an pasfhocal.
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Síniú isteach cumraithe ag úsáid {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1621,6 +1629,16 @@ msgstr "Níorbh fhéidir roinnt socruithe a allmhairiú: %s"
 
 msgid "Your settings have been imported."
 msgstr "Tá do chuid socruithe allmhairithe."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Glanadh na stórtha go léir."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "Baineadh an t-aistriúchán."
 
 msgid "Could not remove user identity"
 msgstr "Níorbh fhéidir aitheantas úsáideora a bhaint"
@@ -6978,6 +6996,9 @@ msgstr "Gan teorainn teanga"
 msgid "Enter a valid language code."
 msgstr "Cuir isteach cód teanga bailí."
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Ainm teanga"
 
@@ -8079,6 +8100,12 @@ msgstr "Comhad tionscadail"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Comhad pearsanta"
+
+#, fuzzy, python-format
+#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+"Tá an comhad aistriúcháin níos mó ná an méid uasta ceadaithe de %d beart."
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9325,6 +9352,51 @@ msgstr "Níl aon chuntais logáil isteach nasctha ann."
 msgid "Add sign-in method"
 msgstr "Cuir modh logáil isteach leis"
 
+#, fuzzy
+#| msgid "Active entries"
+msgid "Active sessions"
+msgstr "Iontrálacha gníomhacha"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Brabhsáil fionnachtain"
+
+msgid "IP address"
+msgstr "Seoladh IP"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Sínigh isteach"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "Gníomhaíocht an chuntais"
+
+#, fuzzy
+#| msgctxt "Plural type"
+#| msgid "Unknown"
+msgid "Unknown"
+msgstr "Anaithnid"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "Oscail an fhoirm teagmhála"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "Naisc reatha"
+
+msgid "Sign out"
+msgstr "Sínigh amach"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Rochtain API"
 
@@ -9403,9 +9475,6 @@ msgstr "Loga iniúchta"
 
 msgid "When"
 msgstr "Cathain"
-
-msgid "IP address"
-msgstr "Seoladh IP"
 
 msgid "User agent"
 msgstr "Gníomhaire úsáideora"
@@ -10765,9 +10834,6 @@ msgstr "Forbhreathnú billeála"
 
 msgid "Translation memory"
 msgstr "Cuimhne aistriúcháin"
-
-msgid "Sign out"
-msgstr "Sínigh amach"
 
 msgid "Help"
 msgstr "Cabhrú"
@@ -13882,6 +13948,21 @@ msgstr ""
 "Tá an eochair phríobháideach ag teastáil chun rochtain a fháil ar an stór "
 "cúltaca cianda."
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "Ainm bainistithe"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Bainistigh"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Scoránaigh an nascleanúint"
+
 msgid "SSH keys"
 msgstr "Eochracha SSH"
 
@@ -15849,6 +15930,11 @@ msgstr "Féach ar thionscadal %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Féach ar chomhpháirt %(component)s"
 
+#, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Lean ar aghaidh chuig Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16399,6 +16485,21 @@ msgstr ""
 "Is féidir leis an gcomhpháirt seo Aip GitHub Weblate a úsáid chun rochtain a "
 "fháil ar an stórlann agus chun iarratais tarraingthe a láimhseáil."
 
+#, fuzzy
+#| msgid "Back to connections"
+msgid "Manage GitLab connections"
+msgstr "Ar ais chuig na naisc"
+
+#, fuzzy
+#| msgid ""
+#| "Ask your project administrator to coordinate access with the repository "
+#| "owner."
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+"Iarr ar riarthóir do thionscadail rochtain a chomhordú le húinéir an stórais."
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16866,6 +16967,11 @@ msgid "Start from scratch"
 msgstr "Tosaigh ón tús"
 
 msgid "From GitHub"
+msgstr "Ó GitHub"
+
+#, fuzzy
+#| msgid "From GitHub"
+msgid "From GitLab"
 msgstr "Ó GitHub"
 
 msgid "Create component"
@@ -17930,6 +18036,11 @@ msgstr "Ar ais chuig na naisc"
 msgid "Connected accounts"
 msgstr "Cuntais nasctha"
 
+#, fuzzy
+#| msgid "GitHub host"
+msgid "GitLab host"
+msgstr "Óstach GitHub"
+
 msgid "Provider ID"
 msgstr "Aitheantas an tSoláthraí"
 
@@ -17938,6 +18049,11 @@ msgstr "Taisclanna"
 
 msgid "No connected accounts yet."
 msgstr "Gan aon chuntais nasctha fós."
+
+#, fuzzy
+#| msgid "Create a workspace before connecting a GitHub account."
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Cruthaigh spás oibre sula nascann tú cuntas GitHub."
 
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "Cruthaigh spás oibre sula nascann tú cuntas GitHub."
@@ -17948,6 +18064,11 @@ msgid ""
 msgstr ""
 "Caithfidh riarthóir suímh Aip GitHub a chlárú don óstach seo sular féidir "
 "cuntas a nascadh."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Iarr ar úinéir spáis oibre cuntas GitHub a nascadh."
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18020,6 +18141,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Suiteáil ar %(hostname)s"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub account: %(login)s"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Cuntas GitHub ceangailte: %(login)s"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr "Cuntas GitHub ceangailte: %(login)s"
@@ -18040,6 +18166,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "Aitheantas suiteála GitHub"
 
+msgid "Access"
+msgstr "Rochtain"
+
 msgid "Repositories updated"
 msgstr "Nuashonraíodh na stórtha"
 
@@ -18049,8 +18178,16 @@ msgstr "Stórtha atá ar Fáil"
 msgid "Visibility"
 msgstr "Infheictheacht"
 
-msgid "Import"
-msgstr "Iompórtáil"
+#, fuzzy
+#| msgid ""
+#| "No repositories found. Click 'Refresh repositories' to fetch the list "
+#| "from GitHub."
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
+"Níor aimsíodh aon stórtha. Cliceáil 'Athnuaigh stórtha' chun an liosta a "
+"fháil ó GitHub."
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18062,10 +18199,15 @@ msgstr ""
 msgid "Weblate GitHub Apps"
 msgstr "Aipeanna GitHub Weblate"
 
+#, fuzzy
+#| msgid ""
+#| "No code-hosting app is registered yet. Use the button above to create one "
+#| "with the right permissions and webhook URL already filled in — Weblate "
+#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 "Níl aon aip óstála cóid cláraithe go fóill. Úsáid an cnaipe thuas chun ceann "
 "a chruthú leis na ceadanna cearta agus URL webhook líonta isteach cheana "
@@ -18081,93 +18223,36 @@ msgstr ""
 "le soláthraithe óstála cóid. Ceangail cuntas le gach aip chun stórtha a "
 "allmhairiú ón gcuntas sin."
 
-msgid "No code-hosting app is registered yet."
+#, fuzzy
+#| msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Níl aon aip óstála cóid cláraithe go fóill."
-
-msgid "Remove app"
-msgstr "Bain an aip"
-
-msgid "Remove connected accounts first."
-msgstr "Bain cuntais nasctha ar dtús."
-
-msgid "App ID"
-msgstr "Aitheantas Aipe"
-
-msgid "Remove Weblate GitHub App?"
-msgstr "An bhfuil tú ag iarraidh an aip Weblate GitHub a bhaint?"
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-"Scriosann sé seo na dintiúir stóráilte don Aip <code>%(slug)s</code> ar "
-"<code>%(host)s</code>."
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-"Fanann an Aip féin suiteáilte ar GitHub. Scrios í ar leithligh ó GitHub mura "
-"bhfuil sí uait a thuilleadh."
-
-#, python-format
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Cuntas amháin nasctha"
-msgstr[1] "%(count)s cuntas nasctha"
-msgstr[2] "%(count)s cuntas nasctha"
-msgstr[3] "%(count)s cuntas nasctha"
-msgstr[4] "%(count)s cuntas nasctha"
-
-msgid "View connections"
-msgstr "Féach ar na naisc"
 
 msgid "View all connections"
 msgstr "Féach ar gach nasc"
 
-msgid "From connected account"
-msgstr "Ó chuntas ceangailte"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "GitLab applications"
+msgstr "Údaraigh an feidhmchlár"
 
-msgid "Import from connected account"
-msgstr "Iompórtáil ó chuntas ceangailte"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "Register GitLab application"
+msgstr "Údaraigh an feidhmchlár"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
-"Roghnaigh tionscadal le spás oibre sula gceanglaíonn tú cuntas. Tá cuntais "
-"óstála cóid ceangailte le spásanna oibre."
 
-msgid "Refresh"
-msgstr "Athnuaigh"
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Níl aon aip fíordheimhnithe cláraithe fós."
 
-msgid "Repositories from these accounts"
-msgstr "Stórtha ó na cuntais seo"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-"Roghnaigh stór le hallmhairiú. Líonfaidh sé seo an fhoirm chruthaithe "
-"comhpháirte roimh ré leis an URL stórais agus an brainse."
-
-msgid "No repositories available from connected accounts."
-msgstr "Níl aon stórtha ar fáil ó chuntais nasctha."
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-"Suiteáil aip GitHub Weblate chun cuntas eagraíochta nó úsáideora a nascadh."
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr "Iarr ar úinéir spáis oibre cuntas GitHub a nascadh."
-
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Níl aip GitHub Weblate cláraithe ar an sampla seo de Weblate."
-
-msgid "Try refreshing the repository list."
-msgstr "Bain triail as an liosta stórtha a athnuachan."
+#, fuzzy
+#| msgid "View all connections"
+msgid "View all GitLab connections"
+msgstr "Féach ar gach nasc"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -18238,25 +18323,134 @@ msgstr "Níl aon spásanna oibre ceangailte ann a mheaitseálann do chuardach."
 msgid "Migrate all eligible components across workspaces"
 msgstr "Aistrigh gach comhpháirt incháilithe trasna spásanna oibre"
 
+#, fuzzy
+#| msgid "Connect GitHub account"
+msgid "Connect GitLab account"
+msgstr "Ceangail cuntas GitHub"
+
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect GitLab to %(name)s"
+msgstr "Ceangail cuntas GitHub le %(workspace)s"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Ainm lipéad"
+
+#, fuzzy
+#| msgid "Choose cleanup actions"
+msgid "Choose a namespace"
+msgstr "Roghnaigh gníomhartha glantacháin"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Nascacht"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connect or update GitHub account"
+msgid "Register or update GitLab application"
+msgstr "Ceangail nó nuashonraigh cuntas GitHub"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Roghnaigh spás oibre le haghaidh naisc óstála cóid"
 
-msgid "Remove connected account?"
-msgstr "Bain an cuntas ceangailte?"
+msgid "From connected account"
+msgstr "Ó chuntas ceangailte"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
-msgstr ""
-"Baintear an cuntas ceangailte <code>%(login)s</code> as Weblate leis seo."
+msgid "Import from connected account"
+msgstr "Iompórtáil ó chuntas ceangailte"
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
 msgstr ""
-"Mura bhfuil aon spás oibre Weblate eile ag baint úsáide as an nasc seo, "
-"díshuiteálfar an aip Weblate GitHub ó GitHub freisin. Chun é a athnascadh "
-"ina dhiaidh sin, beidh ort an aip a shuiteáil ar GitHub arís."
+"Roghnaigh tionscadal le spás oibre sula gceanglaíonn tú cuntas. Tá cuntais "
+"óstála cóid ceangailte le spásanna oibre."
+
+msgid "Repositories from these accounts"
+msgstr "Stórtha ó na cuntais seo"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
+msgstr ""
+"Roghnaigh stór le hallmhairiú. Líonfaidh sé seo an fhoirm chruthaithe "
+"comhpháirte roimh ré leis an URL stórais agus an brainse."
+
+msgid ""
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr "Níl aon stórtha ar fáil ó chuntais nasctha."
+
+#, fuzzy
+#| msgid "A site administrator needs to register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr "Caithfidh riarthóir suímh aip óstála cód a chlárú ar dtús."
+
+#, fuzzy
+#| msgid ""
+#| "Connect or update the GitHub App to grant access to the remaining "
+#| "repositories."
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+"Ceangail nó déan nuashonrú ar an Aip GitHub chun rochtain a thabhairt ar na "
+"stórtha atá fágtha."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr "Iarr ar úinéir spáis oibre cuntas GitHub a nascadh."
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+"Suiteáil aip GitHub Weblate chun cuntas eagraíochta nó úsáideora a nascadh."
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Iarr ar úinéir spáis oibre cuntas GitHub a nascadh."
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Níl aip GitHub Weblate cláraithe ar an sampla seo de Weblate."
+
+msgid "Try refreshing the repository list."
+msgstr "Bain triail as an liosta stórtha a athnuachan."
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Dícheangail"
+
+msgid "Refresh"
+msgstr "Athnuaigh"
 
 #, python-format
 msgid "The following component will lose access to its repository:"
@@ -18285,6 +18479,107 @@ msgstr[2] "agus %(counter)s chomhpháirt eile"
 msgstr[3] "agus %(counter)s chomhpháirt eile"
 msgstr[4] "agus %(counter)s chomhpháirt eile"
 
+msgid "Remove connected account?"
+msgstr "Bain an cuntas ceangailte?"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+"Baintear an cuntas ceangailte <code>%(login)s</code> as Weblate leis seo."
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+"Mura bhfuil aon spás oibre Weblate eile ag baint úsáide as an nasc seo, "
+"díshuiteálfar an aip Weblate GitHub ó GitHub freisin. Chun é a athnascadh "
+"ina dhiaidh sin, beidh ort an aip a shuiteáil ar GitHub arís."
+
+msgid "Remove app"
+msgstr "Bain an aip"
+
+msgid "Remove connected accounts first."
+msgstr "Bain cuntais nasctha ar dtús."
+
+msgid "App ID"
+msgstr "Aitheantas Aipe"
+
+#, fuzzy
+#| msgid "Remove invitation"
+msgid "Remove GitLab application?"
+msgstr "Bain cuireadh"
+
+msgid "Remove Weblate GitHub App?"
+msgstr "An bhfuil tú ag iarraidh an aip Weblate GitHub a bhaint?"
+
+#, fuzzy, python-format
+#| msgid ""
+#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
+#| "<code>%(host)s</code>."
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+"Scriosann sé seo na dintiúir stóráilte don Aip <code>%(slug)s</code> ar "
+"<code>%(host)s</code>."
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+"Scriosann sé seo na dintiúir stóráilte don Aip <code>%(slug)s</code> ar "
+"<code>%(host)s</code>."
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+"Fanann an Aip féin suiteáilte ar GitHub. Scrios í ar leithligh ó GitHub mura "
+"bhfuil sí uait a thuilleadh."
+
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Cuntas amháin nasctha"
+msgstr[1] "%(count)s cuntas nasctha"
+msgstr[2] "%(count)s cuntas nasctha"
+msgstr[3] "%(count)s cuntas nasctha"
+msgstr[4] "%(count)s cuntas nasctha"
+
+msgid "View connections"
+msgstr "Féach ar na naisc"
+
+#, fuzzy
+#| msgid "TLS credentials"
+msgid "Update credentials"
+msgstr "Dintiúir TLS"
+
+msgid "Internal"
+msgstr ""
+
+msgid "Import"
+msgstr "Iompórtáil"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "Webhook registered"
+msgstr "Gan chlárú"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "No webhook registered"
+msgstr "Gan chlárú"
+
 msgid "Find a workspace"
 msgstr "Aimsigh spás oibre"
 
@@ -18294,15 +18589,28 @@ msgstr "Níl aon spásanna oibre ann a mheaitseálann do chuardach."
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr "Caithfidh riarthóir suímh aip óstála cód a chlárú ar dtús."
 
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 "Úsáid cuntais nasctha chun stórtha a iompórtáil agus comhpháirteanna atá ann "
 "cheana a aistriú."
 
 msgid "Migrate all eligible components"
 msgstr "Aistrigh gach comhpháirt incháilithe"
+
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
+msgid "Use a connected GitLab account to import repositories."
+msgstr ""
+"Úsáid cuntais nasctha chun stórtha a iompórtáil agus comhpháirteanna atá ann "
+"cheana a aistriú."
 
 msgid "Code-hosting app"
 msgstr "Aip óstála cóid"
@@ -18319,6 +18627,12 @@ msgstr ""
 "Níl dintiúir aip óstála cóid cláraithe do %(hostname)s. Is féidir cuntais "
 "nasctha atá ann cheana a bhaint, ach ní féidir cuntais nua a nascadh go dtí "
 "go gcláróidh riarthóir suímh an aip arís."
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
+msgstr ""
 
 msgid "Invitations"
 msgstr "cuirí"
@@ -18422,6 +18736,15 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr "Ní féidir spás oibre a bhaineann le billeáil a bhaint."
+
+#, fuzzy
+#| msgid ""
+#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
+#| "credentials."
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr ""
+"Bain cuntais GitHub ceangailte ar %(hostname)s sula mbaintear dintiúir an "
+"aip."
 
 msgid "I understand the consequences, delete this workspace"
 msgstr "Tuigim na hiarmhairtí, scrios an spás oibre seo"
@@ -19243,6 +19566,11 @@ msgstr "Níl aon masc comhaid ag teacht leis."
 msgid "Inexistent files."
 msgstr "Sraitheanna nach bhfuil ann."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Tá gá le heagarthóireacht ar an aistriúchán seo."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 "Is féidir an comhpháirt seo a aistriú chuig an gcomhtháthú idir Weblate agus "
@@ -19644,6 +19972,11 @@ msgstr ""
 "Ní hionann ord scanadh an stórais agus na haistriúcháin dhúblacha sa "
 "réamhamharc."
 
+#, fuzzy
+#| msgid "You cannot use GitHub App installations in this workspace."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Ní féidir leat suiteálacha Aipeanna GitHub a úsáid sa spás oibre seo."
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr "Ní féidir leat suiteálacha Aipeanna GitHub a úsáid sa spás oibre seo."
 
@@ -19873,6 +20206,16 @@ msgstr "Cumraíocht fionnachtana"
 #, python-format
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Níorbh fhéidir teimpléad %(setting)s a rindreáil: %(error)s"
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because the repository contains too many "
+#| "paths."
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
+"Cuireadh stop le haimsiú comhpháirteanna toisc go bhfuil an iomarca cosán sa "
+"stór."
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20912,9 +21255,6 @@ msgstr ""
 "ceadaithe amháin. Roghnaigh polasaí tiomantais difriúil sula ndíchumasaíonn "
 "tú athbhreithnithe aistriúcháin."
 
-msgid "Access"
-msgstr "Rochtain"
-
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
@@ -21035,6 +21375,13 @@ msgid ""
 msgstr ""
 "Marcáil an rogha seo más mian leat an abairt a choinneáil mar atá sa teanga "
 "foinse, gan athrú."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
+"Ní féidir le hiontráil i nglóisir a bheith gan aistriúchán agus toirmiscthe "
+"ag an am céanna sa teanga chéanna."
 
 msgid "Invalid string selection!"
 msgstr "Roghnú teaghráin neamhbhailí!"
@@ -23014,13 +23361,6 @@ msgstr ""
 "%(current)s fad is a bhí tú á chur in eagar. Athlódáil an t-eagarthóir agus "
 "déan athbhreithniú ar na hathruithe a rinne tú sula sábhálann tú iad."
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-"Ní féidir le hiontráil i nglóisir a bheith gan aistriúchán agus toirmiscthe "
-"ag an am céanna sa teanga chéanna."
-
 msgid "Unmark as untranslatable for all languages"
 msgstr "Dímharcáil mar neamh-inaistrithe do gach teanga"
 
@@ -23709,9 +24049,6 @@ msgstr ""
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
 "Cuireadh na teangacha go léir leis, tá nuashonruithe aistriúcháin ar siúl."
-
-msgid "User not found."
-msgstr "Níor aimsíodh an t-úsáideoir."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "Níl cead agat moltaí a ghlacadh."
@@ -25222,6 +25559,11 @@ msgstr ""
 "Dhiúltaigh an tseirbhís do chustaiméirí don seoladh ríomhphoist seo. "
 "Seiceáil é, le do thoil, nó cuir isteach seoladh eile."
 
+#, fuzzy
+#| msgid "The ZIP file contains too much uncompressed data."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Tá an iomarca sonraí neamhchomhbhrúite sa chomhad ZIP."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Tá cosán neamhbhailí sa chomhad ZIP: {path}"
@@ -25655,6 +25997,20 @@ msgstr ""
 "Ciallaíonn \"Poiblí anseo\" nach bhfuil an Aip teoranta dá húinéir; ní "
 "liostaítear an Aip ar Mhargadh GitHub."
 
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "Application ID"
+msgstr "Ainm an fheidhmchláir"
+
+msgid "Secret"
+msgstr "Rúnda"
+
+#, fuzzy
+#| msgid "Enter a valid GitHub host."
+msgid "Enter a valid GitLab host."
+msgstr "Cuir isteach óstach GitHub bailí."
+
 msgid "This will force push changes to the upstream repository."
 msgstr ""
 "Cuirfidh sé seo brú ar athruithe a dhéanamh ar an stór in aghaidh an tsrutha."
@@ -25775,6 +26131,106 @@ msgid ""
 "workspace."
 msgstr ""
 "Níl an stórlann ar fáil ó chuntas GitHub ceangailte don spás oibre seo."
+
+msgid "Group access token"
+msgstr ""
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Eochair pearsanta API"
+
+#, fuzzy
+#| msgid "Authorization code"
+msgid "Reauthorization required"
+msgstr "Cód údaraithe"
+
+#, fuzzy
+#| msgid "Revoke access"
+msgid "Revoked"
+msgstr "Cealaigh rochtain"
+
+#, fuzzy
+#| msgid "GitHub (via Weblate GitHub app)"
+msgid "GitLab (via Weblate integration)"
+msgstr "GitHub (trí aip Weblate GitHub)"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "GitLab application saved."
+msgstr "Ainm an fheidhmchláir"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "Baineadh comhpháirt aistriúcháin."
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Cealaíodh an fíordheimhniú."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+#, fuzzy
+#| msgid "This filter requires a list, tuple, or string."
+msgid "This integration requires GitLab 19.1 or later."
+msgstr "Teastaíonn liosta, tiúpla, nó teaghrán ón scagaire seo."
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Deimhnigh baint an chuntais"
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Iompórtáilte ó chomhaid aistriúcháin sa stór."
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Is cosúil go bhfuil an teaghrán seo ann cheana féin."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Tá an cuntas seo neamhghníomhach."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Níorbh fhéidir fearann an URL a réiteach."
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Stór athbhunaithe"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr ""
@@ -26570,6 +27026,16 @@ msgstr "Tuarascálacha"
 msgid "Weblate status"
 msgstr "Stádas an Ghréasáin"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Gin"
+
+#, fuzzy
+#| msgid "Repository maintenance"
+msgid "Maintenance"
+msgstr "Cothabháil stór"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -26754,6 +27220,9 @@ msgstr "Ní féidir an spás oibre a bhaint mar go bhfuil sé fós in úsáid."
 
 msgid "The workspace has been removed."
 msgstr "Baineadh an spás oibre."
+
+#~ msgid "User not found."
+#~ msgstr "Níor aimsíodh an t-úsáideoir."
 
 #~ msgid ""
 #~ "Use Django template syntax. This template must include {{ component }}."
@@ -27503,9 +27972,6 @@ msgstr "Baineadh an spás oibre."
 #~ "Tá na stórtha inrochtana athshocraithe, agus tá nuashonruithe ar "
 #~ "aistriúcháin ar siúl."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Glanadh na stórtha go léir."
-
 #~ msgid "Accessible repositories have been cleaned up."
 #~ msgstr "Tá na stórtha inrochtana glanta suas."
 
@@ -27826,9 +28292,6 @@ msgstr "Baineadh an spás oibre."
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "Baineadh an t-úsáideoir %s mar riarthóir billeála."
 
-#~ msgid "Revoke access"
-#~ msgstr "Cealaigh rochtain"
-
 #~ msgid "Add admin"
 #~ msgstr "Cuir riarthóir leis"
 
@@ -27869,9 +28332,6 @@ msgstr "Baineadh an spás oibre."
 
 #~ msgid "Add team"
 #~ msgstr "Cuir foireann leis"
-
-#~ msgid "The ZIP file contains too much uncompressed data."
-#~ msgstr "Tá an iomarca sonraí neamhchomhbhrúite sa chomhad ZIP."
 
 #~ msgid "Verification failed. Try again later."
 #~ msgstr "Theip ar an bhfíorú. Bain triail eile as ar ball."
@@ -28138,9 +28598,6 @@ msgstr "Baineadh an spás oibre."
 #~ msgstr[2] "%(count)s uair as seo amach"
 #~ msgstr[3] "%(count)s uair as seo amach"
 #~ msgstr[4] "%(count)s uair as seo amach"
-
-#~ msgid "Secret"
-#~ msgstr "Rúnda"
 
 #~ msgid "A Base64 encoded string"
 #~ msgstr "Teaghrán ionchódaithe Base64"

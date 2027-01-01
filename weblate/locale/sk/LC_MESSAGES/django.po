@@ -14,7 +14,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-12-26 07:51+0000\n"
 "Last-Translator: Peter Vančo <peva@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovak <https://hosted.weblate.org/projects/weblate/"
@@ -481,6 +481,14 @@ msgstr "Obnovenie hesla potvrdené, heslo vypnuté."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Nakonfigurované prihlásenie pomocou {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1548,6 +1556,16 @@ msgstr "Niektoré nastavenia sa nepodarilo importovať: %s"
 
 msgid "Your settings have been imported."
 msgstr "Vaše nastavenia boli importované."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Všetky repozitáre boli vyčistené."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "Preklad bol odstránený."
 
 msgid "Could not remove user identity"
 msgstr "Nepodarilo sa odstrániť identitu používateľa"
@@ -2978,7 +2996,8 @@ msgid "ITS XPath expression is too long."
 msgstr "Výraz ITS XPath je príliš dlhý."
 
 msgid "ITS rule file contains too many namespace declarations."
-msgstr "Súbor pravidiel ITS obsahuje príliš veľa deklarácií menných priestorov."
+msgstr ""
+"Súbor pravidiel ITS obsahuje príliš veľa deklarácií menných priestorov."
 
 msgid "ITS rule namespace URI is too long."
 msgstr "URI menného priestoru pravidla ITS je príliš dlhé."
@@ -6732,6 +6751,9 @@ msgstr "Bez obmedzenia jazyka"
 msgid "Enter a valid language code."
 msgstr "Zadajte platný jazykový kód."
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Názov jazyka"
 
@@ -7815,6 +7837,11 @@ msgstr "Súbor projektu"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Osobný súbor"
+
+#, fuzzy, python-format
+#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr "Prekladový súbor prekračuje maximálnu povolenú veľkosť %d bajtov."
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9010,6 +9037,51 @@ msgstr "Žiadne prepojené účty na prihlásenie."
 msgid "Add sign-in method"
 msgstr "Pridať metódu prihlásenia"
 
+#, fuzzy
+#| msgid "Active entries"
+msgid "Active sessions"
+msgstr "Aktívne položky"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Prehľadať objavovanie"
+
+msgid "IP address"
+msgstr "IP adresa"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Prihlásiť sa"
+
+#, fuzzy
+#| msgid "Last activity"
+msgid "Last activity"
+msgstr "Posledná aktivita"
+
+#, fuzzy
+#| msgctxt "Plural type"
+#| msgid "Unknown"
+msgid "Unknown"
+msgstr "Neznámy"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "Otvoriť kontaktný formulár"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "Aktuálne odkazy"
+
+msgid "Sign out"
+msgstr "Odhlásiť sa"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Prístup k API"
 
@@ -9088,9 +9160,6 @@ msgstr "Audítorský protokol"
 
 msgid "When"
 msgstr "Kedy"
-
-msgid "IP address"
-msgstr "IP adresa"
 
 msgid "User agent"
 msgstr "User agent"
@@ -10358,9 +10427,6 @@ msgstr "Prehľad fakturácie"
 
 msgid "Translation memory"
 msgstr "Prekladová pamäť"
-
-msgid "Sign out"
-msgstr "Odhlásiť sa"
 
 msgid "Help"
 msgstr "Pomoc"
@@ -13322,6 +13388,21 @@ msgstr "Stiahnuť súkromný kľúč"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "Súkromný kľúč je potrebný na prístup k vzdialenému repozitáru zálohy."
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "Spravovaný názov"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Spravovať"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Prepnúť navigáciu"
+
 msgid "SSH keys"
 msgstr "SSH kľúče"
 
@@ -15182,6 +15263,11 @@ msgstr "Sledovať projekt %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Sledovať komponent %(component)s"
 
+#, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Pokračovať na Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr "Chystáte sa pokračovať v resetovaní hesla pre váš účet Weblate."
@@ -15707,6 +15793,22 @@ msgstr ""
 "Tento komponent môže používať aplikáciu Weblate GitHub na prístup k "
 "repozitáru a pull requesty."
 
+#, fuzzy
+#| msgid "Back to connections"
+msgid "Manage GitLab connections"
+msgstr "Späť na pripojenia"
+
+#, fuzzy
+#| msgid ""
+#| "Ask your project administrator to coordinate access with the repository "
+#| "owner."
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+"Požiadajte správcu vášho projektu o koordináciu prístupu s vlastníkom "
+"repozitára."
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16113,6 +16215,11 @@ msgid "Start from scratch"
 msgstr "Začať odznova"
 
 msgid "From GitHub"
+msgstr "Z GitHubu"
+
+#, fuzzy
+#| msgid "From GitHub"
+msgid "From GitLab"
 msgstr "Z GitHubu"
 
 msgid "Create component"
@@ -17117,6 +17224,11 @@ msgstr "Späť na pripojenia"
 msgid "Connected accounts"
 msgstr "Pripojené účty"
 
+#, fuzzy
+#| msgid "GitHub host"
+msgid "GitLab host"
+msgstr "Hostiteľ GitHub"
+
 msgid "Provider ID"
 msgstr "ID poskytovateľa"
 
@@ -17125,6 +17237,11 @@ msgstr "Repozitáre"
 
 msgid "No connected accounts yet."
 msgstr "Zatiaľ žiadne pripojené účty."
+
+#, fuzzy
+#| msgid "Create a workspace before connecting a GitHub account."
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Pred pripojením účtu GitHub vytvorte pracovný priestor."
 
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "Pred pripojením účtu GitHub vytvorte pracovný priestor."
@@ -17135,6 +17252,11 @@ msgid ""
 msgstr ""
 "Pred pripojením účtu musí správca stránky zaregistrovať aplikáciu GitHub pre "
 "tohto hostiteľa."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Požiadajte vlastníka pracovného priestoru o pripojenie účtu GitHub."
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17206,6 +17328,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Nainštalovať na %(hostname)s"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub account: %(login)s"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Pripojený účet GitHub: %(login)s"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr "Pripojený účet GitHub: %(login)s"
@@ -17226,6 +17353,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "ID inštalácie GitHub"
 
+msgid "Access"
+msgstr "Prístup"
+
 msgid "Repositories updated"
 msgstr "Repozitáre aktualizované"
 
@@ -17235,8 +17365,16 @@ msgstr "Dostupné repozitáre"
 msgid "Visibility"
 msgstr "Viditeľnosť"
 
-msgid "Import"
-msgstr "Nahrať"
+#, fuzzy
+#| msgid ""
+#| "No repositories found. Click 'Refresh repositories' to fetch the list "
+#| "from GitHub."
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
+"Nenašli sa žiadne repozitáre. Kliknutím na „Obnoviť repozitáre“ získate "
+"zoznam z GitHubu."
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17248,10 +17386,15 @@ msgstr ""
 msgid "Weblate GitHub Apps"
 msgstr "Aplikácie Weblate GitHub"
 
+#, fuzzy
+#| msgid ""
+#| "No code-hosting app is registered yet. Use the button above to create one "
+#| "with the right permissions and webhook URL already filled in — Weblate "
+#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 "Zatiaľ nie je zaregistrovaná žiadna aplikácia hosťovania kódu. Použite "
 "tlačidlo vyššie na vytvorenie jednej so správnymi oprávneniami a už "
@@ -17267,93 +17410,36 @@ msgstr ""
 "poskytovateľmi hosťovania kódu. Pripojte účet ku každej aplikácii na import "
 "repozitárov z tohto účtu."
 
-msgid "No code-hosting app is registered yet."
+#, fuzzy
+#| msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Zatiaľ nie je zaregistrovaná žiadna aplikácia hosťovania kódu."
-
-msgid "Remove app"
-msgstr "Odstrániť aplikáciu"
-
-msgid "Remove connected accounts first."
-msgstr "Najprv odstráňte pripojené účty."
-
-msgid "App ID"
-msgstr "ID aplikácie"
-
-msgid "Remove Weblate GitHub App?"
-msgstr "Odstrániť aplikáciu Weblate GitHub?"
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-"Tým sa vymažú uložené poverenia pre aplikáciu <code>%(slug)s</code> na "
-"<code>%(host)s</code>."
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-"Aplikácia zostáva nainštalovaná na GitHube. Odstráňte ju z GitHubu "
-"samostatne, ak ju už nepotrebujete."
-
-#, python-format
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Jeden pripojený účet"
-msgstr[1] "%(count)s pripojené účty"
-msgstr[2] "%(count)s pripojených účtov"
-
-msgid "View connections"
-msgstr "Zobraziť pripojenia"
 
 msgid "View all connections"
 msgstr "Zobraziť všetky pripojenia"
 
-msgid "From connected account"
-msgstr "Z pripojeného účtu"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "GitLab applications"
+msgstr "Autorizovať aplikáciu"
 
-msgid "Import from connected account"
-msgstr "Importovať z pripojeného účtu"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "Register GitLab application"
+msgstr "Autorizovať aplikáciu"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
-"Vyberte projekt s pracovným priestorom pred pripojením účtu. Účty hosťovania "
-"kódu sú pripojené k pracovným priestorom."
 
-msgid "Refresh"
-msgstr "Obnoviť"
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Zatiaľ nie sú zaregistrované žiadne autentifikačné aplikácie."
 
-msgid "Repositories from these accounts"
-msgstr "Repozitáre z týchto účtov"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-"Vyberte repozitár na import. Tým sa predvyplní formulár na vytvorenie "
-"komponentu URL repozitára a vetvou."
-
-msgid "No repositories available from connected accounts."
-msgstr "Z pripojených účtov nie sú dostupné žiadne repozitáre."
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-"Nainštalujte aplikáciu Weblate GitHub na pripojenie organizácie alebo "
-"používateľského účtu."
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr "Požiadajte vlastníka pracovného priestoru o pripojenie účtu GitHub."
-
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr ""
-"Aplikácia Weblate GitHub nie je zaregistrovaná na tejto inštancii Weblate."
-
-msgid "Try refreshing the repository list."
-msgstr "Skúste obnoviť zoznam repozitárov."
+#, fuzzy
+#| msgid "View all connections"
+msgid "View all GitLab connections"
+msgstr "Zobraziť všetky pripojenia"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -17423,24 +17509,136 @@ msgstr "Vášmu vyhľadávaniu nezodpovedajú žiadne pripojené pracovné pries
 msgid "Migrate all eligible components across workspaces"
 msgstr "Migrovať všetky oprávnené komponenty naprieč pracovnými priestormi"
 
+#, fuzzy
+#| msgid "Connect GitHub account"
+msgid "Connect GitLab account"
+msgstr "Pripojiť účet GitHub"
+
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace_name)s"
+msgid "Connect GitLab to %(name)s"
+msgstr "Pripojiť účet GitHub k %(workspace_name)s"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Názov štítku"
+
+#, fuzzy
+#| msgid "Choose cleanup actions"
+msgid "Choose a namespace"
+msgstr "Vybrať akcie čistenia"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Pripojiteľnosť"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connect or update GitHub account"
+msgid "Register or update GitLab application"
+msgstr "Pripojiť alebo aktualizovať účet GitHub"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Vyberte pracovný priestor pre pripojenia hosťovania kódu"
 
-msgid "Remove connected account?"
-msgstr "Odstrániť pripojený účet?"
+msgid "From connected account"
+msgstr "Z pripojeného účtu"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
-msgstr "Tým sa odstráni pripojený účet <code>%(login)s</code> z Weblate."
+msgid "Import from connected account"
+msgstr "Importovať z pripojeného účtu"
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
 msgstr ""
-"Ak toto pripojenie nepoužíva žiadny iný pracovný priestor Weblate, aplikácia "
-"Weblate GitHub bude tiež odinštalovaná z GitHubu. Jej opätovné pripojenie si "
-"potom vyžaduje opätovnú inštaláciu aplikácie na GitHube."
+"Vyberte projekt s pracovným priestorom pred pripojením účtu. Účty hosťovania "
+"kódu sú pripojené k pracovným priestorom."
+
+msgid "Repositories from these accounts"
+msgstr "Repozitáre z týchto účtov"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
+msgstr ""
+"Vyberte repozitár na import. Tým sa predvyplní formulár na vytvorenie "
+"komponentu URL repozitára a vetvou."
+
+msgid ""
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr "Z pripojených účtov nie sú dostupné žiadne repozitáre."
+
+#, fuzzy
+#| msgid "A site administrator needs to register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr "Správca stránky musí najprv zaregistrovať aplikáciu hosťovania kódu."
+
+#, fuzzy
+#| msgid ""
+#| "Connect or update the GitHub App to grant access to the remaining "
+#| "repositories."
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+"Pripojte alebo aktualizujte aplikáciu GitHub a udelte prístup k zostávajúcim "
+"repozitárom."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr "Požiadajte vlastníka pracovného priestoru o pripojenie účtu GitHub."
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+"Nainštalujte aplikáciu Weblate GitHub na pripojenie organizácie alebo "
+"používateľského účtu."
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Požiadajte vlastníka pracovného priestoru o pripojenie účtu GitHub."
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr ""
+"Aplikácia Weblate GitHub nie je zaregistrovaná na tejto inštancii Weblate."
+
+msgid "Try refreshing the repository list."
+msgstr "Skúste obnoviť zoznam repozitárov."
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Odpojiť"
+
+msgid "Refresh"
+msgstr "Obnoviť"
 
 #, python-format
 msgid "The following component will lose access to its repository:"
@@ -17459,6 +17657,106 @@ msgstr[0] "a %(counter)s ďalší komponent"
 msgstr[1] "a %(counter)s ďalšie komponenty"
 msgstr[2] "a %(counter)s ďalších komponentov"
 
+msgid "Remove connected account?"
+msgstr "Odstrániť pripojený účet?"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr "Tým sa odstráni pripojený účet <code>%(login)s</code> z Weblate."
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+"Ak toto pripojenie nepoužíva žiadny iný pracovný priestor Weblate, aplikácia "
+"Weblate GitHub bude tiež odinštalovaná z GitHubu. Jej opätovné pripojenie si "
+"potom vyžaduje opätovnú inštaláciu aplikácie na GitHube."
+
+msgid "Remove app"
+msgstr "Odstrániť aplikáciu"
+
+msgid "Remove connected accounts first."
+msgstr "Najprv odstráňte pripojené účty."
+
+msgid "App ID"
+msgstr "ID aplikácie"
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Odstránený preklad"
+
+msgid "Remove Weblate GitHub App?"
+msgstr "Odstrániť aplikáciu Weblate GitHub?"
+
+#, fuzzy, python-format
+#| msgid ""
+#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
+#| "<code>%(host)s</code>."
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+"Tým sa vymažú uložené poverenia pre aplikáciu <code>%(slug)s</code> na "
+"<code>%(host)s</code>."
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+"Tým sa vymažú uložené poverenia pre aplikáciu <code>%(slug)s</code> na "
+"<code>%(host)s</code>."
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+"Aplikácia zostáva nainštalovaná na GitHube. Odstráňte ju z GitHubu "
+"samostatne, ak ju už nepotrebujete."
+
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Jeden pripojený účet"
+msgstr[1] "%(count)s pripojené účty"
+msgstr[2] "%(count)s pripojených účtov"
+
+msgid "View connections"
+msgstr "Zobraziť pripojenia"
+
+#, fuzzy
+#| msgid "TLS credentials"
+msgid "Update credentials"
+msgstr "Poverenia TLS"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Interlingua"
+
+msgid "Import"
+msgstr "Nahrať"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "Webhook registered"
+msgstr "Neregistrované"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "No webhook registered"
+msgstr "Neregistrované"
+
 msgid "Find a workspace"
 msgstr "Nájsť pracovný priestor"
 
@@ -17468,15 +17766,28 @@ msgstr "Vášmu vyhľadávaniu nezodpovedajú žiadne pracovné priestory."
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr "Správca stránky musí najprv zaregistrovať aplikáciu hosťovania kódu."
 
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 "Použite pripojené účty na import repozitárov a migráciu existujúcich "
 "komponentov."
 
 msgid "Migrate all eligible components"
 msgstr "Migrovať všetky oprávnené komponenty"
+
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
+msgid "Use a connected GitLab account to import repositories."
+msgstr ""
+"Použite pripojené účty na import repozitárov a migráciu existujúcich "
+"komponentov."
 
 msgid "Code-hosting app"
 msgstr "Aplikácia hosťovania kódu"
@@ -17493,6 +17804,12 @@ msgstr ""
 "Poverenia aplikácie hosťovania kódu nie sú zaregistrované pre %(hostname)s. "
 "Existujúce pripojené účty je možné odstrániť, ale nové účty nie je možné "
 "pripojiť, kým správca stránky aplikáciu znova nezaregistruje."
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
+msgstr ""
 
 msgid "Invitations"
 msgstr "Pozvánky"
@@ -17595,6 +17912,15 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr "Pracovný priestor spojený s fakturáciou nemožno odstrániť."
+
+#, fuzzy
+#| msgid ""
+#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
+#| "credentials."
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr ""
+"Odstráňte pripojené účty GitHub na %(hostname)s pred odstránením poverení "
+"aplikácie."
 
 msgid "I understand the consequences, delete this workspace"
 msgstr "Rozumiem dôsledkom, vymazať tento pracovný priestor"
@@ -18400,6 +18726,11 @@ msgstr "Žiadna maska súboru nezodpovedá."
 msgid "Inexistent files."
 msgstr "Neexistujúce súbory."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Tento preklad potrebuje úpravu."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 "Tento komponent môže byť migrovaný na integráciu aplikácie Weblate GitHub."
@@ -18773,6 +19104,11 @@ msgid ""
 msgstr ""
 "Poradie skenovania repozitára nezodpovedá duplicitným prekladom v ukážke."
 
+#, fuzzy
+#| msgid "You cannot use GitHub App installations in this workspace."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "V tomto pracovnom priestore nemôžete používať inštalácie GitHub App."
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr "V tomto pracovnom priestore nemôžete používať inštalácie GitHub App."
 
@@ -18980,6 +19316,16 @@ msgstr "Konfigurácia objavovania"
 #, python-format
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Nepodarilo sa vykresliť šablónu %(setting)s: %(error)s"
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because the repository contains too many "
+#| "paths."
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
+"Objavovanie komponentov bolo zastavené, pretože repozitár obsahuje príliš "
+"veľa ciest."
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -19965,9 +20311,6 @@ msgstr ""
 "Kontroly prekladov sú vyžadované pre politiku zápisov iba schválených. "
 "Prosím, vyberte inú politiku zápisov pred vypnutím kontrol prekladov."
 
-msgid "Access"
-msgstr "Prístup"
-
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
@@ -20083,6 +20426,13 @@ msgid ""
 msgstr ""
 "Označte túto možnosť, ak by veta mala zostať ako v zdrojovom jazyku, bez "
 "zmeny."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
+"Položka slovníka nemôže byť v tom istom jazyku zároveň nepreložiteľná aj "
+"zakázaná."
 
 msgid "Invalid string selection!"
 msgstr "Neplatný výber reťazca!"
@@ -21914,13 +22264,6 @@ msgstr ""
 "vašej úpravy. Znovu načítajte editor a skontrolujte svoje zmeny pred "
 "uložením."
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-"Položka slovníka nemôže byť v tom istom jazyku zároveň nepreložiteľná aj "
-"zakázaná."
-
 msgid "Unmark as untranslatable for all languages"
 msgstr "Zrušiť označenie ako nepreložiteľný pre všetky jazyky"
 
@@ -22537,9 +22880,6 @@ msgstr "Požiadavka na nový preklad bola odoslaná správcom projektu."
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr "Všetky jazyky boli pridané, aktualizácie prekladov sú v priebehu."
-
-msgid "User not found."
-msgstr "Používateľ nebol nájdený."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "Nemáte oprávnenie na prijatie návrhov."
@@ -23972,6 +24312,11 @@ msgstr ""
 "Zákaznícka podpora túto e-mailovú adresu zamietla. Skontrolujte ju alebo "
 "zadajte inú adresu."
 
+#, fuzzy
+#| msgid "The ZIP file contains too much uncompressed data."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "ZIP súbor obsahuje príliš veľa nekomprimovaných dát."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP súbor obsahuje neplatnú cestu: {path}"
@@ -24395,6 +24740,20 @@ msgstr ""
 "organizácie. Verejná tu znamená iba to, že aplikácia nie je obmedzená na jej "
 "vlastníka; nezaraďuje aplikáciu na GitHub Marketplace."
 
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "Application ID"
+msgstr "Názov aplikácie"
+
+msgid "Secret"
+msgstr "Tajný kľúč"
+
+#, fuzzy
+#| msgid "Enter a valid GitHub host."
+msgid "Enter a valid GitLab host."
+msgstr "Zadajte platného hostiteľa GitHub."
+
 msgid "This will force push changes to the upstream repository."
 msgstr "Tým sa vynútene odošlú zmeny do hlavného repozitára."
 
@@ -24509,6 +24868,107 @@ msgid ""
 msgstr ""
 "Repozitár nie je dostupný z pripojeného účtu GitHub pre tento pracovný "
 "priestor."
+
+#, fuzzy
+#| msgid "Version control"
+msgid "Group access token"
+msgstr "Správa revízií"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Osobný API kľúč"
+
+#, fuzzy
+#| msgid "Authorization code"
+msgid "Reauthorization required"
+msgstr "Autorizačný kód"
+
+#, fuzzy
+#| msgid "Revoke access"
+msgid "Revoked"
+msgstr "Zrušiť prístup"
+
+#, fuzzy
+#| msgid "GitHub (via Weblate GitHub app)"
+msgid "GitLab (via Weblate integration)"
+msgstr "GitHub (cez aplikáciu Weblate GitHub)"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "GitLab application saved."
+msgstr "Názov aplikácie"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "Prekladový komponent bol odstránený."
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Overenie zrušené."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+#, fuzzy
+#| msgid "This filter requires a list, tuple, or string."
+msgid "This integration requires GitLab 19.1 or later."
+msgstr "Tento filter vyžaduje zoznam, n-ticu alebo reťazec."
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Potvrdiť odstránenie účtu"
+
+#, fuzzy
+#| msgid "Could not detect translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "V repozitári sa nepodarilo zistiť prekladové súbory."
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Tento reťazec už zrejme existuje."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Tento účet je neaktívny."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Nepodarilo sa vyriešiť doménu URL."
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Repozitár prepísaný"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "Tým sa odošlú zmeny do hlavného Mercurial repozitára."
@@ -25272,6 +25732,16 @@ msgstr "Správy"
 msgid "Weblate status"
 msgstr "Stav Weblate"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Vygenerovať"
+
+#, fuzzy
+#| msgid "Repository maintenance"
+msgid "Maintenance"
+msgstr "Údržba repozitára"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -25446,6 +25916,9 @@ msgstr "Pracovný priestor nemožno odstrániť, pretože sa stále používa."
 
 msgid "The workspace has been removed."
 msgstr "Pracovný priestor bol odstránený."
+
+#~ msgid "User not found."
+#~ msgstr "Používateľ nebol nájdený."
 
 #~ msgid ""
 #~ "Use Django template syntax. This template must include {{ component }}."
@@ -26162,9 +26635,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~ msgstr ""
 #~ "Dostupné repozitáre boli resetované, aktualizácie prekladov sú v priebehu."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Všetky repozitáre boli vyčistené."
-
 #~ msgid "Accessible repositories have been cleaned up."
 #~ msgstr "Dostupné repozitáre boli vyčistené."
 
@@ -26486,9 +26956,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "Používateľ %s bol odstránený ako správca fakturácie."
 
-#~ msgid "Revoke access"
-#~ msgstr "Zrušiť prístup"
-
 #~ msgid "Add admin"
 #~ msgstr "Pridať správcu"
 
@@ -26529,9 +26996,6 @@ msgstr "Pracovný priestor bol odstránený."
 
 #~ msgid "Add team"
 #~ msgstr "Pridať tím"
-
-#~ msgid "The ZIP file contains too much uncompressed data."
-#~ msgstr "ZIP súbor obsahuje príliš veľa nekomprimovaných dát."
 
 #~ msgid "Verification failed. Try again later."
 #~ msgstr "Overenie zlyhalo. Skúste to znova neskôr."
@@ -26758,9 +27222,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~ msgstr[0] "za %(count)s hodinu"
 #~ msgstr[1] "za %(count)s hodiny"
 #~ msgstr[2] "za %(count)s hodín"
-
-#~ msgid "Secret"
-#~ msgstr "Tajný kľúč"
 
 #~ msgid "A Base64 encoded string"
 #~ msgstr "Base64 kódovaný reťazec"
@@ -27239,9 +27700,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~ msgid "Parse error"
 #~ msgstr "Chyba spracovania"
 
-#~ msgid "Removed translation"
-#~ msgstr "Odstránený preklad"
-
 #~ msgid "Changed visibility"
 #~ msgstr "Zmenená viditeľnosť"
 
@@ -27479,11 +27937,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~| msgid "Rebase local changes onto the remote repository"
 #~ msgid "Rebase Weblate changes onto the remote repository"
 #~ msgstr "Odoslať lokálne zmeny do vzdialeného repozitára"
-
-#, fuzzy
-#~| msgid "Repository maintenance"
-#~ msgid "Maintenance"
-#~ msgstr "Údržba repozitára"
 
 #, fuzzy
 #~| msgid "This message has more than one translation in this project"
@@ -27947,11 +28400,6 @@ msgstr "Pracovný priestor bol odstránený."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Nájdené nevyhovujúce preklady"
-
-#, fuzzy
-#~| msgid "Last activity"
-#~ msgid "Daily activity"
-#~ msgstr "Posledná aktivita"
 
 #, fuzzy
 #~| msgid "Last activity"
@@ -28462,11 +28910,6 @@ msgstr "Pracovný priestor bol odstránený."
 #~| msgid "Whiteboard message"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Odkaz na nástenke"
-
-#, fuzzy
-#~| msgid "Version control"
-#~ msgid "Project access control"
-#~ msgstr "Správa revízií"
 
 #, fuzzy
 #~| msgid "Overwrite existing translations"
@@ -30205,9 +30648,6 @@ msgstr "Pracovný priestor bol odstránený."
 
 #~ msgid "Herero"
 #~ msgstr "herero"
-
-#~ msgid "Interlingua"
-#~ msgstr "Interlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "Indonézština"

@@ -13,7 +13,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-10-16 04:39+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
@@ -511,6 +511,14 @@ msgstr "Stadfeste attendebyte av passordet, slo av passordet."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Sette opp innlogginga med {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1706,6 +1714,16 @@ msgstr "Kodelagsoperasjon mislukkast"
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Profilen din er oppdatert."
+
+#, fuzzy
+#| msgid "Your profile has been updated."
+msgid "All other sessions have been signed out."
+msgstr "Profilen din er oppdatert."
+
+#, fuzzy
+#| msgid "Translations made"
+msgid "The session has been signed out."
+msgstr "Omsetjingar gjort"
 
 msgid "Could not remove user identity"
 msgstr "Kunne ikkje fjerna brukaridentitet"
@@ -7089,6 +7107,9 @@ msgstr "Nytt mål"
 msgid "Enter a valid language code."
 msgstr "Overgangsspråk"
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr ""
 
@@ -8218,6 +8239,10 @@ msgstr "Prosjekt"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "For kvar fil"
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Unsupported image type: %s"
@@ -9414,6 +9439,51 @@ msgstr "Fjern konto"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Activate"
+msgid "Active sessions"
+msgstr "Aktiver"
+
+#, fuzzy
+#| msgid "Hosted service"
+msgid "Browser and device"
+msgstr "Vertlagringsteneste"
+
+msgid "IP address"
+msgstr "IP-adresse"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Logg inn"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "Kontoverksemd"
+
+#, fuzzy
+#| msgctxt "Plural type"
+#| msgid "Unknown"
+msgid "Unknown"
+msgstr "Ukjend"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "Fjern konto"
+
+#, fuzzy
+#| msgid "Current password"
+msgid "Current session"
+msgstr "Gjeldande passord"
+
+msgid "Sign out"
+msgstr "Logg ut"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr ""
 
@@ -9483,9 +9553,6 @@ msgstr ""
 
 msgid "When"
 msgstr "Når"
-
-msgid "IP address"
-msgstr "IP-adresse"
 
 msgid "User agent"
 msgstr ""
@@ -10669,9 +10736,6 @@ msgstr ""
 
 msgid "Translation memory"
 msgstr "Omsetjingsminne"
-
-msgid "Sign out"
-msgstr "Logg ut"
 
 msgid "Help"
 msgstr "Hjelp"
@@ -13687,6 +13751,20 @@ msgstr ""
 msgid "The private key is needed to access the remote backup repository."
 msgstr ""
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Management menu"
+msgstr "Leidde prosjekt"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Management"
+msgstr "Leidde prosjekt"
+
+#, python-format
+msgid "Toggle %(label)s navigation"
+msgstr ""
+
 msgid "SSH keys"
 msgstr ""
 
@@ -15586,6 +15664,11 @@ msgstr ""
 msgid "Watch component %(component)s"
 msgstr ""
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Gje tilskot til Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -15990,6 +16073,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Pending suggestions"
+msgid "Manage GitLab connections"
+msgstr "Ventande framlegg"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16350,6 +16443,9 @@ msgid "Start from scratch"
 msgstr ""
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -17309,6 +17405,11 @@ msgid "Connected accounts"
 msgstr "Fjern konto"
 
 #, fuzzy
+#| msgid "GitHub username"
+msgid "GitLab host"
+msgstr "GitHub-brukarnamn"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Tilbydar"
@@ -17321,6 +17422,11 @@ msgstr ""
 msgid "No connected accounts yet."
 msgstr "Fjern konto"
 
+#, fuzzy
+#| msgid "Pending suggestions"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Ventande framlegg"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -17328,6 +17434,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Pending suggestions"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Ventande framlegg"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17401,6 +17512,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr ""
 
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Fjern konto"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -17422,6 +17538,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub-brukarnamn"
 
+msgid "Access"
+msgstr ""
+
 #, fuzzy
 #| msgid "Password reset"
 msgid "Repositories updated"
@@ -17435,7 +17554,9 @@ msgstr ""
 msgid "Visibility"
 msgstr "Filformat"
 
-msgid "Import"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
 msgstr ""
 
 msgid ""
@@ -17449,9 +17570,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Weblate-support"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -17462,47 +17583,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Translations made"
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Omsetjingar gjort"
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Fjern"
-
-#, fuzzy
-#| msgid "Remove account"
-msgid "Remove connected accounts first."
-msgstr "Fjern konto"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Fjern konto"
-msgstr[1] "Fjern konto"
-
-#, fuzzy
-#| msgid "Pending suggestions"
-msgid "View connections"
-msgstr "Ventande framlegg"
 
 #, fuzzy
 #| msgid "Pending suggestions"
@@ -17510,51 +17592,27 @@ msgid "View all connections"
 msgstr "Ventande framlegg"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Fjern konto"
+#| msgid "Automatic translation"
+msgid "GitLab applications"
+msgstr "Automatisk omsetjing"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Fjern konto"
+#| msgid "Automatic translation"
+msgid "Register GitLab application"
+msgstr "Automatisk omsetjing"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Repositories from these accounts"
-msgstr "Fjern konto"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
-
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr ""
+#| msgid "Translations made"
+msgid "No GitLab application is registered yet."
+msgstr "Omsetjingar gjort"
 
 #, fuzzy
-#| msgctxt "Notification name"
-#| msgid "Operation was performed in the repository"
-msgid "Try refreshing the repository list."
-msgstr "Operasjonen vart utført i kodelaget"
+#| msgid "Pending suggestions"
+msgid "View all GitLab connections"
+msgstr "Ventande framlegg"
 
 #, fuzzy, python-format
 #| msgid "Weblate support"
@@ -17640,23 +17698,126 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Leidde prosjekt"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "Connect GitLab account"
+msgstr "Fjern konto"
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "Connect GitLab to %(name)s"
+msgstr "Fjern konto"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+msgid "GitLab namespace"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translations made"
+msgid "Choose a namespace"
+msgstr "Omsetjingar gjort"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Connect"
+msgstr "Kopla frå"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Register or update GitLab application"
+msgstr "Fjern konto"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Pending suggestions"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Ventande framlegg"
 
 #, fuzzy
 #| msgid "Remove account"
-msgid "Remove connected account?"
+msgid "From connected account"
 msgstr "Fjern konto"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Fjern konto"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Repositories from these accounts"
+msgstr "Fjern konto"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Try refreshing the repository list."
+msgstr "Operasjonen vart utført i kodelaget"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Kopla frå"
+
+msgid "Refresh"
 msgstr ""
 
 #, python-format
@@ -17675,6 +17836,100 @@ msgstr[0] "Komponent vart låst eller låst opp"
 msgstr[1] "Komponent vart låst eller låst opp"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected account?"
+msgstr "Fjern konto"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Fjern"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected accounts first."
+msgstr "Fjern konto"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove blank strings"
+msgid "Remove GitLab application?"
+msgstr "Tak bort tomme strengar"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Fjern konto"
+msgstr[1] "Fjern konto"
+
+#, fuzzy
+#| msgid "Pending suggestions"
+msgid "View connections"
+msgstr "Ventande framlegg"
+
+#, fuzzy
+#| msgid "Update"
+msgid "Update credentials"
+msgstr "Oppdater"
+
+msgid "Internal"
+msgstr ""
+
+msgid "Import"
+msgstr ""
+
+#, fuzzy
+#| msgid "Project: {}"
+msgid "Webhook registered"
+msgstr "Prosjekt: {}"
+
+#, fuzzy
+#| msgid "Project: {}"
+msgid "No webhook registered"
+msgstr "Prosjekt: {}"
+
+#, fuzzy
 #| msgid "Managed projects"
 msgid "Find a workspace"
 msgstr "Leidde prosjekt"
@@ -17688,14 +17943,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Components"
 msgid "Migrate all eligible components"
 msgstr "Komponentar"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Leidde prosjekt"
 
 #, fuzzy
 #| msgid "Pending suggestions"
@@ -17712,6 +17972,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -17810,6 +18076,11 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Fjern konto"
 
 msgid "I understand the consequences, delete this workspace"
 msgstr ""
@@ -18878,6 +19149,11 @@ msgstr ""
 msgid "Inexistent files."
 msgstr ""
 
+#, fuzzy
+#| msgid "Flag new translations as \"Needs editing\""
+msgid "The GitLab connection needs attention."
+msgstr "Merk nye omsetjingar med «Treng brigde»"
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -19268,6 +19544,11 @@ msgid ""
 "preview."
 msgstr ""
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Leidde prosjekt"
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
 
@@ -19497,6 +19778,10 @@ msgstr "Stadfest nytt passord"
 #| msgid "Could not sign in using password."
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Greidde ikkje å logge inn med passordet."
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20489,9 +20774,6 @@ msgid ""
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
 
-msgid "Access"
-msgstr ""
-
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
@@ -20588,6 +20870,11 @@ msgstr ""
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22275,11 +22562,6 @@ msgid ""
 "saving."
 msgstr ""
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 msgid "Unmark as untranslatable for all languages"
 msgstr ""
 
@@ -22916,9 +23198,6 @@ msgid ""
 msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
-msgstr ""
-
-msgid "User not found."
 msgstr ""
 
 msgid "You do not have permission to accept suggestions."
@@ -24454,6 +24733,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "This add-on executes a script."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Dette tillegget køyrer ein skript."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr ""
@@ -24866,6 +25150,19 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgid "Default component list"
+msgid "Application ID"
+msgstr "Førehandsvald komponentliste"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Intermediate language"
+msgid "Enter a valid GitLab host."
+msgstr "Overgangsspråk"
+
 msgid "This will force push changes to the upstream repository."
 msgstr ""
 
@@ -24982,6 +25279,99 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+msgid "Group access token"
+msgstr ""
+
+msgid "Personal OAuth access"
+msgstr ""
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Aktiveringstoken"
+
+msgid "Revoked"
+msgstr ""
+
+msgid "GitLab (via Weblate integration)"
+msgstr ""
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Default component list"
+msgid "GitLab application saved."
+msgstr "Førehandsvald komponentliste"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "New translation component was created"
+msgid "GitLab application credentials removed."
+msgstr "Ny omsetjingskomponent vart oppretta"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Identitetsstadfesting avbrote."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "GitLab account removed."
+msgstr "Sletta kontoen din."
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Operasjonen vart utført i kodelaget"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Repository operation failed"
+msgid "This GitLab connection already exists."
+msgstr "Kodelagsoperasjon mislukkast"
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Denne kontoen er uverksam."
+
+#, fuzzy
+#| msgid "Could not sign in using password."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Greidde ikkje å logge inn med passordet."
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Password reset"
+msgid "Repository list refreshed."
+msgstr "Nullstill passordet"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr ""
@@ -25777,6 +26167,14 @@ msgid "Reports"
 msgstr ""
 
 msgid "Weblate status"
+msgstr ""
+
+#, fuzzy
+#| msgid "New comment"
+msgid "General"
+msgstr "Ny merknad"
+
+msgid "Maintenance"
 msgstr ""
 
 msgid ""
