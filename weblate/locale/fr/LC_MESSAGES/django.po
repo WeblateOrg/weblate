@@ -35,7 +35,7 @@
 # Ldm Public <ldmpub@users.noreply.hosted.weblate.org>, 2026, 2027.
 # Alexis Launay <yorunohikage@users.noreply.hosted.weblate.org>, 2026.
 # Denis G <need_74@users.noreply.hosted.weblate.org>, 2026.
-# Christian Wia <christianwia@users.noreply.hosted.weblate.org>, 2026.
+# Christian Wia <christianwia@users.noreply.hosted.weblate.org>, 2026, 2027.
 # Christophe CHAUVET <kryskool@users.noreply.hosted.weblate.org>, 2026.
 # Quentin <mrbydix@users.noreply.hosted.weblate.org>, 2026.
 # Phil <sib64@users.noreply.hosted.weblate.org>, 2026.
@@ -47,8 +47,9 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-31 18:43-0600\n"
-"PO-Revision-Date: 2027-01-01 11:04+0000\n"
-"Last-Translator: Ldm Public <ldmpub@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2027-01-01 22:59+0000\n"
+"Last-Translator: Christian Wia "
+"<christianwia@users.noreply.hosted.weblate.org>\n"
 "Language-Team: French <https://hosted.weblate.org/projects/weblate/"
 "application/fr/>\n"
 "Language: fr\n"
@@ -531,11 +532,11 @@ msgstr "Authentification paramétrée avec {method} ({name})."
 
 #. Translators: Audit log entry
 msgid "Signed out another session."
-msgstr ""
+msgstr "Déconnecté à partir d'une autre session."
 
 #. Translators: Audit log entry
 msgid "Signed out all other sessions."
-msgstr ""
+msgstr "Déconnecté de toutes les autres sessions."
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1657,15 +1658,11 @@ msgstr "Certains paramètres n'ont pas pu être importés : %s"
 msgid "Your settings have been imported."
 msgstr "Vos paramètres ont été importés."
 
-#, fuzzy
-#| msgid "All repositories have been cleaned up."
 msgid "All other sessions have been signed out."
-msgstr "Tous les dépôts ont été nettoyés."
+msgstr "Toutes les autres sessions ont été déconnectées."
 
-#, fuzzy
-#| msgid "The translation has been removed."
 msgid "The session has been signed out."
-msgstr "La traduction a été supprimée."
+msgstr "La session a été déconnectée."
 
 msgid "Could not remove user identity"
 msgstr "Impossible de supprimer l’identité de l’utilisateur"
@@ -7085,6 +7082,7 @@ msgstr "Entrez un code de langue valide."
 
 msgid "Remove the language from components and settings before deleting it."
 msgstr ""
+"Retirer la langue des composants et des paramètres avant de la supprimer."
 
 msgid "Language name"
 msgstr "Nom de la langue"
@@ -8210,11 +8208,11 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Fichier personnel"
 
-#, fuzzy, python-format
-#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+#, python-format
 msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
 msgstr ""
-"Le fichier de traduction dépasse la taille maximale autorisée de %d octets."
+"Le nombre d'entrées de la mémoire de traduction dépasse la taille maximale "
+"autorisée de %d octets."
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9439,47 +9437,35 @@ msgstr "Pas de compte connecté par lien actuellement."
 msgid "Add sign-in method"
 msgstr "Ajouter une méthode de connexion"
 
-#, fuzzy
-#| msgid "Active entries"
 msgid "Active sessions"
-msgstr "Entrées actives"
+msgstr "Sessions actives"
 
-#, fuzzy
-#| msgid "Browse discovery"
 msgid "Browser and device"
-msgstr "Parcourir la découverte"
+msgstr "Navigateur et appareil"
 
 msgid "IP address"
 msgstr "Adresse IP"
 
-#, fuzzy
-#| msgid "Sign in"
 msgid "Signed in"
-msgstr "Se connecter"
+msgstr "Connecté"
 
-#, fuzzy
-#| msgid "Daily activity"
 msgid "Last activity"
-msgstr "Activité quotidienne"
+msgstr "Dernière activité"
 
 msgid "Unknown"
 msgstr "Inconnu"
 
-#, fuzzy
-#| msgid "Open contact form"
 msgid "OpenID Connect only"
-msgstr "Ouvrir le formulaire de contact"
+msgstr "Connexion OpenID uniquement"
 
-#, fuzzy
-#| msgid "Current links"
 msgid "Current session"
-msgstr "Liens actuels"
+msgstr "Session actuelle"
 
 msgid "Sign out"
 msgstr "Se déconnecter"
 
 msgid "Sign out all other sessions"
-msgstr ""
+msgstr "Déconnecter toutes les autres sessions"
 
 msgid "API access"
 msgstr "Accès par API"
@@ -19763,6 +19749,8 @@ msgid ""
 "Multiple backup languages resolve to one destination language. Check "
 "SIMPLIFY_LANGUAGES."
 msgstr ""
+"Plusieurs langues de sauvegarde correspondent à une seule langue cible. "
+"Vérifier SIMPLIFY_LANGUAGES."
 
 msgid "Check the destination language definitions and SIMPLIFY_LANGUAGES."
 msgstr "Vérifier les définitions de la langue d'arrivée et SIMPLIFY_LANGUAGES."
@@ -19840,10 +19828,8 @@ msgstr ""
 "Le paramètre %(parameter)s dans %(family)s de %(component)s est ignoré car "
 "non applicable."
 
-#, fuzzy
-#| msgid "Version control settings"
 msgid "Version control parameters"
-msgstr "Paramètres du Système de contrôle de versions"
+msgstr "Paramètres du Système de contrôle des versions"
 
 msgid "File format parameters"
 msgstr "Paramètres du format de fichier"
@@ -19868,21 +19854,20 @@ msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+"L'ordre de balayage du dépôt ne correspond pas aux traductions dupliquées de "
+"l'aperçu."
 
-#, fuzzy
 msgid "You cannot use GitLab connections in this workspace."
 msgstr ""
-"Aucune installation de l'application Weblate sur GitHub n'est disponible."
+"Vous ne pouvez pas utiliser les connexions GitLab dans cet espace de travail."
 
-#, fuzzy
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
-"Aucune installation de l'application Weblate sur GitHub n'est disponible."
+"Vous ne pouvez pas utiliser les installatioons de l'application GitHub dans "
+"cet espace de travail."
 
-#, fuzzy
-#| msgid "The local repository is up to date."
 msgid "The project repository directory already exists."
-msgstr "Le dépôt local est à jour."
+msgstr "Le répertoire du dépôt du projet existe déjà."
 
 msgid "The repositories in this backup changed after import was authorized."
 msgstr ""
@@ -24981,7 +24966,7 @@ msgid "Template exceeds the filter application limit of %(limit)d."
 msgstr ""
 
 msgid "Template rendering exceeded its loop limit."
-msgstr ""
+msgstr "Le rendu du modèle dépasse la limite fixée du nombre de boucles."
 
 #, fuzzy
 #| msgid "The chosen sorting is not supported."
@@ -25004,7 +24989,7 @@ msgid "Invalid filter."
 msgstr "Unité incorrecte."
 
 msgid "Identity comparisons require None, True, or False."
-msgstr ""
+msgstr "Les comparaisons d'identité nécessitent None, True ou False."
 
 #, fuzzy
 #| msgid "The chosen sorting is not supported."
@@ -25012,16 +24997,20 @@ msgid "This condition operator is not supported."
 msgstr "Le tri choisi n’est pas pris en charge."
 
 msgid "Template output exceeds its size limit."
-msgstr ""
+msgstr "La sortie du modèle dépasse la longueur maximum fixée."
 
 msgid "Loops require a list, string, dictionary, or dictionary view."
 msgstr ""
+"Les boucles nécessitent une liste, une chaîne de caractères, un "
+"dictionnaire, ou une vue de dictionnaire."
 
 msgid "Loop unpacking requires a list, tuple, string, or dictionary."
 msgstr ""
+"La décomposition de la boucle nécessite une liste, un tuple, une chaîne de "
+"caractères ou un dictionnaire."
 
 msgid "Loop value cannot be unpacked into its variables."
-msgstr ""
+msgstr "La valeur de boucle ne peut pas être décomposée dans ses variables."
 
 #, fuzzy
 #| msgid "The chosen sorting is not supported."
@@ -25034,28 +25023,30 @@ msgid "This template node is not supported."
 msgstr "Le format de fichier détecté n’est pas pris en charge."
 
 msgid "Replacement requires string values and arguments."
-msgstr ""
+msgstr "Le remplacement nécessite des valeurs de chaînes et des arguments."
 
 #, python-format
 msgid "Replacement exceeds the intermediate size limit of %(limit)d bytes."
 msgstr ""
+"Le remplacement dépasse la taille limite intermédiaire de %(limit)d octets."
 
 #, python-format
 msgid "Undefined variable: \"%s\""
 msgstr "Variable non définie : « %s »"
 
 msgid "This filter requires scalar values and arguments."
-msgstr ""
+msgstr "Ce filtre nécessite des valeurs scalaires et des arguments."
 
 #, python-format
 msgid "Intermediate value would exceed the size limit of %(limit)d bytes."
 msgstr ""
+"La valeur intermédiaire dépasserait la taille limite de %(limit)d octets."
 
 msgid "Numeric input exceeds the conversion limit of 1240 characters."
-msgstr ""
+msgstr "L'entrée numérique dépasse la limite de conversion de 1240 caractères."
 
 msgid "Decimal exceeds the numeric conversion limit."
-msgstr ""
+msgstr "La valeur décimale dépasse le limite de conversion numérique."
 
 #, fuzzy
 #| msgid "This field is required."
@@ -26213,7 +26204,7 @@ msgid "GitLab (via Weblate integration)"
 msgstr "GitHub (via l'application GitHub de Weblate)"
 
 msgid "Connect this GitLab repository to the project workspace first."
-msgstr ""
+msgstr "Connecter ce dépôt GitLab d'abord à l'espace de travail du projet."
 
 #, fuzzy
 #| msgctxt "eTranslation configuration"
@@ -26234,6 +26225,8 @@ msgstr "Authentification annulée."
 msgid ""
 "GitLab authorization failed. Check the application settings and try again."
 msgstr ""
+"Echec de privilèges dans GitLab. Vérifier les paramètres de l'application et "
+"recommencer."
 
 #, fuzzy
 #| msgid "This filter requires a list, tuple, or string."
@@ -26272,17 +26265,23 @@ msgid ""
 "Could not load GitLab repositories. Check access and refresh the repository "
 "list."
 msgstr ""
+"Impossible de charger les dépôts GitLab. Vérifier l'accès et raffraîchir la "
+"liste des dépôts."
 
 msgid "GitLab could not create the webhook. Periodic updates remain available."
 msgstr ""
+"GitLab n'a pas pu créer l'accroche web. Les mises à jour périodiques restent "
+"disponibles."
 
 msgid "Reconnect GitLab to renew access."
-msgstr ""
+msgstr "Reconnecter GitLab pour renouveler l'accès."
 
 msgid ""
 "GitLab could not complete the operation. Check your permissions and try "
 "again."
 msgstr ""
+"Impossible pour GitLab de terminer l'opération. Vérifiez vos droits et "
+"recommencez."
 
 #, fuzzy
 #| msgid "Repository rebased"
