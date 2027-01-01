@@ -678,8 +678,12 @@ def component_alerts(
     if component.is_repo_link:
         yield (
             "state/link.svg",
-            gettext("This component is linked to the %(target)s repository.")
-            % {"target": component.linked_component},
+            (
+                gettext("This component is linked to the %(target)s repository.")
+                % {"target": component.linked_component}
+                if user.has_perm("meta:vcs.view", component)
+                else gettext("This component uses a linked repository.")
+            ),
             None,
             "",
         )

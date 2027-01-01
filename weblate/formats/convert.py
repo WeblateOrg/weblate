@@ -598,8 +598,9 @@ class OpenDocumentFormat[S: Xliff1File, U: Xliff1Unit, T: ConvertXliffUnit](
                 unit.set_state(STATE_APPROVED)
 
         with open(templatename, "rb") as templatefile:
-            dom_trees = translate_odf(templatefile, self.store)
-            write_odf(templatefile, handle, dom_trees)
+            budget = make_extraction_budget()
+            dom_trees = translate_odf(templatefile, self.store, budget=budget)
+            write_odf(templatefile, handle, dom_trees, budget=budget)
 
     @staticmethod
     def mimetype() -> str:
@@ -654,16 +655,19 @@ class IDMLFormat[S: pofile, U: pounit, T: ConvertPoUnit](ConvertFormat[S, U, T])
     def save_content(self, handle: IO[bytes]) -> None:
         """Store content to file."""
         templatename = self.get_template_filename()
+        budget = make_extraction_budget()
         with ZipFile(templatename, "r") as template_zip:
+            infos = template_zip.infolist()
+            budget.check_archive(infos)
             translatable_files = [
-                filename
-                for filename in template_zip.namelist()
-                if filename.startswith("Stories/")
+                info.filename for info in infos if info.filename.startswith("Stories/")
             ]
 
-            dom_trees = translate_idml(templatename, self.store, translatable_files)
+            dom_trees = translate_idml(
+                templatename, self.store, translatable_files, budget=budget
+            )
 
-            write_idml(template_zip, handle, dom_trees)
+            write_idml(template_zip, handle, dom_trees, budget=budget)
 
     @staticmethod
     def mimetype() -> str:

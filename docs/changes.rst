@@ -22,6 +22,8 @@ Weblate 2027.1.0
 .. rubric:: Improvements
 
 * Showed the string state, unresolved comment count, and failing check count for each string in :ref:`search results <search-strings>`.
+* The :ref:`check-rst-references` check now detects missing captions in Sphinx ``:ref:`` roles.
+
 * Improved keyboard access and screen reader labels in the dashboard, translation editor, and settings.
 * Grouped :ref:`management-interface` pages in a sidebar and kept navigation available when configuring site-wide add-ons and translation services.
 * Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
@@ -37,25 +39,35 @@ Weblate 2027.1.0
 .. rubric:: Security fixes
 
 * Bound :ref:`automation <automation-workflows>` trigger approvals to the triggering text, including chained result scopes.
+* Required :ref:`verified e-mail addresses <api-users>` when changing the primary address through the REST API.
 * Bounded expanded translation memory text and import batch size for TMX files.
+* Protected repository boundaries during Django gettext extraction, including when source directories are excluded.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
+* Bounded nested key depth and list expansion in i18next, YAML, and TOML formats.
 * Bounded Fluent HTML check work on repeated nested elements.
+* Applied nested key limits to source strings used as identifiers in bilingual JSON files.
 * Rejected HTTP responses with multiple content encodings before decoding.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
+* Bounded the cost of matching closing tags in the MDX quality check.
 * Scoped user edit reverts to the project that currently owns the string.
 * Shared one diff-rendering time budget across all forms of a translation.
+* Applied repository validation deadlines to hostname resolution.
 * Bounded replacement expansion in maximum length and line quality checks.
+* Hid inaccessible repository names in linked component tooltips.
 * Hide contributor names from shared background task logs while retaining actor attribution in history.
 * Bounded ITS rule namespace and attribute processing during add-on validation.
 * Keep history visibility and parent details aligned with current project and workspace access.
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
+* Bounded the cost of the :ref:`inconsistent translation check <check-inconsistent>` with custom source languages.
 * Prevent moving restricted components into projects with public-only billing plans.
 * Hide inaccessible project and component names from personal data exports.
 * Disconnecting a sign-in identity now ends all other :ref:`browser sessions <active-sessions>`, including for accounts with a password.
 * Require recent identity verification to view or generate recovery codes.
 * Stopped bulk suggestion accept from confirming unrelated hidden usernames.
 * Bounded component discovery matching work across paths, masks, and templates.
+* Bound actual bytes extracted from project backups and uploaded Git ZIP archives.
 * Block removal of languages used as component source or secondary settings to preserve team scope.
+* Bound complete :ref:`IDML <idml>` and :ref:`OpenDocument <odf>` archive expansion during import and save.
 
 .. rubric:: Bug fixes
 
@@ -66,6 +78,7 @@ Weblate 2027.1.0
 * Fixed account removal when :ref:`e-mail authentication is disabled <disable-email-auth>` and hid the password field for users without a password.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
+* Made :ref:`glossary <glossary>` terms imported from TBX entries that contain only the source language translatable in the other languages instead of read-only.
 
 .. rubric:: Compatibility
 

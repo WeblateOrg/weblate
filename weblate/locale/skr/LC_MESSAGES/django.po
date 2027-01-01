@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # پرویز قادر <mpqadir@gmail.com>, 2024, 2025, 2026.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # پرویز قادر <saraiki@users.noreply.hosted.weblate.org>, 2026.
 # Tauqeer Ahmad <tauqeerkhansurani65@users.noreply.hosted.weblate.org>, 2026.
@@ -12,10 +12,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-21 19:09+0000\n"
-"Last-Translator: Tauqeer Ahmad "
-"<tauqeerkhansurani65@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:07+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Saraiki <https://hosted.weblate.org/projects/weblate/"
 "application/skr/>\n"
 "Language: skr\n"
@@ -477,6 +477,14 @@ msgstr "پاس ورڈ ری سیٹ تصدیق تھی ڳئی، پاس ورڈ بن�
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "{method} ({name}) ورت کے سائن ان ترتیب ݙتا ڳیا۔"
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1536,6 +1544,16 @@ msgstr "کجھ ترتیباں درآمد کائنی تھی سڳیاں: %s"
 
 msgid "Your settings have been imported."
 msgstr "تہاݙیاں ترتیباں درآمد تھی ڳئیاں ہن۔"
+
+#, fuzzy
+#| msgid "Your settings have been imported."
+msgid "All other sessions have been signed out."
+msgstr "تہاݙیاں ترتیباں درآمد تھی ڳئیاں ہن۔"
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "ترجمہ ہٹا ݙتا ڳیا ہے۔"
 
 msgid "Could not remove user identity"
 msgstr "ورتݨ آلا سُن٘ڄاݨ ہٹائی کائنی ونڄ سڳی"
@@ -6615,6 +6633,9 @@ msgstr "زبان حد کائنی"
 msgid "Enter a valid language code."
 msgstr "درست زبان کوڈ درج کرو۔"
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "زبان دا ناں"
 
@@ -7677,6 +7698,11 @@ msgstr "منصوبہ فائل"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "ذاتی فائل"
+
+#, fuzzy, python-format
+#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr "ترجمہ فائل %d بائٹ دی زیادہ توں زیادہ اجازت آلی سائز توں ودھ ڳئی ہے۔"
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -8829,6 +8855,48 @@ msgstr "کوئی جڑے سائن ان کھاتے کائنی۔"
 msgid "Add sign-in method"
 msgstr "سائن ان طریقہ شامل کرو"
 
+#, fuzzy
+#| msgid "Active entries"
+msgid "Active sessions"
+msgstr "فعال اندراج"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "دریافت براؤز کرو"
+
+msgid "IP address"
+msgstr "IP پتہ"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "سائن ان"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "کھاتہ سرگرمی"
+
+msgid "Unknown"
+msgstr "نامعلوم"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "رابطہ فارم کھولو"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "رواں لنک"
+
+msgid "Sign out"
+msgstr "سائن آؤٹ"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "API رسائی"
 
@@ -8903,9 +8971,6 @@ msgstr "آڈٹ لاگ"
 
 msgid "When"
 msgstr "کݙاں"
-
-msgid "IP address"
-msgstr "IP پتہ"
 
 msgid "User agent"
 msgstr "صارف ایجنٹ"
@@ -10105,9 +10170,6 @@ msgstr "بلنگ جائزہ"
 
 msgid "Translation memory"
 msgstr "ترجمہ یادداشت"
-
-msgid "Sign out"
-msgstr "سائن آؤٹ"
 
 msgid "Help"
 msgstr "مدد"
@@ -13013,6 +13075,21 @@ msgstr "نجی کلید ڈاؤن لوڈ کرو"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "نجی کلید ریموٹ بیک اپ ریپوزٹری تئیں رسائی کیتے لوڑیندی اے۔"
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "سنبھالیا ناں"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "سنبھالو"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "نیویگیشن بدلاؤ"
+
 msgid "SSH keys"
 msgstr "SSH کلیداں"
 
@@ -14824,6 +14901,11 @@ msgstr "منصوبہ %(project)s دی نگرانی کرو"
 msgid "Watch component %(component)s"
 msgstr "حصہ %(component)s دی نگرانی کرو"
 
+#, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Weblate تے جاری رکھو"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr "تساں اپݨے Weblate اکاؤنٹ کیتے پاس ورڈ ری سیٹ کرݨا جاری رکھݨ آلے او۔"
@@ -15311,6 +15393,20 @@ msgid ""
 msgstr ""
 "ایہ حصہ ریپوزٹری رسائی تے پل درخواستاں کیتے Weblate GitHub ایپ ورت سڳدے۔"
 
+#, fuzzy
+#| msgid "Back to connections"
+msgid "Manage GitLab connections"
+msgstr "کنکشنز ول واپس ون٘ڄو"
+
+#, fuzzy
+#| msgid ""
+#| "Ask your project administrator to coordinate access with the repository "
+#| "owner."
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr "آپݨے منصوبہ منتظم کوں مخزن مالک نال رسائی ہم آہنگ کرݨ کیتے آکھو۔"
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -15699,6 +15795,11 @@ msgid "Start from scratch"
 msgstr "شروع توں شروع کرو"
 
 msgid "From GitHub"
+msgstr "GitHub توں"
+
+#, fuzzy
+#| msgid "From GitHub"
+msgid "From GitLab"
 msgstr "GitHub توں"
 
 msgid "Create component"
@@ -16665,6 +16766,11 @@ msgstr "کنکشنز ول واپس ون٘ڄو"
 msgid "Connected accounts"
 msgstr "منسلک اکاؤنٹس"
 
+#, fuzzy
+#| msgid "GitHub host"
+msgid "GitLab host"
+msgstr "GitHub ہوسٹ"
+
 msgid "Provider ID"
 msgstr "فراہم کنندہ ID"
 
@@ -16673,6 +16779,11 @@ msgstr "ریپوزٹریاں"
 
 msgid "No connected accounts yet."
 msgstr "حالے کوئی منسلک اکاؤنٹ موجود کائنی۔"
+
+#, fuzzy
+#| msgid "Create a workspace before connecting a GitHub account."
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "GitHub اکاؤنٹ منسلک کرݨ توں پہلے ورک اسپیس بݨاؤ۔"
 
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "GitHub اکاؤنٹ منسلک کرݨ توں پہلے ورک اسپیس بݨاؤ۔"
@@ -16683,6 +16794,11 @@ msgid ""
 msgstr ""
 "اکاؤنٹ منسلک تھیوݨ توں پہلے سائٹ منتظم کوں ایں ہوسٹ کیتے GitHub ایپ درج کرݨی "
 "پوندی اے۔"
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "ورک اسپیس مالک کوں GitHub اکاؤنٹ منسلک کرݨ کیتے آکھو۔"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -16754,6 +16870,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "%(hostname)s تے نصب کرو"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub account: %(login)s"
+msgid "Connected GitLab account: %(login)s"
+msgstr "منسلک GitHub اکاؤنٹ: %(login)s"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr "منسلک GitHub اکاؤنٹ: %(login)s"
@@ -16773,6 +16894,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub تنصیب ID"
 
+msgid "Access"
+msgstr "رسائی"
+
 msgid "Repositories updated"
 msgstr "ریپوزٹریاں اپ ڈیٹ تھیاں"
 
@@ -16782,8 +16906,16 @@ msgstr "دستیاب ریپوزٹریاں"
 msgid "Visibility"
 msgstr "نظر آوݨ"
 
-msgid "Import"
-msgstr "درآمد کرو"
+#, fuzzy
+#| msgid ""
+#| "No repositories found. Click 'Refresh repositories' to fetch the list "
+#| "from GitHub."
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
+"کوئی ریپوزٹری کائنی لبھی۔ GitHub توں تندیر گھݨ کیتے 'ریپوزٹریاں تازہ کرو' "
+"کلک کرو۔"
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -16795,10 +16927,15 @@ msgstr ""
 msgid "Weblate GitHub Apps"
 msgstr "Weblate GitHub ایپس"
 
+#, fuzzy
+#| msgid ""
+#| "No code-hosting app is registered yet. Use the button above to create one "
+#| "with the right permissions and webhook URL already filled in — Weblate "
+#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 "حالے کوئی کوڈ ہوسٹنگ ایپ درج کائنی۔ درست اجازتاں نال ہک بݨاوݨ کیتے اتے آلا "
 "بٹن ورتو۔ Weblate اسناد خودکار طور تے محفوظ کر گھنسی جݙاں GitHub واپس بھیجے۔"
@@ -16812,89 +16949,36 @@ msgstr ""
 "ڳالھ کرݨ کیتے ورتیندے۔ اونہاں توں ریپوزٹریاں درآمد کرݨ کیتے ہر ایپ نال "
 "اکاؤنٹ منسلک کرو۔"
 
-msgid "No code-hosting app is registered yet."
+#, fuzzy
+#| msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "حالے کوئی کوڈ ہوسٹنگ ایپ درج کائنی۔"
-
-msgid "Remove app"
-msgstr "ایپ ہٹاؤ"
-
-msgid "Remove connected accounts first."
-msgstr "پہلے منسلک اکاؤنٹس ہٹاؤ۔"
-
-msgid "App ID"
-msgstr "ایپ ID"
-
-msgid "Remove Weblate GitHub App?"
-msgstr "Weblate GitHub ایپ ہٹاؤ؟"
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-"ایہ <code>%(host)s</code> تے <code>%(slug)s</code> ایپ کیتے محفوظ شدہ اسناد "
-"مٹا ݙیندے۔"
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-"ایپ خود GitHub تے نصب رہندی اے۔ جے تہاکوں ہݨ اوندی لوڑ کائنی تاں اونکوں "
-"GitHub توں وکھرا مٹا ݙیوو۔"
-
-#, python-format
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "ہک منسلک اکاؤنٹ"
-msgstr[1] "%(count)s منسلک اکاؤنٹس"
-
-msgid "View connections"
-msgstr "کنکشن ݙیکھو"
 
 msgid "View all connections"
 msgstr "سارے کنکشن ݙیکھو"
 
-msgid "From connected account"
-msgstr "منسلک اکاؤنٹ توں"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "GitLab applications"
+msgstr "درخواست دی اجازت ݙیو"
 
-msgid "Import from connected account"
-msgstr "منسلک اکاؤنٹ توں درآمد کرو"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "Register GitLab application"
+msgstr "درخواست دی اجازت ݙیو"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
-"اکاؤنٹ منسلک کرݨ توں پہلے ورک اسپیس آلا منصوبہ چݨو۔ کوڈ ہوسٹنگ اکاؤنٹس ورک "
-"اسپیس نال منسلک تھیندن۔"
 
-msgid "Refresh"
-msgstr "تازہ کرو"
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "ہݨ تائیں کوئی تصدیق کنندہ ایپس درج کائنی۔"
 
-msgid "Repositories from these accounts"
-msgstr "اینہاں اکاؤنٹس توں ریپوزٹریاں"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-"درآمد کرݨ کیتے ریپوزٹری چݨو۔ ایہ حصہ بݨاوݨ فارم کوں ریپوزٹری URL نال پہلے "
-"توں بھر ݙیسی۔"
-
-msgid "No repositories available from connected accounts."
-msgstr "منسلک اکاؤنٹس توں کوئی ریپوزٹری دستیاب کائنی۔"
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr "تنظیم یا ورتݨ آلا اکاؤنٹ منسلک کرݨ کیتے Weblate GitHub ایپ نصب کرو۔"
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr "ورک اسپیس مالک کوں GitHub اکاؤنٹ منسلک کرݨ کیتے آکھو۔"
-
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Weblate GitHub ایپ ایں Weblate مثال تے درج کائنی۔"
-
-msgid "Try refreshing the repository list."
-msgstr "ریپوزٹری تندیر تازہ کرݨ دی کوشش کرو۔"
+#, fuzzy
+#| msgid "View all connections"
+msgid "View all GitLab connections"
+msgstr "سارے کنکشن ݙیکھو"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -16958,24 +17042,131 @@ msgstr "کوئی جڑی ورک اسپیس تہاݙی ڳول نال میل کائ
 msgid "Migrate all eligible components across workspaces"
 msgstr "ساریاں ورک اسپیساں وچ سارے اہل حصے منتقل کرو"
 
+#, fuzzy
+#| msgid "Connect GitHub account"
+msgid "Connect GitLab account"
+msgstr "GitHub اکاؤنٹ منسلک کرو"
+
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace_name)s"
+msgid "Connect GitLab to %(name)s"
+msgstr "%(workspace_name)s نال GitHub اکاؤنٹ منسلک کرو"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "لیبل ناں"
+
+#, fuzzy
+#| msgid "Choose cleanup actions"
+msgid "Choose a namespace"
+msgstr "صفائی کارروائیاں چݨو"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "رابطہ"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Connect or update GitHub account"
+msgid "Register or update GitLab application"
+msgstr "GitHub کھاتہ جوڑو یا اپ ڈیٹ کرو"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
 msgid "Choose a workspace for code-hosting connections"
 msgstr "کوڈ میزبانی کنکشن کیتے ورک اسپیس چݨو"
 
-msgid "Remove connected account?"
-msgstr "جڑیا کھاتہ ہٹاؤ؟"
+msgid "From connected account"
+msgstr "منسلک اکاؤنٹ توں"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
-msgstr "ایہ جڑیا کھاتہ <code> %(login)s </code> Weblate توں ہٹا ݙیندا ہے۔"
+msgid "Import from connected account"
+msgstr "منسلک اکاؤنٹ توں درآمد کرو"
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
 msgstr ""
-"جے کوئی ٻئی Weblate ورک اسپیس ایہ کنکشن کائنی ورتیندی، Weblate GitHub ایپ "
-"GitHub توں وی ان انسٹال تھی ویسی۔ ایں کوں ولا جوڑݨ کیتے GitHub تے ایپ ولا "
-"نصب کرݨی پوسی۔"
+"اکاؤنٹ منسلک کرݨ توں پہلے ورک اسپیس آلا منصوبہ چݨو۔ کوڈ ہوسٹنگ اکاؤنٹس ورک "
+"اسپیس نال منسلک تھیندن۔"
+
+msgid "Repositories from these accounts"
+msgstr "اینہاں اکاؤنٹس توں ریپوزٹریاں"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
+msgstr ""
+"درآمد کرݨ کیتے ریپوزٹری چݨو۔ ایہ حصہ بݨاوݨ فارم کوں ریپوزٹری URL نال پہلے "
+"توں بھر ݙیسی۔"
+
+msgid ""
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr "منسلک اکاؤنٹس توں کوئی ریپوزٹری دستیاب کائنی۔"
+
+#, fuzzy
+#| msgid "A site administrator needs to register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr "سائٹ منتظم کوں پہلے کوڈ میزبانی ایپ رجسٹر کرݨی ہے۔"
+
+#, fuzzy
+#| msgid ""
+#| "Connect or update the GitHub App to grant access to the remaining "
+#| "repositories."
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr "باقی مخزناں تک رسائی ݙیوݨ کیتے GitHub ایپ جوڑو یا اپ ڈیٹ کرو۔"
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr "ورک اسپیس مالک کوں GitHub اکاؤنٹ منسلک کرݨ کیتے آکھو۔"
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr "تنظیم یا ورتݨ آلا اکاؤنٹ منسلک کرݨ کیتے Weblate GitHub ایپ نصب کرو۔"
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "ورک اسپیس مالک کوں GitHub اکاؤنٹ منسلک کرݨ کیتے آکھو۔"
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Weblate GitHub ایپ ایں Weblate مثال تے درج کائنی۔"
+
+msgid "Try refreshing the repository list."
+msgstr "ریپوزٹری تندیر تازہ کرݨ دی کوشش کرو۔"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "منقطع کرو"
+
+msgid "Refresh"
+msgstr "تازہ کرو"
 
 #, python-format
 msgid "The following component will lose access to its repository:"
@@ -16990,6 +17181,103 @@ msgid_plural "and %(counter)s more components"
 msgstr[0] "تے %(counter)s ٻیا حصہ"
 msgstr[1] "تے %(counter)s ٻئے حصے"
 
+msgid "Remove connected account?"
+msgstr "جڑیا کھاتہ ہٹاؤ؟"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr "ایہ جڑیا کھاتہ <code> %(login)s </code> Weblate توں ہٹا ݙیندا ہے۔"
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+"جے کوئی ٻئی Weblate ورک اسپیس ایہ کنکشن کائنی ورتیندی، Weblate GitHub ایپ "
+"GitHub توں وی ان انسٹال تھی ویسی۔ ایں کوں ولا جوڑݨ کیتے GitHub تے ایپ ولا "
+"نصب کرݨی پوسی۔"
+
+msgid "Remove app"
+msgstr "ایپ ہٹاؤ"
+
+msgid "Remove connected accounts first."
+msgstr "پہلے منسلک اکاؤنٹس ہٹاؤ۔"
+
+msgid "App ID"
+msgstr "ایپ ID"
+
+#, fuzzy
+#| msgid "Remove invitation"
+msgid "Remove GitLab application?"
+msgstr "دعوت ہٹاؤ"
+
+msgid "Remove Weblate GitHub App?"
+msgstr "Weblate GitHub ایپ ہٹاؤ؟"
+
+#, fuzzy, python-format
+#| msgid ""
+#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
+#| "<code>%(host)s</code>."
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+"ایہ <code>%(host)s</code> تے <code>%(slug)s</code> ایپ کیتے محفوظ شدہ اسناد "
+"مٹا ݙیندے۔"
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+"ایہ <code>%(host)s</code> تے <code>%(slug)s</code> ایپ کیتے محفوظ شدہ اسناد "
+"مٹا ݙیندے۔"
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+"ایپ خود GitHub تے نصب رہندی اے۔ جے تہاکوں ہݨ اوندی لوڑ کائنی تاں اونکوں "
+"GitHub توں وکھرا مٹا ݙیوو۔"
+
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "ہک منسلک اکاؤنٹ"
+msgstr[1] "%(count)s منسلک اکاؤنٹس"
+
+msgid "View connections"
+msgstr "کنکشن ݙیکھو"
+
+#, fuzzy
+#| msgid "TLS credentials"
+msgid "Update credentials"
+msgstr "TLS سنداں"
+
+msgid "Internal"
+msgstr ""
+
+msgid "Import"
+msgstr "درآمد کرو"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "Webhook registered"
+msgstr "رجسٹرڈ کائنی"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "No webhook registered"
+msgstr "رجسٹرڈ کائنی"
+
 msgid "Find a workspace"
 msgstr "ورک اسپیس ڳولو"
 
@@ -16999,13 +17287,24 @@ msgstr "کوئی ورک اسپیس تہاݙی ڳول نال میل کائنی ک
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr "سائٹ منتظم کوں پہلے کوڈ میزبانی ایپ رجسٹر کرݨی ہے۔"
 
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr "مخزن درآمد کرݨ تے موجودہ حصے منتقل کرݨ کیتے جڑے کھاتے ورتو۔"
 
 msgid "Migrate all eligible components"
 msgstr "سارے اہل حصے منتقل کرو"
+
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
+msgid "Use a connected GitLab account to import repositories."
+msgstr "مخزن درآمد کرݨ تے موجودہ حصے منتقل کرݨ کیتے جڑے کھاتے ورتو۔"
 
 msgid "Code-hosting app"
 msgstr "کوڈ میزبانی ایپ"
@@ -17022,6 +17321,12 @@ msgstr ""
 "کوڈ میزبانی ایپ اسناد %(hostname)s کیتے رجسٹرڈ کائنی۔ موجودہ جڑے کھاتے ہٹائے "
 "ونڄ سڳدے ہن، پر نویں کھاتے جڑ کائنی سڳدے جݙاں تئیں سائٹ منتظم انہاں کوں "
 "رجسٹر نہ کرے۔"
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
+msgstr ""
 
 msgid "Invitations"
 msgstr "دعوتاں"
@@ -17121,6 +17426,13 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr "بلنگ نال جڑی ورک اسپیس ہٹائی کائنی ونڄ سڳدی۔"
+
+#, fuzzy
+#| msgid ""
+#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
+#| "credentials."
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "ایپ اسناد ہٹاوݨ توں پہلے %(hostname)s تے جڑے GitHub کھاتے ہٹاؤ۔"
 
 msgid "I understand the consequences, delete this workspace"
 msgstr "میں نتیجے سمجھدا ہاں، ایہ ورک اسپیس مٹاؤ"
@@ -17924,6 +18236,11 @@ msgstr "کوئی فائل ماسک میل کائنی کھاندا۔"
 msgid "Inexistent files."
 msgstr "غیر موجود فائلاں۔"
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "ایں ترجمے کوں تبدیلی لوڑیندی ہے۔"
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr "ایہ حصہ Weblate GitHub ایپ انضمام تے منتقل تھی سڳدا ہے۔"
 
@@ -18282,6 +18599,11 @@ msgid ""
 "preview."
 msgstr "ریپوزٹری سکین ترتیب پیش نظارے وچ نقل ترجمیاں نال میل کائنی کھاندی۔"
 
+#, fuzzy
+#| msgid "You cannot use GitHub App installations in this workspace."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "تساں ایں ورک اسپیس وچ GitHub ایپ تنصیباں ورت کائنی سڳدے۔"
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr "تساں ایں ورک اسپیس وچ GitHub ایپ تنصیباں ورت کائنی سڳدے۔"
 
@@ -18483,6 +18805,14 @@ msgstr "ڳول ترتیب"
 #, python-format
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "%(setting)s سانچہ رینڈر کائنی کر سڳیا: %(error)s"
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because the repository contains too many "
+#| "paths."
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr "حصہ ڳول رک ڳئی کیوں جو ریپوزٹری وچ ٻہوں سارے رستے ہن۔"
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -19446,9 +19776,6 @@ msgstr ""
 "صرف منظور شدہ کمٹ پالیسی کیتے ترجمہ جائزے ضروری ہن۔ مہربانی کر تے وکھری کمٹ "
 "پالیسی چݨو یا ترجمہ جائزے چالو کرو۔"
 
-msgid "Access"
-msgstr "رسائی"
-
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
@@ -19564,6 +19891,11 @@ msgid ""
 msgstr ""
 "ایہ اختیار نشان زد کرو جے جملہ ماخذ زبان وچ ای رہوݨا چاہیدے تے اوندے وچ "
 "تبدیلی کائنی تھیوݨی چاہیدی۔"
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr "فرہنگ اندراج ہکو زبان وچ ناقابل ترجمہ تے ممنوع ݙوہیں کائنی تھی سڳدا۔"
 
 msgid "Invalid string selection!"
 msgstr "غلط سٹرنگ چݨاؤ!"
@@ -21252,11 +21584,6 @@ msgstr ""
 "اینکوں بدلدے پئے ہئی۔ ایڈیٹر دوبارہ لوڈ کرو تے محفوظ کرݨ توں پہلے اپݨیاں "
 "تبدیلیاں جانچو۔"
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr "فرہنگ اندراج ہکو زبان وچ ناقابل ترجمہ تے ممنوع ݙوہیں کائنی تھی سڳدا۔"
-
 msgid "Unmark as untranslatable for all languages"
 msgstr "ساریاں زباناں کیتے ناقابل ترجمہ نشان ہٹاؤ"
 
@@ -21849,9 +22176,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr "ساریاں زباناں شامل تھی ڳئیاں ہن، ترجمیاں دیاں اپ ڈیٹاں جاری ہن۔"
-
-msgid "User not found."
-msgstr "صارف کائنی لبھیا۔"
 
 msgid "You do not have permission to accept suggestions."
 msgstr "تہاکوں تجویزاں قبول کرݨ دی اجازت کائنی۔"
@@ -23242,6 +23566,11 @@ msgid ""
 "address."
 msgstr "گاہک دیکھ بھال ایں ای میل پتہ رد کر ݙتا۔ ایہ جانچو یا ٻیا پتہ درج کرو۔"
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "ZIP فائل وچ ٻہوں زیادہ اندراج ہن۔"
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP فائل وچ غلط رستہ ہے: {path}"
@@ -23650,6 +23979,20 @@ msgstr ""
 "مطلب صرف ایہ اے جو ایپ ٻئے کھاتیاں ولوں نصب تھی سڳدی اے؛ ایہ تہاݙیاں "
 "ریپوزٹریاں عوامی کائنی کریندا۔"
 
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "Application ID"
+msgstr "ایپلیکیشن ناں"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Enter a valid GitHub host."
+msgid "Enter a valid GitLab host."
+msgstr "درست GitHub ہوسٹ درج کرو۔"
+
 msgid "This will force push changes to the upstream repository."
 msgstr "ایہ تبدیلیاں اپ سٹریم ریپوزٹری ول زبردستی دھکیسی۔"
 
@@ -23760,6 +24103,103 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr "ریپوزٹری ایں ورک اسپیس کیتے ڳنڈھے GitHub کھاتے توں دستیاب کائنی۔"
+
+msgid "Group access token"
+msgstr ""
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "ذاتی API کلید"
+
+#, fuzzy
+#| msgid "Authorization code"
+msgid "Reauthorization required"
+msgstr "اجازت کوڈ"
+
+msgid "Revoked"
+msgstr "منسوخ کیتا ڳیا"
+
+#, fuzzy
+#| msgid "GitHub (via Weblate GitHub app)"
+msgid "GitLab (via Weblate integration)"
+msgstr "GitHub (Weblate GitHub ایپ راہیں)"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "GitLab application saved."
+msgstr "ایپلیکیشن ناں"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "ترجمہ حصہ ہٹایا ڳیا ہئی۔"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "تصدیق منسوخ تھی ڳئی۔"
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+#, fuzzy
+#| msgid "This filter requires a list, tuple, or string."
+msgid "This integration requires GitLab 19.1 or later."
+msgstr "ایں فلٹر کیتے فہرست، ٹیوپل یا تند چاہیدی ہے۔"
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "اکاؤنٹ ہٹاوݨ دی تصدیق کرو"
+
+#, fuzzy
+#| msgid "Could not detect translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "ریپوزٹری وچ ترجمہ فائلاں دی ڳول کائنی کر سڳیا۔"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "ایہ سٹرنگ پہلے ای موجود لڳدی ہے۔"
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "ایہ کھاتہ غیرفعال ہے۔"
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "URL ڈومین حل کائنی کر سڳیا۔"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "ریپوزٹری ری بیس تھئی"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "ایہ تبدیلیاں اپ سٹریم Mercurial ریپوزٹری ول دھکیسی۔"
@@ -24497,6 +24937,14 @@ msgstr "رپورٹاں"
 msgid "Weblate status"
 msgstr "Weblate حیثیت"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "بݨاؤ"
+
+msgid "Maintenance"
+msgstr "دیکھ بھال"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -24663,6 +25111,9 @@ msgstr "ورک اسپیس کائنی ہٹایا ون٘ڄ سڳدا کیوں جو 
 
 msgid "The workspace has been removed."
 msgstr "ورک اسپیس ہٹا ݙتا ڳیا ہے۔"
+
+#~ msgid "User not found."
+#~ msgstr "صارف کائنی لبھیا۔"
 
 #~ msgid "Delete entry"
 #~ msgstr "اندراج مٹاؤ"

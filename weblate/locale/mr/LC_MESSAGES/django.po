@@ -11,7 +11,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-10-30 05:05+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -493,6 +493,14 @@ msgstr ""
 #| msgid "Logged on using {method} ({name})."
 msgid "Configured sign in using {method} ({name})."
 msgstr "{method} ({name}) वापरून लॉगिन केले."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, fuzzy, python-brace-format
@@ -1653,6 +1661,14 @@ msgstr "पाहिलेले प्रकल्प"
 
 msgid "Your settings have been imported."
 msgstr ""
+
+msgid "All other sessions have been signed out."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation memory"
+msgid "The session has been signed out."
+msgstr "भाषांतर स्मृती"
 
 msgid "Could not remove user identity"
 msgstr ""
@@ -7087,6 +7103,9 @@ msgstr "भाषा मर्यादा"
 msgid "Enter a valid language code."
 msgstr "प्रकल्प भाषा पहा"
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr ""
 
@@ -8214,6 +8233,10 @@ msgstr "प्रकल्पाचे नाव"
 
 msgctxt "Translation memory scope"
 msgid "Personal file"
+msgstr ""
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
 msgstr ""
 
 #, fuzzy, python-format
@@ -9401,6 +9424,46 @@ msgstr "वर्तमान पासवर्ड"
 msgid "Add sign-in method"
 msgstr ""
 
+msgid "Active sessions"
+msgstr ""
+
+#, fuzzy
+#| msgid "Hosted service"
+msgid "Browser and device"
+msgstr "होस्ट केलेली सेवा"
+
+msgid "IP address"
+msgstr "IP पत्ता"
+
+#, fuzzy
+#| msgid "Hosted service"
+msgid "Signed in"
+msgstr "होस्ट केलेली सेवा"
+
+msgid "Last activity"
+msgstr ""
+
+#, fuzzy
+#| msgid "Current password"
+msgid "Unknown"
+msgstr "वर्तमान पासवर्ड"
+
+#, fuzzy
+#| msgid "Current password"
+msgid "OpenID Connect only"
+msgstr "वर्तमान पासवर्ड"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "सद्य योजना"
+
+msgid "Sign out"
+msgstr ""
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr ""
 
@@ -9470,9 +9533,6 @@ msgstr ""
 
 msgid "When"
 msgstr ""
-
-msgid "IP address"
-msgstr "IP पत्ता"
 
 msgid "User agent"
 msgstr ""
@@ -10661,9 +10721,6 @@ msgstr ""
 
 msgid "Translation memory"
 msgstr "भाषांतर स्मृती"
-
-msgid "Sign out"
-msgstr ""
 
 msgid "Help"
 msgstr ""
@@ -13720,6 +13777,20 @@ msgstr ""
 msgid "The private key is needed to access the remote backup repository."
 msgstr ""
 
+#, fuzzy
+#| msgid "Watched projects"
+msgid "Management menu"
+msgstr "पाहिलेले प्रकल्प"
+
+#, fuzzy
+#| msgid "Watched projects"
+msgid "Management"
+msgstr "पाहिलेले प्रकल्प"
+
+#, python-format
+msgid "Toggle %(label)s navigation"
+msgstr ""
+
 msgid "SSH keys"
 msgstr ""
 
@@ -15665,6 +15736,11 @@ msgstr "पाहिलेले प्रकल्प"
 msgid "Watch component %(component)s"
 msgstr ""
 
+#, fuzzy
+#| msgid "Your password has been changed."
+msgid "Sign in to Weblate"
+msgstr "तुमचा पासवर्ड बदलला आहे."
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16069,6 +16145,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Strings limit"
+msgid "Manage GitLab connections"
+msgstr "स्ट्रिंग मर्यादा"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16433,6 +16519,9 @@ msgid "Start from scratch"
 msgstr ""
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -17421,6 +17510,11 @@ msgid "Connected accounts"
 msgstr ""
 
 #, fuzzy
+#| msgid "Username"
+msgid "GitLab host"
+msgstr "वापरकर्तानाव"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "प्रदाता"
@@ -17433,6 +17527,11 @@ msgstr ""
 msgid "No connected accounts yet."
 msgstr "वर्तमान पासवर्ड"
 
+#, fuzzy
+#| msgid "Strings limit"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "स्ट्रिंग मर्यादा"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -17440,6 +17539,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Strings limit"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "स्ट्रिंग मर्यादा"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17513,6 +17617,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr ""
 
+#, fuzzy, python-format
+#| msgid "Current password"
+msgid "Connected GitLab account: %(login)s"
+msgstr "वर्तमान पासवर्ड"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -17534,6 +17643,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "वापरकर्तानाव"
 
+msgid "Access"
+msgstr ""
+
 #, fuzzy
 #| msgid "Watched projects"
 msgid "Repositories updated"
@@ -17547,10 +17659,10 @@ msgstr "स्त्रोत कोड रेपॉजिटरी"
 msgid "Visibility"
 msgstr ""
 
-#, fuzzy
-#| msgid "Watched projects"
-msgid "Import"
-msgstr "पाहिलेले प्रकल्प"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17563,9 +17675,9 @@ msgid "Weblate GitHub Apps"
 msgstr "समुदाय समर्थन"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -17576,47 +17688,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Activation e-mail will be sent here."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "सक्रियन ई-मेल येथे पाठविला जाईल."
-
-#, fuzzy
-#| msgid "Translated"
-msgid "Remove app"
-msgstr "अनुवादित"
-
-#, fuzzy
-#| msgid "Current password"
-msgid "Remove connected accounts first."
-msgstr "वर्तमान पासवर्ड"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Current password"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "वर्तमान पासवर्ड"
-msgstr[1] "वर्तमान पासवर्ड"
-
-#, fuzzy
-#| msgid "Strings limit"
-msgid "View connections"
-msgstr "स्ट्रिंग मर्यादा"
 
 #, fuzzy
 #| msgid "Strings limit"
@@ -17624,50 +17697,27 @@ msgid "View all connections"
 msgstr "स्ट्रिंग मर्यादा"
 
 #, fuzzy
-#| msgid "Current password"
-msgid "From connected account"
-msgstr "वर्तमान पासवर्ड"
+#| msgid "Translation memory"
+msgid "GitLab applications"
+msgstr "भाषांतर स्मृती"
 
 #, fuzzy
-#| msgid "Current password"
-msgid "Import from connected account"
-msgstr "वर्तमान पासवर्ड"
+#| msgid "Translation memory"
+msgid "Register GitLab application"
+msgstr "भाषांतर स्मृती"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Current password"
-msgid "Repositories from these accounts"
-msgstr "वर्तमान पासवर्ड"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
-
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr ""
+#| msgid "Activation e-mail will be sent here."
+msgid "No GitLab application is registered yet."
+msgstr "सक्रियन ई-मेल येथे पाठविला जाईल."
 
 #, fuzzy
-#| msgid "Source code repository"
-msgid "Try refreshing the repository list."
-msgstr "स्त्रोत कोड रेपॉजिटरी"
+#| msgid "Strings limit"
+msgid "View all GitLab connections"
+msgstr "स्ट्रिंग मर्यादा"
 
 #, fuzzy, python-format
 #| msgid "Community support"
@@ -17753,23 +17803,125 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "अतिरिक्त संदेश"
 
 #, fuzzy
+#| msgid "Current password"
+msgid "Connect GitLab account"
+msgstr "वर्तमान पासवर्ड"
+
+#, fuzzy, python-format
+#| msgid "Current password"
+msgid "Connect GitLab to %(name)s"
+msgstr "वर्तमान पासवर्ड"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Full name"
+msgid "GitLab namespace"
+msgstr "पूर्ण नाव"
+
+#, fuzzy
+#| msgid "Activation e-mail will be sent here."
+msgid "Choose a namespace"
+msgstr "सक्रियन ई-मेल येथे पाठविला जाईल."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Current password"
+msgid "Register or update GitLab application"
+msgstr "वर्तमान पासवर्ड"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Strings limit"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "स्ट्रिंग मर्यादा"
 
 #, fuzzy
 #| msgid "Current password"
-msgid "Remove connected account?"
+msgid "From connected account"
 msgstr "वर्तमान पासवर्ड"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+#, fuzzy
+#| msgid "Current password"
+msgid "Import from connected account"
+msgstr "वर्तमान पासवर्ड"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Current password"
+msgid "Repositories from these accounts"
+msgstr "वर्तमान पासवर्ड"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr ""
+
+#, fuzzy
+#| msgid "Source code repository"
+msgid "Try refreshing the repository list."
+msgstr "स्त्रोत कोड रेपॉजिटरी"
+
+#, fuzzy
+#| msgid "Strings limit"
+msgid "Reconnect"
+msgstr "स्ट्रिंग मर्यादा"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -17788,6 +17940,100 @@ msgstr[0] "पाहिलेले प्रकल्प"
 msgstr[1] "पाहिलेले प्रकल्प"
 
 #, fuzzy
+#| msgid "Current password"
+msgid "Remove connected account?"
+msgstr "वर्तमान पासवर्ड"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translated"
+msgid "Remove app"
+msgstr "अनुवादित"
+
+#, fuzzy
+#| msgid "Current password"
+msgid "Remove connected accounts first."
+msgstr "वर्तमान पासवर्ड"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "New password confirmation"
+msgid "Remove GitLab application?"
+msgstr "नवीन संकेतशब्द पुष्टीकरण"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Current password"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "वर्तमान पासवर्ड"
+msgstr[1] "वर्तमान पासवर्ड"
+
+#, fuzzy
+#| msgid "Strings limit"
+msgid "View connections"
+msgstr "स्ट्रिंग मर्यादा"
+
+msgid "Update credentials"
+msgstr ""
+
+msgid "Internal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched projects"
+msgid "Import"
+msgstr "पाहिलेले प्रकल्प"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "Webhook registered"
+msgstr "प्रकल्पाचे नाव"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "No webhook registered"
+msgstr "प्रकल्पाचे नाव"
+
+#, fuzzy
 #| msgid "Watched projects"
 msgid "Find a workspace"
 msgstr "पाहिलेले प्रकल्प"
@@ -17801,14 +18047,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Translation memory"
 msgid "Migrate all eligible components"
 msgstr "भाषांतर स्मृती"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "व्यवस्थापित प्रकल्प"
 
 #, fuzzy
 #| msgid "Strings limit"
@@ -17825,6 +18076,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -17923,6 +18180,11 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Current password"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "वर्तमान पासवर्ड"
 
 msgid "I understand the consequences, delete this workspace"
 msgstr ""
@@ -18992,6 +19254,11 @@ msgstr ""
 msgid "Inexistent files."
 msgstr ""
 
+#, fuzzy
+#| msgid "Translation notifications"
+msgid "The GitLab connection needs attention."
+msgstr "भाषांतर सूचना"
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -19364,6 +19631,11 @@ msgid ""
 "preview."
 msgstr ""
 
+#, fuzzy
+#| msgid "Additional message"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "अतिरिक्त संदेश"
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
 
@@ -19592,6 +19864,10 @@ msgstr "नवीन संकेतशब्द पुष्टीकरण"
 #| msgid "Translation memory"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "भाषांतर स्मृती"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20615,9 +20891,6 @@ msgid ""
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
 
-msgid "Access"
-msgstr ""
-
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
@@ -20716,6 +20989,11 @@ msgstr ""
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22413,11 +22691,6 @@ msgid ""
 "saving."
 msgstr ""
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 #, fuzzy
 #| msgid "Translation memory"
 msgid "Unmark as untranslatable for all languages"
@@ -23062,11 +23335,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Component wide notifications"
-msgid "User not found."
-msgstr "घटक विस्तृत सूचना"
 
 msgid "You do not have permission to accept suggestions."
 msgstr ""
@@ -24597,6 +24865,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "Activation e-mail will be sent here."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "सक्रियन ई-मेल येथे पाठविला जाईल."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr ""
@@ -25012,6 +25285,19 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Component: {}"
+msgid "Application ID"
+msgstr "घटक: {}"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "View project languages"
+msgid "Enter a valid GitLab host."
+msgstr "प्रकल्प भाषा पहा"
+
+#, fuzzy
 #| msgid "Reset all changes in the local repository"
 msgid "This will force push changes to the upstream repository."
 msgstr "स्थानिक भांडारातील सर्व बदल रीसेट करा"
@@ -25150,6 +25436,96 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+msgid "Group access token"
+msgstr ""
+
+msgid "Personal OAuth access"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation memory"
+msgid "Reauthorization required"
+msgstr "भाषांतर स्मृती"
+
+msgid "Revoked"
+msgstr ""
+
+#, fuzzy
+#| msgid "New password confirmation"
+msgid "GitLab (via Weblate integration)"
+msgstr "नवीन संकेतशब्द पुष्टीकरण"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Component: {}"
+msgid "GitLab application saved."
+msgstr "घटक: {}"
+
+#, fuzzy
+#| msgid "Translation memory"
+msgid "GitLab application credentials removed."
+msgstr "भाषांतर स्मृती"
+
+msgid "GitLab authorization was cancelled."
+msgstr ""
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Contact"
+msgid "GitLab account removed."
+msgstr "संपर्क"
+
+#, fuzzy
+#| msgid "Reset all changes in the local repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "स्थानिक भांडारातील सर्व बदल रीसेट करा"
+
+#, fuzzy
+#| msgid "Watched projects"
+msgid "This GitLab connection already exists."
+msgstr "पाहिलेले प्रकल्प"
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "हे खाते निष्क्रिय आहे."
+
+#, fuzzy
+#| msgid "You have entered an invalid password."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "आपण अवैध संकेतशब्द प्रविष्ट केला आहे."
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched projects"
+msgid "Repository list refreshed."
+msgstr "पाहिलेले प्रकल्प"
 
 #, fuzzy
 #| msgid "Reset all changes in the local repository"
@@ -25945,6 +26321,14 @@ msgstr ""
 msgid "Weblate status"
 msgstr ""
 
+#, fuzzy
+#| msgid "Translated"
+msgid "General"
+msgstr "अनुवादित"
+
+msgid "Maintenance"
+msgstr ""
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -26136,6 +26520,11 @@ msgstr ""
 #| msgid "Translation memory"
 msgid "The workspace has been removed."
 msgstr "भाषांतर स्मृती"
+
+#, fuzzy
+#~| msgid "Component wide notifications"
+#~ msgid "User not found."
+#~ msgstr "घटक विस्तृत सूचना"
 
 #, fuzzy
 #~| msgid "Translated"
