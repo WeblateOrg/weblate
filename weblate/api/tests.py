@@ -26194,6 +26194,41 @@ class CategoryAPITest(APIBaseTest):
         self.assertEqual(category.name, "Updated")
         self.assertEqual(category.project, destination)
 
+    def test_move_category_checks_restricted_descendants(self) -> None:
+        category = Category.objects.create(
+            name="Parent", slug="parent", project=self.project
+        )
+        nested = Category.objects.create(
+            name="Child", slug="child", project=self.project, category=category
+        )
+        self.component.category = nested
+        self.component.restricted = True
+        self.component.save(update_fields=["category", "restricted"])
+        destination = Project.objects.create(name="Public only", slug="public-only")
+        for project in (self.project, destination):
+            project.add_user(self.user, "Administration")
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=False,
+        ):
+            response = self.do_request(
+                "api:category-detail",
+                {"pk": category.pk},
+                method="patch",
+                code=400,
+                format="json",
+                request={
+                    "project": reverse("api:project-detail", args=[destination.slug])
+                },
+            )
+        self.assertIn(
+            "billing plan does not allow restricted components", str(response.data)
+        )
+        category.refresh_from_db()
+        self.component.refresh_from_db()
+        self.assertEqual(category.project, self.project)
+        self.assertEqual(self.component.project, self.project)
+
     def test_move_category_requires_recent_browser_verification(self) -> None:
         category = Category.objects.create(
             name="Move category", slug="move-category", project=self.project
