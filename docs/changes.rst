@@ -46,6 +46,7 @@ Weblate 2027.1.0
 * Bounded Fluent HTML check work on repeated nested elements.
 * Rejected HTTP responses with multiple content encodings before decoding.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
+* Bounded the cost of matching closing tags in the MDX quality check.
 * Scoped user edit reverts to the project that currently owns the string.
 * Shared one diff-rendering time budget across all forms of a translation.
 * Applied repository validation deadlines to hostname resolution.
