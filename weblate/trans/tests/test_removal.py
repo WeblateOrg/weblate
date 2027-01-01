@@ -361,8 +361,7 @@ class RemovalAlertTest(RepoTestCase):
             [
                 call.args[0].pk
                 for call in update_checks.call_args_list
-                if call.args[0].pk
-                in {remaining.pk, disabled.pk, self.survivor.pk}
+                if call.args[0].pk in {remaining.pk, disabled.pk, self.survivor.pk}
             ],
             [remaining.pk, disabled.pk],
         )

@@ -1517,6 +1517,7 @@ def _schedule_removal_glossary_check_refreshes(
     project_ids.discard(exclude_project_id)
     removed_component_ids = batch.removed_component_ids
     for project_id in sorted(project_ids):
+
         def refresh(project_id: int = project_id) -> None:
             components = (
                 Component.objects.filter(project_id=project_id)
