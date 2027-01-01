@@ -643,6 +643,35 @@ class TBXIntegrationTest(RepoTestCase):
         )
         self.assertEqual(restored.target, sibling_unit.target)
 
+    def test_forbidden_source_alias_keeps_permitted_translations(self) -> None:
+        self.filename.write_bytes(
+            self.filename.read_bytes().replace(b">obsolete<", b">forbidden<")
+        )
+        self.sync()
+        self.component.is_glossary = True
+        self.component.save()
+        self.translation.refresh_from_db()
+        for source in ("application", "app"):
+            with self.subTest(source=source):
+                edited = Unit(translation=self.translation, source=source)
+                matches = get_glossary_terms(edited, include_variants=False)
+                self.assertEqual(len(matches), 1)
+                term = matches[0]
+                self.assertEqual(term.matched_sources, (source,))
+                self.assertEqual(
+                    [
+                        item["text"]
+                        for item in term.glossary_targets
+                        if not item["forbidden"]
+                    ],
+                    ["application", "appli"],
+                )
+                check = GlossaryCheck()
+                self.assertFalse(check.check_single(source, "appli", edited))
+                self.assertEqual(
+                    check.check_single(source, "logiciel", edited), {source}
+                )
+
     def test_glossary_term_direction(self) -> None:
         self.component.source_language = Language.objects.get(code="ar")
         self.translation.language = Language.objects.get(code="he")
