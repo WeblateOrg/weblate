@@ -1,6 +1,8 @@
 {% load i18n %}
 
-<input class="form-check-input bulk-edit-select"
-       type="checkbox"
-       value="{{ unit.pk }}"
-       aria-label="{% translate "Select string for bulk edit"|force_escape %}" />
+{% if not bulk_edit_project_id or unit.translation.component.project_id == bulk_edit_project_id %}
+  <input class="form-check-input bulk-edit-select"
+         type="checkbox"
+         value="{{ unit.pk }}"
+         aria-label="{% translate "Select string for bulk edit"|force_escape %}" />
+{% endif %}

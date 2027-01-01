@@ -85,6 +85,7 @@ Weblate 2027.1.0
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
 * Made :ref:`glossary <glossary>` terms imported from TBX entries that contain only the source language translatable in the other languages instead of read-only.
+* Included :ref:`shared components <component-links>` in project and category searches and the translation editor, matching their statistics.
 
 .. rubric:: Compatibility
 
