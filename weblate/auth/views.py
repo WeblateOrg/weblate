@@ -171,6 +171,13 @@ class TeamUpdateView(UpdateView):
     def get_context_data(self, **kwargs) -> dict[str, Any]:
         result = super().get_context_data(**kwargs)
         user = self.request.user
+        if (
+            self.object.defining_project_id is None
+            and self.object.defining_workspace_id is None
+            and user.has_perm("management.use")
+            and (user.has_perm("group.view") or user.has_perm("group.edit"))
+        ):
+            result["management_page"] = "manage-teams"
         result["can_view_team_audit"] = (
             user.is_superuser
             or (
@@ -488,11 +495,8 @@ class InvitationView(DetailView):
         except InvitationExpiredError:
             messages.error(request, gettext("This invitation has expired."))
             return redirect_param("profile", "#account")
-        except InvitationBlockedAdminError:
-            messages.error(
-                request,
-                gettext("Remove the project block before accepting this invitation."),
-            )
+        except InvitationBlockedAdminError as error:
+            messages.error(request, str(error))
             return redirect_param("profile", "#account")
         except (InvitationRemovedError, InvitationUserMismatchError) as error:
             raise Http404 from error
@@ -593,10 +597,7 @@ def accept_invitation(
         messages.error(request, gettext("This invitation has expired."))
         raise Http404 from error
     except InvitationBlockedAdminError as error:
-        messages.error(
-            request,
-            gettext("Remove the project block before accepting this invitation."),
-        )
+        messages.error(request, str(error))
         raise Http404 from error
     except (InvitationRemovedError, InvitationUserMismatchError) as error:
         raise Http404 from error

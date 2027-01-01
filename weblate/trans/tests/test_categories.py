@@ -425,6 +425,55 @@ class CategoriesTest(ViewTestCase):
             os.path.exists(os.path.join(component.full_path, ".git", "config"))
         )
 
+    def test_category_created_after_component_validation(self) -> None:
+        component = Component(
+            name="Proposed",
+            slug="shared",
+            project=self.project,
+            file_format="po",
+            repo=self.component.repo,
+            source_language=self.component.source_language,
+        )
+        component.clean_unique_together()
+        category = Category.objects.create(
+            project=self.project, name="Category", slug="shared"
+        )
+        with self.assertRaisesMessage(ValidationError, "same URL slug"):
+            component.save()
+        self.assertEqual(os.listdir(category.full_path), [])
+
+    def test_stale_component_validation_rechecks_category_before_checkout(self) -> None:
+        component = Component(
+            name="Proposed",
+            slug="shared",
+            project=self.project,
+            file_format="po",
+            repo=self.component.repo,
+            source_language=self.component.source_language,
+        )
+        component.clean_unique_together()
+        Category.objects.create(project=self.project, name="Category", slug="shared")
+        with (
+            patch.object(
+                Component,
+                "validate_repository_access",
+                side_effect=AssertionError("unexpected checkout"),
+            ),
+            self.assertRaisesMessage(ValidationError, "same URL slug"),
+        ):
+            component.clean_repo()
+
+    def test_creation_rejects_stale_category_path(self) -> None:
+        parent = Category.objects.create(
+            project=self.project, name="Parent", slug="parent"
+        )
+        proposed = Component(
+            project=self.project, category=parent, name="Child", slug="child"
+        )
+        Category.objects.filter(pk=parent.pk).update(slug="moved")
+        with self.assertRaisesMessage(ValidationError, "parent category has changed"):
+            proposed.save()
+
     def test_create_category_existing_non_empty_path(self) -> None:
         path = os.path.join(self.project.full_path, "blocked")
         git_path = pathlib.Path(path) / ".git"
@@ -556,6 +605,43 @@ class CategoriesTest(ViewTestCase):
         )
         self.assertTrue(project.component_set.exists())
         self.assertFalse(category.component_set.filter(project=self.project).exists())
+
+    def test_move_category_rejects_nested_restricted_descendant_on_public_only_plan(
+        self,
+    ) -> None:
+        category = self.add_and_organize()
+        nested = Category.objects.create(
+            name="Nested restricted category",
+            slug="nested-restricted",
+            project=self.project,
+            category=category,
+        )
+        self.component.category = nested
+        self.component.restricted = True
+        self.component.save(update_fields=["category", "restricted"])
+        destination = Project.objects.create(name="Public only", slug="public-only")
+        destination.add_user(self.user, "Administration")
+
+        with patch(
+            "weblate.auth.permissions.billing_plan_allows_access_control",
+            return_value=False,
+        ):
+            response = self.client.post(
+                reverse("rename", kwargs={"path": category.get_url_path()}),
+                {
+                    "project": destination.pk,
+                    "category": "",
+                    "name": category.name,
+                    "slug": category.slug,
+                },
+                follow=True,
+            )
+
+        self.assertContains(
+            response, "billing plan does not allow restricted components"
+        )
+        category.refresh_from_db()
+        self.assertEqual(category.project_id, self.project.pk)
 
     def test_move_linked_component(self) -> None:
         project = Project.objects.create(name="other", slug="other")

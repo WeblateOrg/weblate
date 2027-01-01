@@ -625,6 +625,12 @@ do not exist. It does not change already existing ones.
     You can also specify the file format to use (see :ref:`formats`), the default
     is auto-detection.
 
+.. weblate-admin-option:: --exclude REGEX
+
+    Exclude translation files whose entire repository-relative path matches
+    the regular expression. Repeat this option to exclude multiple patterns,
+    for example ``--exclude 'tests/.*' --exclude '.*/examples/.*'``.
+
 .. weblate-admin-option:: --language-regex REGEX
 
     You can specify language filtering (see :ref:`component`) with this
@@ -834,6 +840,12 @@ Installs a site-wide translation service.
 .. weblate-admin-option:: --configuration CONFIG
 
    JSON encoded configuration of a service.
+
+   For configurable services, include ``"allowed_target_languages": ["fr", "zh_Hans"]``
+   in the configuration object to
+   :ref:`restrict target languages <machinery-allowed-target-languages>`.
+   Omit the key or use an empty array to allow all target languages the service
+   supports.
 
 .. weblate-admin-option:: --update
 

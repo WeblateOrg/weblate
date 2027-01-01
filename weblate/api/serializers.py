@@ -17,7 +17,7 @@ from zipfile import BadZipfile
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, models, router, transaction
 from django.db.models import Model, Q, TextChoices
 from django.utils.translation import gettext_lazy
 from drf_spectacular.extensions import (
@@ -129,6 +129,7 @@ from weblate.trans.workspace_move import (
 )
 from weblate.utils.bot_protection import option, verification_stats
 from weblate.utils.change_origin import acting_user_context, get_acting_user
+from weblate.utils.email import email_key
 from weblate.utils.files import remove_tree
 from weblate.utils.forms import AssetImageField, QueryField
 from weblate.utils.pii import mask_email
@@ -1374,7 +1375,7 @@ class SelfUserSerializer(ProfileUpdateMixin, serializers.ModelSerializer[User]):
             if value is None and self.instance.email is None:
                 return value
             if value is not None and any(
-                value.casefold() == email.casefold()
+                email_key(value) == email_key(email)
                 for email in get_all_user_mails(self.instance)
             ):
                 if (
@@ -1524,6 +1525,10 @@ class RoleSerializer(serializers.ModelSerializer[Role]):
 
 
 class CommentSerializer(serializers.Serializer[Comment]):
+    classification = serializers.ChoiceField(
+        choices=Comment.Classification.choices, read_only=True
+    )
+
     def to_representation(self, instance):
         data = super().to_representation(instance)
         request = self.context.get("request")
@@ -1572,7 +1577,15 @@ class CommentSerializer(serializers.Serializer[Comment]):
 
     class Meta:
         model = Comment
-        fields = ("scope", "comment", "timestamp", "user_email", "id", "user")
+        fields = (
+            "scope",
+            "comment",
+            "timestamp",
+            "user_email",
+            "id",
+            "user",
+            "classification",
+        )
 
     def validate_scope(self, value):
         unit: Unit | None = self.context.get("unit", None)
@@ -2351,6 +2364,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
         "auto_lock_error",
         "language_regex",
         "is_glossary",
+        "glossary_term_review",
         "glossary_color",
     )
     web_url = AbsoluteURLField(source="get_absolute_url", read_only=True)
@@ -2589,6 +2603,7 @@ class ComponentSerializer(RemovableSerializer[Component]):
             "from_component",
             "addons",
             "is_glossary",
+            "glossary_term_review",
             "glossary_color",
             "disable_autoshare",
             "category",
@@ -2676,7 +2691,12 @@ class ComponentSerializer(RemovableSerializer[Component]):
             raise serializers.ValidationError(
                 {"slug": "Repository path for this component is not valid."}
             ) from error
-        with repository.lock.hold_before_recovery():
+        # Match the order in Component.clean_repo(), including during cleanup.
+        using = router.db_for_write(Component, instance=component)
+        with (
+            Category.category_tree_lock(component.project_id, using=using),
+            repository.lock.hold_before_recovery(),
+        ):
             existed = os.path.lexists(path) or self.repository_path_is_owned(component)
             try:
                 yield
@@ -3550,19 +3570,7 @@ class RepositoryOperationSerializer(ReadOnlySerializer):
     task_url = serializers.URLField(required=False)
 
 
-class UploadResultSerializer(BooleanResultSerializer):
-    not_found = serializers.IntegerField()
-    skipped = serializers.IntegerField()
-    accepted = serializers.IntegerField()
-    total = serializers.IntegerField()
-    count = serializers.IntegerField()
-
-
-class BackgroundRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(required=False, default=False)
-
-
-class TranslationCreateSerializer(BackgroundRequestSerializer):
+class TranslationCreateSerializer(ReadOnlySerializer):
     language_code = serializers.CharField()
     from_component = ComponentReferenceListField(required=False)
 
@@ -3643,14 +3651,6 @@ class BinaryUploadField(serializers.FileField):
 
 
 class UploadRequestSerializer(ReadOnlySerializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text=(
-            "Process the upload in the background. Temporary option: in 2027.1 "
-            "this field will be removed and only background processing will be supported."
-        ),
-    )
     ignore_language = serializers.BooleanField(
         required=False,
         default=False,
@@ -3798,7 +3798,6 @@ class RepoRequestSerializer(ReadOnlySerializer):
     operation = serializers.ChoiceField(
         choices=RepoOperations.choices,
     )
-    background = serializers.BooleanField(required=False, default=False)
 
 
 class CommitInfoSerializer(ReadOnlySerializer):
@@ -5791,16 +5790,7 @@ class AutoTranslateRequestSerializer(serializers.Serializer):
             else:
                 msg = f"Unsupported AutoForm field {name}: {type(field).__name__}"
                 raise TypeError(msg)
-        fields.update(AutoTranslateBackgroundSerializer().get_fields())
         return fields
-
-
-class AutoTranslateBackgroundSerializer(serializers.Serializer):
-    background = serializers.BooleanField(
-        required=False,
-        default=False,
-        help_text="Schedule automatic translation as a background task.",
-    )
 
 
 class AutoTranslateResponseSerializer(serializers.Serializer):

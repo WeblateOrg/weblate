@@ -10,6 +10,7 @@ from django.db import transaction
 
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.auth.models import Invitation, User
+from weblate.auth.utils import validate_team_admin_limit
 from weblate.trans.actions import ActionEvents
 from weblate.trans.models import Change
 from weblate.utils.email import email_key, email_key_expression
@@ -57,6 +58,9 @@ def create_team_invitation(  # ruff: ignore[too-many-parameters]
     defer_email: bool = False,
 ) -> Invitation:
     """Create an invitation and record its actor independently of the request."""
+    if limit_languages is not None:
+        limit_languages = list(limit_languages)
+        validate_team_admin_limit(team_admin=team_admin, limited=bool(limit_languages))
     invitation = Invitation.objects.create(
         author=author,
         automatic=automatic,

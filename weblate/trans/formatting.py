@@ -48,7 +48,7 @@ GLOSSARY_TEMPLATE = """<span class="glossary-term" title="{}">"""
 MAX_GLOSSARY_HIGHLIGHT_COVERAGE = 200_000
 MAX_GLOSSARY_TOOLTIP_SIZE = 2_000_000
 
-# This should match whitespace_regex in weblate/static/loader-bootstrap.js
+# This should match whitespace_regex in weblate/static/editor/highlight.js
 WHITESPACE_REGEX = (
     r"(\t|\u00A0|\u00AD|\u1680|\u2000|\u2001|\u2002|\u2003|"
     r"\u2004|\u2005|\u2006|\u2007|\u2008|\u2009|\u200A|"
@@ -56,7 +56,7 @@ WHITESPACE_REGEX = (
 )
 WHITESPACE_RE = re.compile(WHITESPACE_REGEX, re.MULTILINE)
 # Whitespace characters rendered with a dedicated marker, others use space-space.
-# This should match the hlspace inside tokens in weblate/static/loader-bootstrap.js
+# This should match the hlspace inside tokens in weblate/static/editor/highlight.js
 WHITESPACE_CLASSES = {
     "\t": "space-tab",
     "\u00a0": "space-nbsp",
@@ -89,6 +89,7 @@ class Formatter:
         *,
         whitespace: bool = True,
         search_field: SearchHighlightField | None = None,
+        differ: Differ | None = None,
     ) -> None:
         # Inputs
         self.idx = idx
@@ -105,7 +106,7 @@ class Formatter:
         self.match = match
         # Tags output
         self.tags: dict[int, list[str]] = defaultdict(list)
-        self.differ = Differ()
+        self.differ = differ or Differ()
         self.whitespace = whitespace
 
     def insert_before_opening_tags(self, position: int, tag: str) -> None:
@@ -706,6 +707,7 @@ def format_translation(  # ruff: ignore[too-many-parameters]
     # We will collect part for each plural
     parts = []
     has_content = False
+    differ = Differ()
 
     for idx, text in enumerate(plurals):
         formatter = Formatter(
@@ -718,6 +720,7 @@ def format_translation(  # ruff: ignore[too-many-parameters]
             match,
             whitespace=whitespace,
             search_field=search_field,
+            differ=differ,
         )
         formatter.parse()
 

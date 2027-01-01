@@ -249,7 +249,7 @@ existing Selenium suite with a required browser:
    ./rundev.sh browser-test --target weblate/trans/tests/test_selenium.py::SeleniumTests::test_js_unit_tests
 
 ``browser-test`` prepares the isolated test environment, runs browser diagnostics,
-and sets ``CI_SELENIUM=1`` so unavailable WebDriver fails instead of skipping.
+installs the client dependencies with Yarn, and sets ``CI_SELENIUM=1`` so unavailable WebDriver fails instead of skipping.
 It prints pytest's test totals and skip reasons, preserving legitimate skips and
 pytest's exit status. Additional arguments are passed to pytest; repeat
 ``--target`` to select specific test paths or node IDs instead of the default

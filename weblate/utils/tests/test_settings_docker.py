@@ -104,6 +104,20 @@ class DockerOpenSUSEAuthTest(SimpleTestCase):
             )
         )
 
+    def test_username_sync(self) -> None:
+        global_option = "SOCIAL_AUTH_SYNC_USERNAME"
+        backend_option = "SOCIAL_AUTH_OPENSUSE_OIDC_SYNC_USERNAME"
+        configuration = run_module("weblate.settings_docker")
+        self.assertNotIn(global_option, configuration)
+        self.assertNotIn(backend_option, configuration)
+        with patch.dict(
+            os.environ,
+            {f"WEBLATE_{global_option}": "0", f"WEBLATE_{backend_option}": "yes"},
+        ):
+            configuration = run_module("weblate.settings_docker")
+        self.assertIs(configuration[global_option], False)
+        self.assertIs(configuration[backend_option], True)
+
     def test_backend_activation(self) -> None:
         for oidc, legacy in (
             (False, False),
@@ -305,3 +319,27 @@ class DockerMediaStorageTest(SimpleTestCase):
                 "OPTIONS": {"bucket_name": "weblate-fonts"},
             },
         )
+
+
+class DockerLaunchBridgeTest(SimpleTestCase):
+    def test_default_and_override(self) -> None:
+        environment = {
+            "WEBLATE_SITE_DOMAIN": "example.com",
+            "WEBLATE_DATABASES": "0",
+            "WEBLATE_SECRET_KEY": "environment-secret",
+        }
+        for overrides, expected in (
+            ({}, []),
+            (
+                {"WEBLATE_SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES": "idp_launch"},
+                ["idp_launch"],
+            ),
+        ):
+            with (
+                self.subTest(overrides=overrides),
+                patch.dict(os.environ, environment | overrides, clear=True),
+            ):
+                configuration = run_module("weblate.settings_docker")
+                self.assertEqual(
+                    configuration["SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES"], expected
+                )

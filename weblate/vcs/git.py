@@ -75,6 +75,7 @@ from weblate.utils.tracing import start_span
 from weblate.utils.validators import validate_filename
 from weblate.utils.xml import parse_xml
 from weblate.utils.zip import (
+    ZipExtractionBudget,
     ZipSafetyError,
     ZipSafetyLimits,
     extract_zip_member,
@@ -300,6 +301,28 @@ def _repository_url_from_probe_redirect(
     return _copy_url_credentials(source_url, result)
 
 
+def _redirect_probe_environment(
+    environment: dict[str, str] | None, source: str, target: str
+) -> dict[str, str] | None:
+    """Retarget URL-scoped headers only for a validated same-origin probe."""
+    if not environment:
+        return environment
+    original = urlparse(source)
+    redirected = urlparse(target)
+    if (original.scheme, original.hostname, original.port) != (
+        redirected.scheme,
+        redirected.hostname,
+        redirected.port,
+    ):
+        return environment
+    return {
+        key: f"http.{target}.extraHeader"
+        if key.startswith("GIT_CONFIG_KEY_") and value == f"http.{source}.extraHeader"
+        else value
+        for key, value in environment.items()
+    }
+
+
 def _get_git_probe_headers(
     repository_url: str,
     environment: dict[str, str] | None,
@@ -322,7 +345,10 @@ def _get_git_probe_headers(
     except ValueError:
         config_count = 0
     for index in range(config_count):
-        if environment.get(f"GIT_CONFIG_KEY_{index}") != "http.extraHeader":
+        if environment.get(f"GIT_CONFIG_KEY_{index}") not in {
+            "http.extraHeader",
+            f"http.{repository_url}.extraHeader",
+        }:
             continue
         value = environment.get(f"GIT_CONFIG_VALUE_{index}", "")
         name, separator, header_value = value.partition(":")
@@ -925,7 +951,7 @@ class GitRepository(Repository):
                 status_code, location, content_type = cls.probe_remote_redirect(
                     current_url,
                     current_target,
-                    environment,
+                    _redirect_probe_environment(environment, original_url, current_url),
                 )
                 continue
 
@@ -4540,10 +4566,16 @@ class LocalRepository(GitRepository):
                 raise RepositoryError(1, str(error)) from error
 
             with cls.build_local_repo(target, "ZIP file uploaded into Weblate") as repo:
+                budget = ZipExtractionBudget(
+                    max_bytes=cls.ZIP_IMPORT_LIMITS.max_total_uncompressed_size
+                )
                 for info, destination in iter_safe_zip_members(
                     zipobj, target, skip_member=skip_member
                 ):
-                    extract_zip_member(zipobj, info, destination)
+                    try:
+                        extract_zip_member(zipobj, info, destination, budget=budget)
+                    except ZipSafetyError as error:
+                        raise RepositoryError(1, str(error)) from error
                 return repo
 
     @classmethod

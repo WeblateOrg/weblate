@@ -897,8 +897,8 @@ class AddonBaseTest(TestAddonMixin, ComponentTestCase):
         with CaptureQueriesContext(connection) as queries:
             addon_change.run([change.pk])
 
-        # Includes prefetching the history actor.
-        self.assertEqual(12, len(queries), [query["sql"] for query in queries])
+        # Includes prefetching the history actor and current component project.
+        self.assertEqual(13, len(queries), [query["sql"] for query in queries])
         component_queries = [
             query["sql"]
             for query in queries
@@ -931,8 +931,8 @@ class AddonBaseTest(TestAddonMixin, ComponentTestCase):
         with CaptureQueriesContext(connection) as queries:
             addon_change.run([change.pk])
 
-        # Includes prefetching the history actor and category paths for rendering.
-        self.assertEqual(16, len(queries), [query["sql"] for query in queries])
+        # Includes the history actor, current project and category paths.
+        self.assertEqual(17, len(queries), [query["sql"] for query in queries])
         activity_log_select_queries = [
             query["sql"]
             for query in queries
@@ -1176,6 +1176,28 @@ class DjangoExtractPotFormTest(SimpleTestCase):
                 self.assertIn("excluded_source_directories", form.errors)
 
     @override_settings(LOCALE_FILTER_FILES=False)
+    def test_template_intermediate_cannot_replace_existing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "page.html").touch()
+            (source / "page.html.py").touch()
+            command = WeblateDjangoMakemessagesCommand()
+            command.domain = "django"
+            command.source_prefix = "."
+            command.excluded_directories = []
+            command.symlinks = False
+            command.ignore_patterns = []
+            command.extensions = {".html"}
+            command.settings_available = False
+            command.locale_paths = [directory]
+            command.default_locale_path = directory
+            command.verbosity = 0
+            with self.assertRaisesRegex(
+                CommandError, "preprocessing path already exists"
+            ):
+                command.find_files(directory)
+
+    @override_settings(LOCALE_FILTER_FILES=False)
     def test_rejects_newline_source_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory)
@@ -1184,6 +1206,7 @@ class DjangoExtractPotFormTest(SimpleTestCase):
             for exclusions in ([], [str(source / "excluded")]):
                 with self.subTest(exclusions=exclusions):
                     command = WeblateDjangoMakemessagesCommand()
+                    command.domain = "django"
                     command.source_prefix = "."
                     command.excluded_directories = exclusions
                     command.symlinks = False
@@ -1556,6 +1579,47 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
                 "The Meson add-on expects a Meson gettext directory with meson.build and POTFILES or POTFILES.in."
             ],
         )
+
+    def test_django_validates_excluded_file_links(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "page.html.py").symlink_to(root.parent / "outside")
+            component = self.build_fake_component(
+                directory, new_base="locale/django.pot"
+            )
+            addon = self.build_fake_addon(DjangoAddon, component)
+            self.assertFalse(
+                addon.validate_repository_tree(
+                    component, root, excluded_directories=frozenset({"page.html.py"})
+                )
+            )
+
+    def test_django_directory_alias_does_not_hide_unexcluded_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "real" / "nested").mkdir(parents=True)
+            (root / "alias").symlink_to(root / "real")
+            (root / "real" / "nested" / "source.py").symlink_to(root.parent / "outside")
+            component = self.build_fake_component(
+                directory, new_base="locale/django.pot"
+            )
+            addon = self.build_fake_addon(DjangoAddon, component)
+            iterdir = Path.iterdir
+
+            def ordered_entries(path: Path):
+                if path == root:
+                    return iter([root / "real", root / "alias"])
+                return iterdir(path)
+
+            with (
+                patch.object(Path, "iterdir", ordered_entries),
+                patch.object(
+                    addon,
+                    "get_excluded_source_directories",
+                    return_value=["alias/nested"],
+                ),
+            ):
+                self.assertFalse(addon.validate_django_repository_tree(component, root))
 
     def test_django_execute_update_rejects_source_symlink_outside_repository(
         self,
@@ -7048,6 +7112,7 @@ class ViewTests(ViewTestCase):
     def test_list(self) -> None:
         response = self.client.get(reverse("addons", kwargs=self.kw_component))
         self.assertContains(response, "Generate MO files")
+        self.assertNotContains(response, 'id="management-menu"')
 
     def test_nonexisting(self) -> None:
         identifier = "weblate.addon.nonexisting"
@@ -7314,6 +7379,7 @@ class ViewTests(ViewTestCase):
         response = self.client.get(reverse("addons", kwargs=self.kw_project_path))
 
         self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="management-menu"')
         targets = {change.target for change in response.context["last_changes"]}
         self.assertIn(project_target, targets)
         self.assertNotIn(component_target, targets)
@@ -8381,6 +8447,42 @@ class DiscoveryTest(ReusableViewTestCase):
         with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
             addon.post_update(self.component, "", False, [])
         self.assertEqual(Component.objects.filter(repo=link).count(), 4)
+
+    def test_format_preview_and_exclusion(self) -> None:
+        self.user.is_superuser = True
+        self.user.save()
+        data = {
+            "name": "weblate.discovery.discovery",
+            "form": "1",
+            "file_format": "po",
+            "discovery_method": "format",
+            "include": ".*/.*",
+            "exclude": r"po-mono/\*\.po",
+            "name_template": "{{ directory }}",
+        }
+        scan = DiscoveryResults(
+            [
+                DiscoveryResult({"file_format": "po", "filemask": mask})
+                for mask in ("second-po/*.po", "po-mono/*.po")
+            ]
+        )
+        url = reverse("addons", kwargs=self.kw_component)
+        with patch("weblate.trans.discovery.discover", return_value=scan):
+            response = self.client.post(url, data, follow=True)
+            self.assertContains(response, 'data-exclude-path="second-po/*.po"')
+            self.assertContains(response, "Excluded paths and matching expressions")
+            self.assertContains(
+                response, "Automatically discover new components of this file format."
+            )
+            self.assertContains(response, 'id="id_confirm"')
+            self.client.post(url, {**data, "confirm": "on"}, follow=True)
+        addon = self.component.addon_set.get(name=data["name"])
+        self.assertEqual(addon.configuration["exclude"], data["exclude"])
+        self.assertEqual(addon.configuration["discovery_method"], "format")
+        self.assertEqual(
+            set(self.component.linked_children.values_list("filemask", flat=True)),
+            {"second-po/*.po"},
+        )
 
     def test_form(self) -> None:
         self.user.is_superuser = True
@@ -12852,6 +12954,7 @@ class AddonIntegrationInstructionsTest(ViewTestCase):
                     reverse("manage-addons"), {"name": addon_class.name}
                 )
                 self.assertContains(response, text)
+                self.assertContains(response, 'id="management-menu"')
                 self.assertContains(response, "Integration instructions", count=1)
                 content = response.content.decode()
                 self.assertLess(
@@ -13555,6 +13658,7 @@ class SiteWideAddonsTest(ViewTestCase):
             response = self.client.get(reverse("manage-addons"))
 
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="management-menu"')
         targets = {change.target for change in response.context["last_changes"]}
         self.assertIn(sitewide_target, targets)
         self.assertNotIn(project_target, targets)
@@ -13589,12 +13693,14 @@ class SiteWideAddonsTest(ViewTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse("manage"))
         self.assertContains(response, reverse("manage-addons"))
+        self.assertContains(response, 'id="management-menu"')
         self.assertContains(response, detail_url)
         self.assertContains(response, logs_url)
         response = self.client.get(logs_url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, reverse("manage"))
         self.assertContains(response, reverse("manage-addons"))
+        self.assertContains(response, 'id="management-menu"')
         self.assertContains(response, detail_url)
         self.assertContains(response, logs_url)
 
@@ -14285,6 +14391,45 @@ class WebhooksAddonTest(BaseWebhookTests, ViewTestCase):
         "webhook_url": WEBHOOK_URL,
         "events": [],
     }
+
+    @http_mock.activate
+    def test_repository_conflict_alert_is_not_sent(self) -> None:
+        changes = [
+            Change.objects.create(
+                action=action,
+                component=self.component,
+                project=self.project,
+                user=self.user,
+                details={"alert": "ConflictingRepositorySetup"},
+            )
+            for action in (
+                ActionEvents.ALERT,
+                ActionEvents.ALERT_REOPENED,
+                ActionEvents.ALERT_DISMISSED,
+            )
+        ]
+        unrelated = Change.objects.create(
+            action=ActionEvents.ALERT,
+            component=self.component,
+            project=self.project,
+            user=self.user,
+            details={"alert": "PushFailure"},
+        )
+        WebhookAddon.create(
+            acting_user=self.user,
+            configuration={
+                "webhook_url": self.WEBHOOK_URL,
+                "events": [],
+                "event_filter": CHANGE_EVENT_FILTER_ALL,
+            },
+            component=self.component,
+        )
+        http_mock.register("POST", self.WEBHOOK_URL, status_code=200)
+        addon_change.run([change.pk for change in changes])
+        self.assertEqual(len(http_mock.calls), 0)
+
+        addon_change.run([unrelated.pk])
+        self.assertEqual(len(http_mock.calls), 1)
 
     @http_mock.activate
     def test_response_activity_log(self) -> None:

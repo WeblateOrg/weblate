@@ -6,14 +6,14 @@
 # Yago Raña Gayoso <yago.rana.gayoso@gmail.com>, 2025, 2026.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2025, 2026.
 # Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
-# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
+# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026, 2027.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
-"PO-Revision-Date: 2026-11-27 02:46+0000\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:01+0000\n"
 "Last-Translator: GitHub webhook <noreply-webhook-github-"
 "integration@weblate.org>\n"
 "Language-Team: Galician <https://hosted.weblate.org/projects/weblate/"
@@ -23,7 +23,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -512,6 +512,14 @@ msgstr ""
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Configurouse o acceso empregando {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1434,7 +1442,9 @@ msgstr[1] ""
 msgid "Can not reuse previously used password."
 msgstr "Non é posíbel reutilizar un contrasinal anterior."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 "O contrasinal non debe coincidir cun contrasinal xa empregado anteriormente."
 
@@ -1571,6 +1581,9 @@ msgstr "O seu perfil foi actualizado."
 msgid "User profile"
 msgstr "Perfil de usuario"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "A súa conta foi retirada."
 
@@ -1667,6 +1680,11 @@ msgstr "Definir o contrasinal"
 msgid "Password reset has been already completed."
 msgstr "O restabelecemento do contrasinal xa se completou."
 
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Demasiadas consultas de busca, ténteo de novo máis tarde."
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1684,6 +1702,16 @@ msgstr "Non foi posíbel propagar a cadea a %d compoñente."
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "O seu perfil foi actualizado."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Limpáronse todos os repositorios."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "A tradución foi retirada."
 
 msgid "Could not remove user identity"
 msgstr "Non foi posíbel retirar a identidade do usuario"
@@ -2649,6 +2677,42 @@ msgstr "Confirmo que as coincidencias anteriores parecen correctas"
 msgid "Please review and confirm the missing language changes."
 msgstr "Revise e confirme os compoñentes coincidentes."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Detectar Weblate"
+
+msgid "Regular expression"
+msgstr "Expresión regular"
+
+msgid "File format"
+msgstr "Formato de ficheiro"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Descargar os datos do usuario"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Excluded paths"
+msgstr "Excluír o autor (nome de usuario)"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Expresión regular para facer coincidir os ficheiros de tradución"
 
@@ -2659,13 +2723,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Formato de ficheiro"
-
 msgid "Customize the component name"
 msgstr "Personalizar o nome do compoñente"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2765,6 +2829,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Información do proxecto"
 
+#, fuzzy
+#| msgid "Could not add new translation file."
+msgid "Automatically detect file masks and base files."
+msgstr "Non foi posíbel engadir un novo ficheiro de tradución."
+
 #, fuzzy, python-format
 #| msgid "Monolingual base language file"
 msgid "monolingual base: %(base)s"
@@ -2822,6 +2891,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code available."
+#| msgid_plural "%(count)s recovery codes available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Dispón de %(count)s código de recuperación."
+msgstr[1] "Dispón de %(count)s códigos de recuperación."
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Restricted component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Compoñente restrinxido"
+msgstr[1] "Compoñente restrinxido"
+
+#, fuzzy
+#| msgid "Automattic components formatting"
+msgid "Automatically discover new components of this file format."
+msgstr "Formatado de «components» de Automattic"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3232,6 +3333,21 @@ msgstr "Arquivo ZIP que contén traducións"
 #| msgid "Rejection reason"
 msgid "ITS XPath expression is too long."
 msgstr "Motivo do rexeitamento"
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Arquivo ZIP que contén traducións"
+
+#, fuzzy
+#| msgid "Image is too big."
+msgid "ITS rule namespace URI is too long."
+msgstr "A imaxe é grande de máis."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "ITS rule file contains too many attributes."
+msgstr "Arquivo ZIP que contén traducións"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3759,11 +3875,6 @@ msgstr "Non foi posíbel obter o bloqueo para realizar a operación."
 
 msgid "Specified unit id is not a translation source unit."
 msgstr "O ID de unidade especificado non é unha unidade de orixe de tradución."
-
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "Expresión regular"
 
 #, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4373,6 +4484,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "Enviouse un correo-e de convite ao usuario."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP addresses"
 msgid "E-mail addresses"
@@ -4607,6 +4724,14 @@ msgstr "Propor un nome de usuario para o usuario. Após pódese cambiar."
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Propor un nome completo para o usuario. Após pódese cambiar."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
 msgid "You do not have permission to edit glossary entries."
@@ -4757,6 +4882,9 @@ msgstr ""
 "Non é posíbel retirar a tradución do termo. No canto diso, retire a cadea de "
 "orixe."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 msgid "Adding new translations is turned off in the component configuration."
 msgstr ""
 "O engadido de novas traducións está desactivado na configuración do "
@@ -4840,6 +4968,11 @@ msgstr "Retirouse o convite ao usuario."
 #| msgid "Please complete the registration to accept the invitation."
 msgid "Remove the project block before accepting this invitation."
 msgstr "Complete o rexistro para aceptar o convite."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Crear unha conta usando:"
 
 #, python-format
 msgid "Accepted invitation to the %s team."
@@ -6559,14 +6692,16 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "As etiquetas XML na tradución non coinciden coas da orixe."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "marcadores de substitución"
 
 msgid "Translation is missing some placeholders."
 msgstr "Faltan algúns marcadores de substitución na tradución."
-
-msgid "Regular expression"
-msgstr "Expresión regular"
 
 msgid "Translation does not match regular expression."
 msgstr "A tradución non coincide coa expresión regular."
@@ -6659,6 +6794,14 @@ msgstr "Sen traducir desde hai moito tempo"
 msgid "The string has not been translated for a long time."
 msgstr "Hai moito tempo que non se traduce a cadea."
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Informar dunha incidencia"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Comprobacións falladas"
 
@@ -6716,6 +6859,11 @@ msgstr "Letra"
 #| msgid "Parent category has to be in the same project!"
 msgid "Font has to be in the same project as the font group."
 msgstr "A categoría principal ten que estar no mesmo proxecto!"
+
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "O seu plan de facturación excedeu os límites."
 
 msgid "Unsupported file format."
 msgstr "Formato de ficheiro incompatíbel."
@@ -7262,12 +7410,77 @@ msgid "Glossary"
 msgstr "Glosario"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Cadeas de orixe"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Contexto"
+
+msgid "Explanation"
+msgstr "Explicación"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Traducións suxeridas"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Buscar nas cadeas de orixe"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "O seu proxecto de tradución foi retirado"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Permiso denegado"
+
+#, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr ""
 "Non foi posíbel bloquear o repositorio, hai outra operación en proceso."
+
+#, fuzzy
+#| msgid "This component is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Polo de pronto, este compoñente está bloqueado."
+
+#, fuzzy
+#| msgid "This service is installed site wide."
+msgid "This term is already awaiting review."
+msgstr "Este servizo está instalado en todo o sitio."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "A tradución chegou ao seu fin."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Termo do glosario"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7367,6 +7580,9 @@ msgstr "Límite de idiomas"
 #| msgid "Invalid suggestion!"
 msgid "Enter a valid language code."
 msgstr "Suxestión incorrecta!"
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr "Nome do idioma"
@@ -8590,6 +8806,10 @@ msgid "Personal file"
 msgstr "Información persoal"
 
 #, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
+#, python-format
 msgid "Unsupported file extension: %s"
 msgstr "Extensión de ficheiro non compatíbel: %s"
 
@@ -9164,6 +9384,11 @@ msgstr "Verificar o novo enderezo de correo-e"
 
 msgid "Confirm"
 msgstr "Confirmar"
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
 
 msgid "Contact server administrators"
 msgstr "Contactar coa administración do servidor"
@@ -9883,6 +10108,47 @@ msgstr "Aínda non ten unha conta?"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+msgid "Active sessions"
+msgstr "Cadeas con suxestións (%d)"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Navegar na detección"
+
+msgid "IP address"
+msgstr "Enderezo IP"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Acceder"
+
+#, fuzzy
+#| msgid "Last activity"
+msgid "Last activity"
+msgstr "Última actividade"
+
+msgid "Unknown"
+msgstr "Descoñecidos"
+
+#, fuzzy
+#| msgid "Use contact form"
+msgid "OpenID Connect only"
+msgstr "Use o formulario de contacto"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "Plan actual"
+
+msgid "Sign out"
+msgstr "Pechar a sesión"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Acceso á API"
 
@@ -9961,9 +10227,6 @@ msgstr "Rexistro de auditoría"
 
 msgid "When"
 msgstr "Cando"
-
-msgid "IP address"
-msgstr "Enderezo IP"
 
 msgid "User agent"
 msgstr "Axente do usuario"
@@ -10750,6 +11013,9 @@ msgstr "Xerar"
 msgid "Matched files"
 msgstr "Ficheiros coincidentes"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following errors were found:"
 msgid "The following errors were found"
@@ -10766,6 +11032,11 @@ msgstr "Eliminaríanse os seguintes compoñentes"
 
 msgid "The following components would be created"
 msgstr "Crearíanse os seguintes compoñentes"
+
+#, fuzzy
+#| msgid "Exclude author (username)"
+msgid "Exclude path"
+msgstr "Excluír o autor (nome de usuario)"
 
 msgid "The following components matched existing ones"
 msgstr "Os seguintes compoñentes coincidían cos existentes"
@@ -11211,17 +11482,11 @@ msgstr "Engadir un novo compoñente de tradución"
 msgid "Start new translation"
 msgstr "Comezar unha nova tradución"
 
-msgid "Try Weblate for free"
-msgstr "Probe Weblate de balde"
-
 msgid "Billing overview"
 msgstr "Vista xeral da facturación"
 
 msgid "Translation memory"
 msgstr "Memoria de tradución"
-
-msgid "Sign out"
-msgstr "Pechar a sesión"
 
 msgid "Help"
 msgstr "Axuda"
@@ -11433,6 +11698,16 @@ msgstr "Agardando o pagamento"
 
 msgid "Current plan"
 msgstr "Plan actual"
+
+#, fuzzy
+#| msgid "There are some new commits in the local repository."
+msgid "Manage subscription on the Weblate website"
+msgstr "Hai algúns envíos novos no repositorio local."
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "O servizo non está dispoñíbel neste momento."
 
 msgid "Extend trial"
 msgstr "Estender o período de proba"
@@ -12208,6 +12483,64 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Convértase en patrocinador de Weblate"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Aprobado"
+
+#, fuzzy
+#| msgid "Approved strings"
+msgid "Approve source term only"
+msgstr "Cadeas aprobadas"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Proxecto"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Termo prohibido no glosario"
+
+#, fuzzy
+msgid "Add a glossary term"
+msgstr "Importar o corrector"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Editar o termo no glosario"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Nova tradución"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Engadir unha nova cadea de tradución"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Engadir unha nova cadea"
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -12656,6 +12989,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Ferramentas"
+
+#, fuzzy
+#| msgid "Labeled source strings"
+msgid "Resolved source issue"
+msgstr "Cadeas de texto etiquetadas"
 
 msgid "Resolved comment"
 msgstr "Comentario solucionado"
@@ -14410,6 +14748,21 @@ msgstr ""
 "É necesaria a chave privada para acceder ao repositorio remoto de copia de "
 "seguranza."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Nome do idioma"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Xestionar"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Cambiar a navegación"
+
 msgid "SSH keys"
 msgstr "Chaves SSH"
 
@@ -14568,7 +14921,7 @@ msgstr "Estado da memoria de tradución"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Número de entradas para %(project)s"
 
 #, python-format
@@ -15019,12 +15372,6 @@ msgstr "Documentación sobre a velocidade de importación"
 msgid "Sort By"
 msgstr "Ordenar por"
 
-msgid "Ascending"
-msgstr "Ascendente"
-
-msgid "Descending"
-msgstr "Descendente"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -15207,6 +15554,16 @@ msgstr ""
 "tradución con máquinas para obter as mellores traducións posíbeis e aplícaas "
 "neste proxecto."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "O seu plan de facturación excedeu os límites."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Colabore no conxunto de traducións compartidas entre proxectos."
+
 msgid "This might be caused by missing subscription."
 msgstr "Isto pode deberse á ausencia dunha subscrición."
 
@@ -15370,6 +15727,11 @@ msgstr "Cadea de destino"
 
 msgid "Loading results…"
 msgstr "Cargando os resultados…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Licenza da tradución"
 
 msgid "Configure two-factor authentication"
 msgstr "Configurar a autenticación con segundo factor"
@@ -16117,6 +16479,10 @@ msgstr "Aínda non hai códigos de recuperación xerados."
 msgid "Report history pagination"
 msgstr "Definir valores iniciais do repositorio"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -16210,6 +16576,17 @@ msgstr "Páxina de participación"
 
 msgid "Status widgets"
 msgstr "Trebellos de estado"
+
+#, fuzzy
+#| msgid "Descending"
+msgid "Sort descending"
+msgstr "Descendente"
+
+msgid "Ascending"
+msgstr "Ascendente"
+
+msgid "Descending"
+msgstr "Descendente"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -16451,6 +16828,11 @@ msgstr "Monitorizar o proxecto %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Monitorizar o compoñente %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Colaborar con Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16499,11 +16881,6 @@ msgstr "Verificación humana"
 
 msgid "Accept invitation"
 msgstr "Aceptar o convite"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Crear unha conta usando:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -16927,6 +17304,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Manage GitLab connections"
+msgstr "Volver aos axustes da conta"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -17110,6 +17497,18 @@ msgstr ""
 msgid "Push the repository"
 msgstr "Facer «push» do repositorio"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+"O proxecto tivo un desenvolvemento activo durante polo menos tres meses."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Cambios no repositorio"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17125,13 +17524,6 @@ msgstr[1] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"O repositorio do SCV (VCS) ten moitos cambios en comparanza coa orixe. "
-"Fusione os cambios manualmente ou configure «push» para automatizar isto."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "O repositorio do SCV (VCS) ten moitos cambios en comparanza coa orixe. "
 "Fusione os cambios manualmente ou configure «push» para automatizar isto."
@@ -17353,6 +17745,9 @@ msgid "Start from scratch"
 msgstr "Comezar desde cero"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -17717,6 +18112,40 @@ msgid "Edit source"
 msgstr "Editar a orixe"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "A licenza cambiou"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr ""
+"Weblate non foi quen de facer «push» dos cambios cara ao repositorio de "
+"orixe."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "Chaves SSH"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
@@ -17751,9 +18180,6 @@ msgstr "Cambios na orixe"
 
 msgid "Intermediate language"
 msgstr "Idioma intermedio"
-
-msgid "Explanation"
-msgstr "Explicación"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -17999,8 +18425,18 @@ msgstr "Tradución de destino"
 msgid "Last approver"
 msgstr "Tradución aprobada"
 
+#, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Explicación"
+
 msgid "No explanation currently provided."
 msgstr "Actualmente non se fornece ningunha explicación."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Editar a etiqueta"
 
 msgid "No labels currently set."
 msgstr "Non hai ningunha etiqueta definida."
@@ -18354,6 +18790,13 @@ msgid "Connected accounts"
 msgstr "Retirar a conta"
 
 #, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "Estrela de GitHub"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Fornecedor"
@@ -18366,6 +18809,11 @@ msgstr "Repositorios"
 msgid "No connected accounts yet."
 msgstr "Aínda non ten unha conta?"
 
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Convites pendentes"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18373,6 +18821,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Convites pendentes"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18383,7 +18836,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Eliminar esta conta"
 
 msgid ""
@@ -18451,6 +18904,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Convite para %(project_name)s"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Eliminar esta conta"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18474,6 +18932,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "Estrela de GitHub"
 
+msgid "Access"
+msgstr "Acceso"
+
 #, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
@@ -18489,8 +18950,10 @@ msgstr "Repositorios"
 msgid "Visibility"
 msgstr "Cambios na visibilidade"
 
-msgid "Import"
-msgstr "Importar"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18503,9 +18966,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Estado de Weblate"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18516,47 +18979,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Aínda non se rexistrou ningunha aplicación de autenticación."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Retirar"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "Retirar a miña conta"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Retirar a conta"
-msgstr[1] "Retirar a conta"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "Aloxamento de traducións"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -18564,52 +18988,27 @@ msgid "View all connections"
 msgstr "Ver todas as alertas"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Retirar a conta"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Autenticación"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Retirar a conta"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Autenticación"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "Retirar a miña conta"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Aínda non se rexistrou ningunha aplicación de autenticación."
 
 #, fuzzy
-#| msgid "Total number of entries in this Weblate instance"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Número total de entradas nesta instancia do Weblate"
-
-#, fuzzy
-#| msgid "Push the repository"
-msgid "Try refreshing the repository list."
-msgstr "Facer «push» do repositorio"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "Ver todas as alertas"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -18697,23 +19096,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Todos os compoñentes no proxecto actual"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "Eliminar esta conta"
+
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connect GitLab to %(name)s"
+msgstr "Eliminar esta conta"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Nome da etiqueta"
+
+#, fuzzy
+#| msgid "User invitation was removed."
+msgid "Choose a namespace"
+msgstr "Retirouse o convite ao usuario."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Conectividade"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "Eliminar esta conta"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Pending invitations"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Convites pendentes"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "Retirar a conta"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Retirar a conta"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "Retirar a miña conta"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries in this Weblate instance"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Número total de entradas nesta instancia do Weblate"
+
+#, fuzzy
+#| msgid "Push the repository"
+msgid "Try refreshing the repository list."
+msgstr "Facer «push» do repositorio"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Desconectar"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -18733,6 +19238,102 @@ msgstr[0] "Hai %(count)s cadea sen traducir."
 msgstr[1] "Hai %(count)s cadeas sen traducir."
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "Retirar a miña conta"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Retirar"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "Retirar a miña conta"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Tradución eliminada"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Retirar a conta"
+msgstr[1] "Retirar a conta"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Aloxamento de traducións"
+
+#, fuzzy
+#| msgid "Frequency"
+msgid "Update credentials"
+msgstr "Frecuencia"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Interlingua"
+
+msgid "Import"
+msgstr "Importar"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Webhook registered"
+msgstr "Aínda non medido"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "No webhook registered"
+msgstr "Aínda non medido"
+
+#, fuzzy
 #| msgid "Add new word"
 msgid "Find a workspace"
 msgstr "Engadir unha nova palabra"
@@ -18746,14 +19347,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Comments"
 msgid "Migrate all eligible components"
 msgstr "Comentarios"
+
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Amosar os compoñentes con repositorios vinculados"
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -18770,6 +19376,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -18790,6 +19402,15 @@ msgstr "Este convite pertence a outro usuario."
 #, python-format
 msgid "Invitation to %(project_name)s"
 msgstr "Convite para %(project_name)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Trebellos"
@@ -18865,6 +19486,11 @@ msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Retirar a miña conta"
+
+#, fuzzy
 #| msgid "I understand the consequences, delete this translation"
 msgid "I understand the consequences, delete this workspace"
 msgstr "Entendo as consecuencias; eliminar esta tradución"
@@ -18874,8 +19500,8 @@ msgstr "Entendo as consecuencias; eliminar esta tradución"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Esta acción non se pode desfacer. Isto eliminará permanentemente o "
 "compoñente %(object)s e todo o contido relacionado."
@@ -19743,6 +20369,14 @@ msgstr "Actualizar o repositorio do SCV (VCS)"
 msgid "Update quality checks"
 msgstr "Actualizar as comprobacións de calidade"
 
+#, fuzzy
+#| msgid "Could not lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr ""
+"Non foi posíbel bloquear o repositorio, hai outra operación en proceso."
+
 msgid "Administrators"
 msgstr "Administración"
 
@@ -19910,6 +20544,11 @@ msgstr "Non hai ningunha máscara de ficheiro coincidente."
 
 msgid "Inexistent files."
 msgstr "Ficheiros inexistentes."
+
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Esta tradución precisa de edición."
 
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
@@ -20303,10 +20942,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Arquivo ZIP que contén traducións"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Non ten permiso para aceptar suxestións!"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -20448,10 +21100,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)d carácter editado"
 msgstr[1] "%(count)d caracteres editados"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Contexto"
-
 #, fuzzy
 #| msgid "Backup failed"
 msgid "Backup file"
@@ -20537,6 +21185,15 @@ msgstr "Gravidade"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Could not push %(component)s: %(error_text)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Non foi posíbel facer «push» de %(component)s: %(error_text)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -20546,6 +21203,10 @@ msgstr "Configuración correcta"
 #| msgid "Could not render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Non foi posíbel representar o modelo: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20579,6 +21240,28 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "A expresión regular non pode coincidir cunha cadea baleira."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "A expresión regular non pode coincidir cunha cadea baleira."
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr ""
+"Volve analizar todos os ficheiros de tradución no repositorio de Weblate"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "A tradución foi actualizada polo envío da orixe"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -21534,6 +22217,11 @@ msgstr "Non foi posíbel abrir un tícket, ténteo de novo máis tarde."
 msgid "You do not have permission to edit this project."
 msgstr "Non ten permiso para aceptar suxestións!"
 
+#, fuzzy
+#| msgid "This billing plan covers the following projects:"
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "Este plan de facturación abrangue os seguintes proxectos:"
+
 msgid "ZIP file containing translations"
 msgstr "Arquivo ZIP que contén traducións"
 
@@ -21579,9 +22267,6 @@ msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
-
-msgid "Access"
-msgstr "Acceso"
 
 #, fuzzy
 #| msgid ""
@@ -21697,6 +22382,11 @@ msgstr "Marque esta opción para as traducións que non se deben empregar."
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22011,6 +22701,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "A operación foi realizada no repositorio"
 
 msgid ""
 "Component or category with the same URL slug already exists at this level."
@@ -22357,8 +23053,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "A orixe precisa de revisión"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Novo comentario"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Orixes"
 
 msgid "Merge"
 msgstr "Fusionar (merge)"
@@ -22749,6 +23453,14 @@ msgid ""
 "and share consistent terminology."
 msgstr ""
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Revisar cadeas de orixe en %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Cor do glosario"
 
@@ -22776,22 +23488,21 @@ msgstr "Idioma secundario definido no proxecto ou compoñente"
 msgid "The linked repository path is ambiguous."
 msgstr "Actualizouse o repositorio local."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "Non foi posíbel verificar a chave SSH do servidor, engádaa na páxina SSH da "
 "interface de administración."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -23495,6 +24206,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Arquivo ZIP que contén traducións"
 
 #, fuzzy, python-format
+#| msgid "The context vector is not valid: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "O vector de contexto non é válido: %s"
+
+#, fuzzy, python-format
 #| msgid "String could not be propagated to %d component."
 #| msgid_plural "String could not be propagated to %d components."
 msgid "%d string could not be propagated to all components."
@@ -23536,11 +24252,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Non foi posíbel analizar os ficheiros de tradución."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Permiso denegado"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -23592,11 +24303,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 #, fuzzy
@@ -23748,11 +24454,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "O seu proxecto de tradución foi retirado"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Non foi posíbel engadir un novo ficheiro de tradución."
@@ -23858,15 +24559,15 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Completouse a edición masiva, non foi actualizada ningunha cadea."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "A licenza cambiou"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24157,6 +24858,11 @@ msgstr ""
 msgid "Join the translation."
 msgstr "Clonar a tradución"
 
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Non ten permiso para aceptar suxestións!"
+
 msgid "Source upload is only supported on the source language."
 msgstr "O envío de orixes só se admite no idioma de orixe."
 
@@ -24318,10 +25024,6 @@ msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
 "Engadíronse todos os idiomas, as actualizacións das traducións están en "
 "curso."
-
-#, fuzzy
-msgid "User not found."
-msgstr "Cambios recentes"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -24517,6 +25219,9 @@ msgstr "O comentario foi eliminado."
 msgid "Comment has been resolved."
 msgstr "O comentario foi solucionado."
 
+msgid "New string has been added."
+msgstr "Foi engadida unha nova cadea."
+
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid ""
@@ -24524,14 +25229,6 @@ msgid ""
 "progress. Please try again later."
 msgstr ""
 "Non foi posíbel bloquear o repositorio, hai outra operación en proceso."
-
-msgid "New string has been added."
-msgstr "Foi engadida unha nova cadea."
-
-#, fuzzy
-#| msgid "This component is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Polo de pronto, este compoñente está bloqueado."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -24562,14 +25259,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Could not lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr ""
-"Non foi posíbel bloquear o repositorio, hai outra operación en proceso."
-
-#, fuzzy
-#| msgid "Could not lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr ""
 "Non foi posíbel bloquear o repositorio, hai outra operación en proceso."
 
@@ -25649,6 +26338,11 @@ msgstr ""
 "Non é posíbel descargar a imaxe desde o URL fornecido (código de estado "
 "HTTP: %(code)s)."
 
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "Expresión regular"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -25964,6 +26658,11 @@ msgid ""
 "Customer care rejected this e-mail address. Please check it or enter another "
 "address."
 msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Arquivo ZIP que contén traducións"
 
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
@@ -26400,6 +27099,20 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "Application ID"
+msgstr "URL base da aplicación"
+
+msgid "Secret"
+msgstr "Segredo"
+
+#, fuzzy
+#| msgid "Invalid suggestion!"
+msgid "Enter a valid GitLab host."
+msgstr "Suxestión incorrecta!"
+
 msgid "This will force push changes to the upstream repository."
 msgstr "Isto forzará a facer «push» dos cambios ao repositorio de orixe."
 
@@ -26539,6 +27252,107 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "Control do acceso ó proxecto"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Chave persoal da API"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Testemuño de activación"
+
+#, fuzzy
+#| msgid "Check user access"
+msgid "Revoked"
+msgstr "Comproba o acceso do usuario"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Administración de Weblate"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "GitLab application saved."
+msgstr "URL base da aplicación"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "New translation component was created"
+msgid "GitLab application credentials removed."
+msgstr "Creouse un novo compoñente de tradución"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "A autenticación foi cancelada."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Confirmar a retirada da conta"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr ""
+"Volve analizar todos os ficheiros de tradución no repositorio de Weblate"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Parece que xa existe esta cadea."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Esta conta está inactiva."
+
+#, fuzzy
+#| msgid "Could not remove the string: %s"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Non foi posíbel retirar a cadea: %s"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Repositorio co «rebase» feito"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "Isto fará «push» dos cambios ao repositorio Mercurial de orixe."
@@ -27427,6 +28241,16 @@ msgid "Weblate status"
 msgstr "Estado de Weblate"
 
 #, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Xerar"
+
+#, fuzzy
+#| msgid "Repository maintenance"
+msgid "Maintenance"
+msgstr "Mantemento do repositorio"
+
+#, fuzzy
 #| msgid ""
 #| "Please change SITE_TITLE in settings to make your Weblate easy to "
 #| "recognize in discover."
@@ -27660,6 +28484,23 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "A orixe foi retirada."
+
+#, fuzzy
+#~ msgid "User not found."
+#~ msgstr "Cambios recentes"
+
+#~ msgid "Try Weblate for free"
+#~ msgstr "Probe Weblate de balde"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "O repositorio do SCV (VCS) ten moitos cambios en comparanza coa orixe. "
+#~ "Fusione os cambios manualmente ou configure «push» para automatizar isto."
+
+#~ msgid "Source needs review"
+#~ msgstr "A orixe precisa de revisión"
 
 #~ msgid "Delete entry"
 #~ msgstr "Eliminar a entrada"
@@ -28172,9 +29013,6 @@ msgstr "A orixe foi retirada."
 #~ "Restablecéronse todos os repositorios, as actualizacións das traducións "
 #~ "están en curso."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Limpáronse todos os repositorios."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -28230,9 +29068,6 @@ msgstr "A orixe foi retirada."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Crear compoñente"
-
-#~ msgid "Report issue"
-#~ msgstr "Informar dunha incidencia"
 
 #, python-format
 #~ msgid ""
@@ -28447,11 +29282,6 @@ msgstr "A orixe foi retirada."
 #~| msgid "You can not remove yourself!"
 #~ msgid "You cannot remove yourself."
 #~ msgstr "Vde. non pode retirarse a si mesmo!"
-
-#, fuzzy
-#~| msgid "Check user access"
-#~ msgid "Revoke access"
-#~ msgstr "Comproba o acceso do usuario"
 
 #, fuzzy
 #~| msgid "Add team"
@@ -28704,9 +29534,6 @@ msgstr "A orixe foi retirada."
 #~ msgid_plural "%(count)s hours from now"
 #~ msgstr[0] "de aquí a %(count)s hora"
 #~ msgstr[1] "de aquí a %(count)s horas"
-
-#~ msgid "Secret"
-#~ msgstr "Segredo"
 
 #~ msgid "A Base64 encoded string"
 #~ msgstr "Unha cadea codificada en base64"
@@ -29139,10 +29966,6 @@ msgstr "A orixe foi retirada."
 #~ msgid "I confirm logout"
 #~ msgstr "Confirmo a miña saída"
 
-#, fuzzy
-#~ msgid "Add new glossary term"
-#~ msgstr "Importar o corrector"
-
 #, fuzzy, python-format
 #~| msgid "Your translations"
 #~ msgid "Forbidden translation: %s"
@@ -29182,9 +30005,6 @@ msgstr "A orixe foi retirada."
 #~ msgid "For example: {0}"
 #~ msgstr "Por exemplo: {0}"
 
-#~ msgid "New translation"
-#~ msgstr "Nova tradución"
-
 #~ msgid "Committed changes"
 #~ msgstr "Mudanzas invadas"
 
@@ -29199,9 +30019,6 @@ msgstr "A orixe foi retirada."
 
 #~ msgid "Parse error"
 #~ msgstr "Erro de análise"
-
-#~ msgid "Removed translation"
-#~ msgstr "Tradución eliminada"
 
 #~ msgid "Changed visibility"
 #~ msgstr "Mudanza de visibilidade"
@@ -29285,11 +30102,6 @@ msgstr "A orixe foi retirada."
 #~| msgid "Source string:"
 #~ msgid "Edited string"
 #~ msgstr "Cadea de orixe:"
-
-#, fuzzy
-#~| msgid "Approved strings"
-#~ msgid "Approved string"
-#~ msgstr "Cadeas aprobadas"
 
 #~ msgid "New language"
 #~ msgstr "Nova lingua"
@@ -29397,11 +30209,6 @@ msgstr "A orixe foi retirada."
 #~ msgstr "Envia-las mudanzas ó repositorio remoto"
 
 #, fuzzy
-#~| msgid "There are some new commits in the local repository."
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Hai algúns envíos novos no repositorio local."
-
-#, fuzzy
 #~| msgid "Pull changes from the remote repository"
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Obte-las mudanzas do repositorio remoto"
@@ -29416,11 +30223,6 @@ msgstr "A orixe foi retirada."
 #~| msgid "Rebase local changes onto the remote repository"
 #~ msgid "Rebase Weblate changes onto the remote repository"
 #~ msgstr "Axusta-las mudanzas locais no repositorio remoto"
-
-#, fuzzy
-#~| msgid "Repository maintenance"
-#~ msgid "Maintenance"
-#~ msgstr "Mantemento do repositorio"
 
 #, fuzzy
 #~| msgid "Following string has different context but same source."
@@ -29828,11 +30630,6 @@ msgstr "A orixe foi retirada."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Atopáronse comprobacións falladas"
-
-#, fuzzy
-#~| msgid "Last activity"
-#~ msgid "Daily activity"
-#~ msgstr "Última actividade"
 
 #, fuzzy
 #~| msgid "Last activity"
@@ -30267,9 +31064,6 @@ msgstr "A orixe foi retirada."
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Nova mensaxe do cadro en %(project)s"
 
-#~ msgid "Project access control"
-#~ msgstr "Control do acceso ó proxecto"
-
 #, fuzzy
 #~| msgid "Overwrite existing translations"
 #~ msgid "Import existing translations"
@@ -30523,9 +31317,6 @@ msgstr "A orixe foi retirada."
 
 #~ msgid "Dictionaries"
 #~ msgstr "Correctores"
-
-#~ msgid "Review source strings in %s"
-#~ msgstr "Revisar cadeas de orixe en %s"
 
 #, fuzzy
 #~ msgid "Message needs edit"
@@ -31702,9 +32493,6 @@ msgstr "A orixe foi retirada."
 
 #~ msgid "Herero"
 #~ msgstr "herero"
-
-#~ msgid "Interlingua"
-#~ msgstr "Interlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "Indonesio"

@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-10-30 05:04+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -528,6 +528,14 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #. Translators: Audit log entry
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
 msgstr ""
 
 #. Translators: Audit log entry
@@ -1493,7 +1501,7 @@ msgstr[1] ""
 msgid "Can not reuse previously used password."
 msgstr "Նոր գաղտնաբառ"
 
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 
 #, fuzzy
@@ -1618,6 +1626,9 @@ msgstr ""
 msgid "User profile"
 msgstr ""
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
@@ -1709,6 +1720,11 @@ msgstr ""
 msgid "Password reset has been already completed."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Կառավարվող նախագծեր"
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1724,6 +1740,16 @@ msgstr "Տարբերակներ"
 #, fuzzy
 #| msgid "Your account has been removed."
 msgid "Your settings have been imported."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "All other sessions have been signed out."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "The session has been signed out."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
@@ -2612,6 +2638,42 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Managed projects"
+msgid "Discovery method"
+msgstr "Կառավարվող նախագծեր"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Ներբեռնել"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "Օգտանուն"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
 msgid "Regular expression to match translation files against"
 msgstr "Կառավարվող նախագծեր"
 
@@ -2622,13 +2684,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2715,6 +2777,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "VCS պահեստարաններ"
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Automatically detect file masks and base files."
+msgstr "Կառավարվող նախագծեր"
+
 #, fuzzy, python-format
 #| msgid "Managed projects"
 msgid "monolingual base: %(base)s"
@@ -2780,6 +2847,37 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Managed projects"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Կառավարվող նախագծեր"
+msgstr[1] "Կառավարվող նախագծեր"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Project name"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Նախագծի անվանում"
+msgstr[1] "Նախագծի անվանում"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Automatically discover new components of this file format."
+msgstr "Տարբերակներ"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3169,6 +3267,21 @@ msgstr "Կառավարվող նախագծեր"
 
 msgid "ITS XPath expression is too long."
 msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "ITS rule namespace URI is too long."
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "ITS rule file contains too many attributes."
+msgstr "Կառավարվող նախագծեր"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3692,11 +3805,6 @@ msgstr "Սկզբնակոդի պահեստարան"
 
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
-
-#, fuzzy
-#| msgid "Managed projects"
-msgid "Regular expression is too complex."
-msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy, python-format
 msgid "Could not obtain the repository lock for %s to perform the operation."
@@ -4448,6 +4556,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr ""
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4702,6 +4816,14 @@ msgstr ""
 msgid "Suggest full name for the user. It can be changed later."
 msgstr ""
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "Managed projects"
 msgid "You do not have permission to edit glossary entries."
@@ -4861,6 +4983,9 @@ msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
 msgstr ""
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 #, fuzzy
 #| msgid "Information"
 msgid "Adding new translations is turned off in the component configuration."
@@ -4944,6 +5069,11 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project name"
+msgid "Create account"
+msgstr "Նախագծի անվանում"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -6691,6 +6821,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6698,9 +6833,6 @@ msgstr ""
 #| msgid "Your account has been removed."
 msgid "Translation is missing some placeholders."
 msgstr "Ձեր հաշիվը ջնջվել է։"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -6816,6 +6948,14 @@ msgstr "Կառավարվող նախագծեր"
 msgid "The string has not been translated for a long time."
 msgstr "Տարբերակներ"
 
+#, fuzzy
+#| msgid "Import"
+msgid "Reported source issue"
+msgstr "Ներմուծում"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr ""
 
@@ -6869,6 +7009,9 @@ msgid "Font"
 msgstr ""
 
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 msgid "Unsupported file format."
@@ -7458,10 +7601,77 @@ msgid "Glossary"
 msgstr "Բառարան"
 
 #, fuzzy
+#| msgid "Search"
+msgid "Source term"
+msgstr "Որոնում"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Explanation"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Suggested translation"
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Select an existing term in this glossary."
+msgstr "Որոնում"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "A translation key is required."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Permission denied."
+msgstr "Տարբերակներ"
+
+#, fuzzy
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Սկզբնակոդի պահեստարան"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "The component is busy. Please try again."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "This term is already awaiting review."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Բառարան"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7561,6 +7771,9 @@ msgstr "Լեզուներ"
 #| msgid "Language"
 msgid "Enter a valid language code."
 msgstr "Լեզու"
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 #, fuzzy
 #| msgid "Language"
@@ -8756,6 +8969,10 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Պարսկերեն"
 
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Status"
 msgid "Unsupported file extension: %s"
@@ -9361,6 +9578,11 @@ msgid "Add e-mail address"
 msgstr "Օգտանուն կամ էլ-փոստ"
 
 msgid "Confirm"
+msgstr ""
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
 msgstr ""
 
 #, fuzzy
@@ -10058,6 +10280,50 @@ msgstr "Նոր գաղտնաբառ"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Action"
+msgid "Active sessions"
+msgstr "Գործողություն"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Browser and device"
+msgstr "Դիտարկում"
+
+msgid "IP address"
+msgstr "IP հասցե"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Signed in"
+msgstr "Որոնում"
+
+#, fuzzy
+#| msgid "Download"
+msgid "Last activity"
+msgstr "Ներբեռնել"
+
+#, fuzzy
+#| msgid "New password"
+msgid "Unknown"
+msgstr "Նոր գաղտնաբառ"
+
+#, fuzzy
+#| msgid "New password"
+msgid "OpenID Connect only"
+msgstr "Նոր գաղտնաբառ"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Current session"
+msgstr "Կառավարվող նախագծեր"
+
+msgid "Sign out"
+msgstr ""
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr ""
 
@@ -10133,9 +10399,6 @@ msgstr ""
 
 msgid "When"
 msgstr ""
-
-msgid "IP address"
-msgstr "IP հասցե"
 
 #, fuzzy
 #| msgid "Username"
@@ -10921,6 +11184,9 @@ msgstr "Ստեղծել"
 msgid "Matched files"
 msgstr "Կառավարվող նախագծեր"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "Your account has been removed."
 msgid "The following errors were found"
@@ -10943,6 +11209,11 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #| msgid "Your account has been removed."
 msgid "The following components would be created"
 msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "Օգտանուն"
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -11428,9 +11699,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 msgid "Start new translation"
 msgstr ""
 
-msgid "Try Weblate for free"
-msgstr ""
-
 #, fuzzy
 #| msgid "Managed projects"
 msgid "Billing overview"
@@ -11440,9 +11708,6 @@ msgstr "Կառավարվող նախագծեր"
 #| msgid "Your account has been removed."
 msgid "Translation memory"
 msgstr "Ձեր հաշիվը ջնջվել է։"
-
-msgid "Sign out"
-msgstr ""
 
 msgid "Help"
 msgstr ""
@@ -11678,6 +11943,14 @@ msgstr "Միջերեսի լեզու"
 
 msgid "Current plan"
 msgstr ""
+
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid "Extend trial"
 msgstr ""
@@ -12471,6 +12744,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Կարգավիճակ"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Search"
+msgid "Approve"
+msgstr "Որոնում"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Approve source term only"
+msgstr "Որոնում"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Նախագծի"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Propose a glossary term"
+msgstr "Բառարան"
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Add a glossary term"
+msgstr "Բառարան"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Existing glossary terms"
+msgstr "Բառարան"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Open translation"
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Add translation for this term"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password (again)"
+msgid "Add another meaning"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
 #, fuzzy
 msgid "Some repository operations require additional permissions"
 msgstr "Սկզբնակոդի պահեստարան"
@@ -12922,6 +13254,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr ""
+
+#, fuzzy
+#| msgid "Search"
+msgid "Resolved source issue"
+msgstr "Որոնում"
 
 #, fuzzy
 #| msgid "Project name"
@@ -14706,6 +15043,20 @@ msgstr "Ներբեռնել"
 msgid "The private key is needed to access the remote backup repository."
 msgstr ""
 
+#, fuzzy
+#| msgid "Language"
+msgid "Management menu"
+msgstr "Լեզու"
+
+#, fuzzy
+#| msgid "Language"
+msgid "Management"
+msgstr "Լեզու"
+
+#, python-format
+msgid "Toggle %(label)s navigation"
+msgstr ""
+
 msgid "SSH keys"
 msgstr ""
 
@@ -14875,7 +15226,7 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy, python-format
 #| msgid "Interface Language"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Միջերեսի լեզու"
 
 #, fuzzy, python-format
@@ -15334,16 +15685,6 @@ msgstr "Ուղեցույցներ"
 msgid "Sort By"
 msgstr ""
 
-#, fuzzy
-#| msgid "Browse"
-msgid "Ascending"
-msgstr "Դիտարկում"
-
-#, fuzzy
-#| msgid "Browse"
-msgid "Descending"
-msgstr "Դիտարկում"
-
 #, fuzzy, python-format
 #| msgid "Versions"
 msgid "%(count)s string"
@@ -15505,6 +15846,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Կառավարվող նախագծեր"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15662,6 +16011,11 @@ msgstr "Որոնում"
 #| msgid "Loading…"
 msgid "Loading results…"
 msgstr "Բեռնում …"
+
+#, fuzzy, python-format
+#| msgid "Your account has been removed."
+msgid "Translate “%(source)s”"
+msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16495,6 +16849,10 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 msgid "Report history pagination"
 msgstr "Կառավարվող նախագծեր"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "Weblate languages"
 msgid "Reviews are enabled for this language."
@@ -16580,6 +16938,21 @@ msgstr ""
 
 msgid "Status widgets"
 msgstr ""
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Sort descending"
+msgstr "Դիտարկում"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Ascending"
+msgstr "Դիտարկում"
+
+#, fuzzy
+#| msgid "Browse"
+msgid "Descending"
+msgstr "Դիտարկում"
 
 #, python-format
 msgid "Public %(key_type)s SSH key"
@@ -16831,6 +17204,11 @@ msgstr "Կառավարվող նախագծեր"
 msgid "Watch component %(component)s"
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Sign in to Weblate"
+msgstr "Կառավարվող նախագծեր"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16871,11 +17249,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #| msgid "Administration"
 msgid "Accept invitation"
 msgstr "Կառավարում"
-
-#, fuzzy
-#| msgid "Project name"
-msgid "Create account"
-msgstr "Նախագծի անվանում"
 
 #, fuzzy, python-format
 #| msgid "Change password"
@@ -17258,6 +17631,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Manage GitLab connections"
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -17422,6 +17805,15 @@ msgstr "Արդիացնել VCS պահեստարանը"
 msgid "Push the repository"
 msgstr "Վերակայել պահեստարանը"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "VCS repositories"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "VCS պահեստարաններ"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17433,11 +17825,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17639,6 +18026,9 @@ msgid "Start from scratch"
 msgstr ""
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 #, fuzzy
@@ -17982,6 +18372,37 @@ msgstr ""
 msgid "Edit source"
 msgstr "Որոնում"
 
+#, fuzzy
+#| msgid "License"
+msgid "The SSH host key for the repository has changed."
+msgstr "Արտոնագիր"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Update VCS repository"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Արդիացնել VCS պահեստարանը"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Manage SSH keys"
+msgstr "Կառավարվող նախագծեր"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -18022,11 +18443,6 @@ msgstr ""
 #| msgid "Interface Language"
 msgid "Intermediate language"
 msgstr "Միջերեսի լեզու"
-
-#, fuzzy
-#| msgid "New password (again)"
-msgid "Explanation"
-msgstr "Նոր գաղտնաբառ (նորից)"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18317,9 +18733,19 @@ msgid "Last approver"
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
+#| msgid "New password (again)"
+msgid "Edit explanation"
+msgstr "Նոր գաղտնաբառ (նորից)"
+
+#, fuzzy
 #| msgid "Your account has been removed."
 msgid "No explanation currently provided."
 msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Interface Language"
+msgid "Edit labels"
+msgstr "Միջերեսի լեզու"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18676,6 +19102,11 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 msgid "Connected accounts"
 msgstr ""
 
+#, fuzzy
+#| msgid "Username"
+msgid "GitLab host"
+msgstr "Օգտանուն"
+
 msgid "Provider ID"
 msgstr ""
 
@@ -18689,6 +19120,11 @@ msgstr "VCS պահեստարաններ"
 msgid "No connected accounts yet."
 msgstr "Նոր գաղտնաբառ"
 
+#, fuzzy
+#| msgid "Administration"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Կառավարում"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18696,6 +19132,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Կառավարում"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18706,7 +19147,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "New password"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Նոր գաղտնաբառ"
 
 msgid ""
@@ -18770,6 +19211,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Միջերեսի լեզու"
 
+#, fuzzy, python-format
+#| msgid "New password"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Նոր գաղտնաբառ"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18792,6 +19238,11 @@ msgid "GitHub installation ID"
 msgstr "Օգտանուն"
 
 #, fuzzy
+#| msgid "Your account has been removed."
+msgid "Access"
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
 #| msgid "VCS repositories"
 msgid "Repositories updated"
 msgstr "VCS պահեստարաններ"
@@ -18806,10 +19257,10 @@ msgstr "VCS պահեստարաններ"
 msgid "Visibility"
 msgstr "Արտոնագիր"
 
-#, fuzzy
-#| msgid "Import"
-msgid "Import"
-msgstr "Ներմուծում"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18822,9 +19273,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Վիճակագրություն"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18835,47 +19286,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Your account has been removed."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Ձեր հաշիվը ջնջվել է։"
-
-#, fuzzy
-#| msgid "Status"
-msgid "Remove app"
-msgstr "Կարգավիճակ"
-
-#, fuzzy
-#| msgid "New password"
-msgid "Remove connected accounts first."
-msgstr "Նոր գաղտնաբառ"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "New password"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Նոր գաղտնաբառ"
-msgstr[1] "Նոր գաղտնաբառ"
-
-#, fuzzy
-#| msgid "Managed projects"
-msgid "View connections"
-msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy
 #| msgid "Managed projects"
@@ -18883,52 +19295,27 @@ msgid "View all connections"
 msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy
-#| msgid "New password"
-msgid "From connected account"
-msgstr "Նոր գաղտնաբառ"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Վավերացում"
 
 #, fuzzy
-#| msgid "New password"
-msgid "Import from connected account"
-msgstr "Նոր գաղտնաբառ"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Վավերացում"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "New password"
-msgid "Repositories from these accounts"
-msgstr "Նոր գաղտնաբառ"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "Your account has been removed."
+msgid "No GitLab application is registered yet."
+msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
-#| msgid "Search"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Որոնում"
-
-#, fuzzy
-#| msgid "Reset repository"
-msgid "Try refreshing the repository list."
-msgstr "Վերակայել պահեստարանը"
+#| msgid "Managed projects"
+msgid "View all GitLab connections"
+msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy, python-format
 #| msgid "Statistics"
@@ -19014,23 +19401,127 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
+#| msgid "New password"
+msgid "Connect GitLab account"
+msgstr "Նոր գաղտնաբառ"
+
+#, fuzzy, python-format
+#| msgid "New password"
+msgid "Connect GitLab to %(name)s"
+msgstr "Նոր գաղտնաբառ"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Language"
+msgid "GitLab namespace"
+msgstr "Լեզու"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Choose a namespace"
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+msgid "Connect"
+msgstr ""
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "New password"
+msgid "Register or update GitLab application"
+msgstr "Նոր գաղտնաբառ"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Կառավարում"
 
 #, fuzzy
 #| msgid "New password"
-msgid "Remove connected account?"
+msgid "From connected account"
 msgstr "Նոր գաղտնաբառ"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+#, fuzzy
+#| msgid "New password"
+msgid "Import from connected account"
+msgstr "Նոր գաղտնաբառ"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "New password"
+msgid "Repositories from these accounts"
+msgstr "Նոր գաղտնաբառ"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Search"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Որոնում"
+
+#, fuzzy
+#| msgid "Reset repository"
+msgid "Try refreshing the repository list."
+msgstr "Վերակայել պահեստարանը"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Reconnect"
+msgstr "Կառավարվող նախագծեր"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -19049,6 +19540,104 @@ msgstr[0] "Կառավարվող նախագծեր"
 msgstr[1] "Կառավարվող նախագծեր"
 
 #, fuzzy
+#| msgid "New password"
+msgid "Remove connected account?"
+msgstr "Նոր գաղտնաբառ"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Status"
+msgid "Remove app"
+msgstr "Կարգավիճակ"
+
+#, fuzzy
+#| msgid "New password"
+msgid "Remove connected accounts first."
+msgstr "Նոր գաղտնաբառ"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Remove GitLab application?"
+msgstr "Կառավարում"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "New password"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Նոր գաղտնաբառ"
+msgstr[1] "Նոր գաղտնաբառ"
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "View connections"
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Overview"
+msgid "Update credentials"
+msgstr "Ակնարկ"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "ինտերլինգուա"
+
+#, fuzzy
+#| msgid "Import"
+msgid "Import"
+msgstr "Ներմուծում"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "Webhook registered"
+msgstr "Նախագծի անվանում"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "No webhook registered"
+msgstr "Նախագծի անվանում"
+
+#, fuzzy
 #| msgid "Interface Language"
 msgid "Find a workspace"
 msgstr "Միջերեսի լեզու"
@@ -19062,14 +19651,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Project name"
 msgid "Migrate all eligible components"
 msgstr "Նախագծի անվանում"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
 #| msgid "Administration"
@@ -19086,6 +19680,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 #, fuzzy
@@ -19115,6 +19715,15 @@ msgstr ""
 #| msgid "Interface Language"
 msgid "Invitation to %(project_name)s"
 msgstr "Միջերեսի լեզու"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr ""
@@ -19188,14 +19797,19 @@ msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
 #, fuzzy
+#| msgid "New password"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Նոր գաղտնաբառ"
+
+#, fuzzy
 #| msgid "I understand the consequences, delete this translation"
 msgid "I understand the consequences, delete this workspace"
 msgstr "Rwy’n deall y goblygiadau, dileu’r cyfieithiad hwn"
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -20141,6 +20755,12 @@ msgid "Update quality checks"
 msgstr ""
 
 #, fuzzy
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Սկզբնակոդի պահեստարան"
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Administrators"
 msgstr "Կառավարում"
@@ -20318,6 +20938,11 @@ msgstr ""
 
 msgid "Inexistent files."
 msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "The GitLab connection needs attention."
+msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
@@ -20716,10 +21341,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Կառավարվող նախագծեր"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Կառավարվող նախագծեր"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -20860,10 +21498,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "Կառավարվող նախագծեր"
 msgstr[1] "Կառավարվող նախագծեր"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 #, fuzzy
 #| msgid "Generate"
 msgid "Backup file"
@@ -20955,6 +21589,15 @@ msgstr ""
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Managed projects"
+msgid "Line %(line)d: %(error)s"
+msgstr "Կառավարվող նախագծեր"
+
 #, fuzzy
 #| msgid "Administration"
 msgid "Discovery configuration"
@@ -20964,6 +21607,10 @@ msgstr "Կառավարում"
 #| msgid "Username or email"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Օգտանուն կամ էլ-փոստ"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20990,6 +21637,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Կառավարվող նախագծեր"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#| msgid "Update VCS repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Արդիացնել VCS պահեստարանը"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Translation discovery reached a resource limit."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22012,6 +22680,9 @@ msgstr "Կառավարվող նախագծեր"
 msgid "You do not have permission to edit this project."
 msgstr "Կառավարվող նախագծեր"
 
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+
 #, fuzzy
 #| msgid "Managed projects"
 msgid "ZIP file containing translations"
@@ -22057,11 +22728,6 @@ msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
-
-#, fuzzy
-#| msgid "Your account has been removed."
-msgid "Access"
-msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
 #| msgid "Managed projects"
@@ -22180,6 +22846,11 @@ msgstr ""
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22520,6 +23191,11 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgid "Update VCS repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Արդիացնել VCS պահեստարանը"
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -22875,9 +23551,14 @@ msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "Source needs review"
-msgstr "Ձեր հաշիվը ջնջվել է։"
+#| msgid "Delete"
+msgid "General comment"
+msgstr "Հեռացնել"
+
+#, fuzzy
+#| msgid "Search"
+msgid "Source issue"
+msgstr "Որոնում"
 
 msgid "Merge"
 msgstr ""
@@ -23217,6 +23898,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Search"
+msgid "Review new source terms"
+msgstr "Որոնում"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Բառարան"
@@ -23247,14 +23936,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -23937,6 +24625,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy, python-format
+#| msgid "Managed projects"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy, python-format
 #| msgid "Versions"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -23978,11 +24671,6 @@ msgstr ""
 #| msgid "Managed projects"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Կառավարվող նախագծեր"
-
-#, fuzzy
-#| msgid "Versions"
-msgid "Permission denied."
-msgstr "Տարբերակներ"
 
 #, fuzzy
 #| msgid "Managed projects"
@@ -24033,11 +24721,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 #, fuzzy
@@ -24186,11 +24869,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "A translation key is required."
-msgstr "Ձեր հաշիվը ջնջվել է։"
-
-#, fuzzy
 #| msgid "Managed projects"
 msgid "Could not find the string in the translation file."
 msgstr "Կառավարվող նախագծեր"
@@ -24293,14 +24971,14 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgid "License"
 msgid "The target or permissions changed."
 msgstr "Արտոնագիր"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24589,6 +25267,11 @@ msgstr "Կառավարվող նախագծեր"
 msgid "Join the translation."
 msgstr "Կառավարվող նախագծեր"
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "You do not have permission to introduce source terms."
+msgstr "Կառավարվող նախագծեր"
+
 msgid "Source upload is only supported on the source language."
 msgstr ""
 
@@ -24750,11 +25433,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Managed projects"
-msgid "User not found."
-msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy
 #| msgid "Managed projects"
@@ -24945,20 +25623,15 @@ msgid "Comment has been resolved."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Սկզբնակոդի պահեստարան"
-
-#, fuzzy
 #| msgid "Your account has been removed."
 msgid "New string has been added."
 msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "The component is busy. Please try again."
-msgstr "Ձեր հաշիվը ջնջվել է։"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Սկզբնակոդի պահեստարան"
 
 #, fuzzy
 #| msgid "Search"
@@ -24991,12 +25664,6 @@ msgstr ""
 
 #, fuzzy
 msgid "Another repository operation is already in progress."
-msgstr "Սկզբնակոդի պահեստարան"
-
-#, fuzzy
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Սկզբնակոդի պահեստարան"
 
 #, fuzzy
@@ -26080,6 +26747,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Managed projects"
+msgid "Regular expression is too complex."
+msgstr "Կառավարվող նախագծեր"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -26416,6 +27088,11 @@ msgid ""
 "Customer care rejected this e-mail address. Please check it or enter another "
 "address."
 msgstr ""
+
+#, fuzzy
+#| msgid "Managed projects"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Կառավարվող նախագծեր"
 
 #, fuzzy, python-brace-format
 #| msgid "Managed projects"
@@ -26838,6 +27515,19 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Your name"
+msgid "Application ID"
+msgstr "Ձեր անունը"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Language"
+msgid "Enter a valid GitLab host."
+msgstr "Լեզու"
+
+#, fuzzy
 #| msgid "Update VCS repository"
 msgid "This will force push changes to the upstream repository."
 msgstr "Արդիացնել VCS պահեստարանը"
@@ -26978,6 +27668,100 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Group access token"
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Generate"
+msgid "Personal OAuth access"
+msgstr "Ստեղծել"
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Reauthorization required"
+msgstr "Տարբերակներ"
+
+msgid "Revoked"
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Կառավարում"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "GitLab application saved."
+msgstr "Ձեր անունը"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "GitLab application credentials removed."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "GitLab authorization was cancelled."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "GitLab account removed."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#| msgid "Update VCS repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Արդիացնել VCS պահեստարանը"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "This GitLab connection already exists."
+msgstr "Ձեր հաշիվը ջնջվել է։"
+
+msgid "GitLab account connected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Search"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Որոնում"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "VCS repositories"
+msgid "Repository list refreshed."
+msgstr "VCS պահեստարաններ"
 
 #, fuzzy
 #| msgid "Update VCS repository"
@@ -27806,6 +28590,14 @@ msgstr ""
 msgid "Weblate status"
 msgstr "Վիճակագրություն"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Ստեղծել"
+
+msgid "Maintenance"
+msgstr ""
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -28014,6 +28806,16 @@ msgstr ""
 #| msgid "Your account has been removed."
 msgid "The workspace has been removed."
 msgstr "Ձեր հաշիվը ջնջվել է։"
+
+#, fuzzy
+#~| msgid "Managed projects"
+#~ msgid "User not found."
+#~ msgstr "Կառավարվող նախագծեր"
+
+#, fuzzy
+#~| msgid "Your account has been removed."
+#~ msgid "Source needs review"
+#~ msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
 #~| msgid "Delete"
@@ -28271,11 +29073,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #~| msgid "Project name"
 #~ msgid "Configure component"
 #~ msgstr "Նախագծի անվանում"
-
-#, fuzzy
-#~| msgid "Import"
-#~ msgid "Report issue"
-#~ msgstr "Ներմուծում"
 
 #, fuzzy
 #~| msgid "VCS repositories"
@@ -28605,11 +29402,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #~ msgstr "Որոնում"
 
 #, fuzzy
-#~| msgid "Search"
-#~ msgid "Approved string"
-#~ msgstr "Որոնում"
-
-#, fuzzy
 #~| msgid "Weblate languages"
 #~ msgid "New language"
 #~ msgstr "Weblate-ի լեզուներ"
@@ -28893,11 +29685,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 #~| msgid "Interface Language"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Միջերեսի լեզու"
-
-#, fuzzy
-#~| msgid "Your account has been removed."
-#~ msgid "Project access control"
-#~ msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #, fuzzy
 #~| msgid "Your account has been removed."
@@ -29365,9 +30152,6 @@ msgstr "Ձեր հաշիվը ջնջվել է։"
 
 #~ msgid "Herero"
 #~ msgstr "հերերո"
-
-#~ msgid "Interlingua"
-#~ msgstr "ինտերլինգուա"
 
 #~ msgid "Indonesian"
 #~ msgstr "ինդոնեզերեն"

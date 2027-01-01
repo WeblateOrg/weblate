@@ -13,7 +13,7 @@ from django.utils.html import format_html
 
 from weblate.accounts.avatar import get_user_avatar_url, get_user_display
 from weblate.accounts.visibility import can_view_contributor, can_view_profile
-from weblate.utils.markdown import render_markdown
+from weblate.utils.markdown import render_markdown, with_mention_users
 
 if TYPE_CHECKING:
     from django.contrib.auth.models import AnonymousUser
@@ -21,8 +21,10 @@ if TYPE_CHECKING:
     from django.template import Context
 
     from weblate.auth.models import User
+    from weblate.trans.models import Comment
 
 register = template.Library()
+register.filter("with_mention_users", with_mention_users)
 
 
 def get_display_viewer(context: Context) -> User | AnonymousUser | None:
@@ -67,6 +69,19 @@ def user_markdown(context: Context, text: str) -> str:
     return format_html(
         '<div class="markdown">{}</div>',
         render_markdown(text, viewer=get_display_viewer(context)),
+    )
+
+
+@register.simple_tag(takes_context=True)
+def comment_markdown(context: Context, comment: Comment) -> str:
+    return format_html(
+        '<div class="markdown">{}</div>',
+        render_markdown(
+            comment.comment,
+            viewer=get_display_viewer(context),
+            mentions=comment.mentions,
+            mention_users=comment.mention_users,
+        ),
     )
 
 

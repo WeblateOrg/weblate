@@ -283,8 +283,7 @@
                          name="reason"
                          maxlength="500"
                          placeholder="{% translate "Optional dismissal reason"|force_escape %}"
-                         class="form-control form-control-sm float-end ms-2"
-                         style="max-width: 24rem" />
+                         class="form-control form-control-sm float-end ms-2 alert-dismiss-reason" />
                   <input type="submit"
                          value="{% translate "Dismiss"|force_escape %}"
                          class="float-end btn {% if alert.is_problem %}btn-danger{% else %}btn-info{% endif %}" />

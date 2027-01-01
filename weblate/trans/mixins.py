@@ -299,6 +299,26 @@ class CacheKeyMixin:
 
 
 class ComponentCategoryMixin:
+    def validate_creation_parent(self: _HasComponentCategoryAttrs, using: str) -> None:
+        """Reject a parent moved since the caller resolved the destination."""
+        if self.category is None:
+            return
+        from weblate.trans.models.category import Category  # ruff: ignore[import-outside-top-level]
+
+        current = Category.objects.using(using).filter(pk=self.category.pk).first()
+        if (
+            current is None
+            or current.project_id != self.project.pk
+            or current.get_url_path() != self.category.get_url_path()
+        ):
+            raise ValidationError(
+                {
+                    "category": gettext(
+                        "The parent category has changed. Please try again."
+                    )
+                }
+            )
+
     def _clean_unique_together(
         self: _HasComponentCategoryAttrs, field: str, msg: str, lookup: str
     ) -> None:

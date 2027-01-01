@@ -152,6 +152,19 @@ class BooleanOperatorParserTest(TestCase):
             parse_string("x" * (MAX_SEARCH_QUERY_LENGTH + 1), "unit")
         lock.__enter__.assert_not_called()
 
+    def test_parser_complexity_limits(self) -> None:
+        for query in ("(" * 20 + "word" + ")" * 20, "NOT " * 40 + "word", "(x) " * 129):
+            with (
+                self.subTest(query=query),
+                self.assertRaisesMessage(
+                    SearchQueryError, "Search query is too complex"
+                ),
+            ):
+                parse_string(query, "unit")
+        parse_string("source:" + "f(" * 12 + "value", "unit")
+        parse_string('source:"' + "(" * 100 + '"', "unit")
+        parse_string('source:r"' + "(x)" * 20 + '"', "unit")
+
     def test_term_limit_counts_quoted_text_once(self) -> None:
         terms = [f"word{index}" for index in range(MAX_SEARCH_QUERY_TERMS)]
         parse_query(" ".join(terms))

@@ -26,7 +26,7 @@
     {% endif %}
   {% endif %}
 
-  {% if payment_enabled and not active_billing_count %}
+  {% if payment_enabled and not active_billing_count and not policy_billing_list %}
     <a href="{% url 'create-billing' %}?upgrade=1"
        class="btn btn-primary">{% translate "Purchase new hosting plan" %}</a>
   {% endif %}

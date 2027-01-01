@@ -77,6 +77,7 @@ class BackupAuthorClaim(models.Model):
         """
         from weblate.accounts.models import TeamAuditLog  # ruff: ignore[import-outside-top-level]
         from weblate.auth.models import get_anonymous  # ruff: ignore[import-outside-top-level]
+        from weblate.glossary.models import GlossaryTermProposal  # ruff: ignore[import-outside-top-level]
         from weblate.screenshots.models import Screenshot  # ruff: ignore[import-outside-top-level]
         from weblate.trans.models import (  # ruff: ignore[import-outside-top-level]
             Change,
@@ -115,6 +116,7 @@ class BackupAuthorClaim(models.Model):
             (Comment, "user", "unit__translation__component__project_id"),
             (Suggestion, "user", "unit__translation__component__project_id"),
             (Screenshot, "user", "translation__component__project_id"),
+            (GlossaryTermProposal, "user", "component__project_id"),
             # Consuming a suggestion can propagate into another project. Its
             # pending changes and history retain the original private claim.
             (PendingUnitChange, "author", None),

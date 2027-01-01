@@ -10,7 +10,7 @@
 # Dag Høidahl <dagh@fix.no>, 2025.
 # EdoAug <edvardhaaland@gmail.com>, 2025.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # Frank Paul Silye <frankps@gmail.com>, 2026.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # Frank Paul Silye <frankps@users.noreply.hosted.weblate.org>, 2026.
@@ -19,10 +19,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-10 20:14-0600\n"
-"PO-Revision-Date: 2026-11-13 10:38+0000\n"
-"Last-Translator: GitHub webhook <noreply-webhook-github-"
-"integration@weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:05+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Norwegian Bokmål <https://hosted.weblate.org/projects/weblate/"
 "application/nb/>\n"
 "Language: nb\n"
@@ -30,7 +30,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -526,6 +526,14 @@ msgstr "Tilbakestilling av passord bekreftet, passord er nå slått av."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Satte opp innlogging med ({method}:{name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1459,7 +1467,9 @@ msgstr[1] "Passordet ditt kan ikke inneholde gjentatte ord eller tegn."
 msgid "Can not reuse previously used password."
 msgstr "Tidligere anvendt passord kan ikke gjenbrukes."
 
-msgid "Your password can't match a password you have used in the past."
+#, fuzzy
+#| msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr "Passordet kan ikke samsvare med et passord du har brukt tidligere."
 
 msgid "The registration link has been invalidated."
@@ -1593,6 +1603,9 @@ msgstr "Profilen din er oppdatert."
 msgid "User profile"
 msgstr "Brukerprofil"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Kontoen din er fjernet."
 
@@ -1690,6 +1703,11 @@ msgstr "Sett passord"
 msgid "Password reset has been already completed."
 msgstr "Passordnullstillingen er allerede gjennomført."
 
+#, fuzzy
+#| msgid "Too many search queries, please try again later."
+msgid "Too many password reset attempts. Please try again later."
+msgstr "For mange søk sendt, prøv igjen senere."
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1709,6 +1727,16 @@ msgstr ""
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Profilen din er oppdatert."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Alle kodelagre har blitt tømt."
+
+#, fuzzy
+#| msgid "Translation has been removed."
+msgid "The session has been signed out."
+msgstr "Oversettelsen er fjernet."
 
 msgid "Could not remove user identity"
 msgstr "Kunne ikke fjerne brukeridentitet"
@@ -2658,6 +2686,42 @@ msgstr "Jeg bekrefter at ovennevnte treff ser ut til å stemme"
 msgid "Please review and confirm the missing language changes."
 msgstr "Se over og bekreft de samsvarende komponentene."
 
+#, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Oppdag Weblate"
+
+msgid "Regular expression"
+msgstr "Regulært uttrykk"
+
+msgid "File format"
+msgstr "Filformat"
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download user data"
+msgid "Included paths"
+msgstr "Last ned brukerdata"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Excluded paths"
+msgstr "Forfatterbrukernavn"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
 msgid "Regular expression to match translation files against"
 msgstr "Regulært uttrykk å jamføre oversettelsesfiler mot"
 
@@ -2668,13 +2732,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr "Filformat"
-
 msgid "Customize the component name"
 msgstr "Tilpass komponentnavnet"
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2772,6 +2836,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Kodelagerleser"
 
+#, fuzzy
+#| msgid "Automatically add language file"
+msgid "Automatically detect file masks and base files."
+msgstr "Legg til språkfil automatisk"
+
 #, python-format
 msgid "monolingual base: %(base)s"
 msgstr "monolingual base: %(base)s"
@@ -2838,6 +2907,38 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "%(count)s recovery code is available."
+#| msgid_plural "%(count)s recovery codes are available."
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Én gjenopprettelseskode tilgjengelig"
+msgstr[1] "%(count)s sikkerhetskoder tilgjengelig"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Created component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Begrenset komponent"
+msgstr[1] "Begrenset komponent"
+
+#, fuzzy
+#| msgid "Automatic group assignments"
+msgid "Automatically discover new components of this file format."
+msgstr "Automatiske gruppetilknytninger"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -3249,6 +3350,21 @@ msgstr "ZIP-fil inneholdende oversettelser"
 #| msgid "Rejection reason"
 msgid "ITS XPath expression is too long."
 msgstr "Avvisningsgrunn"
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "ZIP-fil inneholdende oversettelser"
+
+#, fuzzy
+#| msgid "The entered token is not valid."
+msgid "ITS rule namespace URI is too long."
+msgstr "Den angitte token er ikke gyldig."
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "ITS rule file contains too many attributes."
+msgstr "ZIP-fil inneholdende oversettelser"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3787,11 +3903,6 @@ msgstr "Kan ikke låse kodelageret, siden en annen operasjon pågår."
 
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
-
-#, fuzzy
-#| msgid "Regular expression"
-msgid "Regular expression is too complex."
-msgstr "Regulært uttrykk"
 
 #, fuzzy, python-format
 #| msgid "Failed to lock the repository, another operation is in progress."
@@ -4419,6 +4530,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "E-post med brukerinvitasjon ble sendt."
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "Email addresses"
 msgid "E-mail addresses"
@@ -4666,6 +4783,14 @@ msgstr "Foreslå brukernavn for brukeren. Kan endes senere."
 msgid "Suggest full name for the user. It can be changed later."
 msgstr "Foreslå fullt navn for brukeren. Kan endres senere."
 
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
+msgstr ""
+
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
 msgid "You do not have permission to edit glossary entries."
@@ -4839,6 +4964,9 @@ msgid ""
 msgstr ""
 "Kan ikke fjerne terminologioversettelse. Fjern kildestrengen istedenfor."
 
+msgid "Propose this source term for review before adding it."
+msgstr ""
+
 #, fuzzy
 #| msgid "Unsupported component configuration"
 msgid "Adding new translations is turned off in the component configuration."
@@ -4928,6 +5056,11 @@ msgstr "E-post med brukerinvitasjon ble sendt."
 #, fuzzy
 msgid "Remove the project block before accepting this invitation."
 msgstr "Fyll inn aktiveringssymbolet du fikk når du abonnerte."
+
+#, fuzzy
+#| msgid "Create an account using:"
+msgid "Create account"
+msgstr "Opprett konto ved bruk av:"
 
 #, fuzzy, python-format
 #| msgid "Resend e-mail invitation to the user"
@@ -6680,6 +6813,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "XML-koder i oversettelsen stemmer ikke med kilden"
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr "Plassholdere"
 
@@ -6687,9 +6825,6 @@ msgstr "Plassholdere"
 #| msgid "Translation is missing some placeholders"
 msgid "Translation is missing some placeholders."
 msgstr "Oversettelsen mangler noen plassholdere"
-
-msgid "Regular expression"
-msgstr "Regulært uttrykk"
 
 #, fuzzy
 #| msgid "Translation does not match regular expression"
@@ -6797,6 +6932,14 @@ msgstr "Lenge uten oversettelse"
 msgid "The string has not been translated for a long time."
 msgstr "Strengen har ikke blitt oversatt på lenge"
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Rapporter problem"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr "Feilende kontroller"
 
@@ -6851,6 +6994,11 @@ msgstr "Skrift"
 
 msgid "Font has to be in the same project as the font group."
 msgstr ""
+
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Font rendering with negative spacing exceeded its work limit."
+msgstr "Din faktureringsplan er oversteget."
 
 msgid "Unsupported file format."
 msgstr "Filformat som ikke støttes."
@@ -7421,11 +7569,75 @@ msgid "Glossary"
 msgstr "Ordliste"
 
 #, fuzzy
+#| msgid "Source strings"
+msgid "Source term"
+msgstr "Kildestrenger"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr "Kontekst"
+
+msgid "Explanation"
+msgstr "Forklaring"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Foreslåtte oversettelser"
+
+#, fuzzy
+#| msgid "Search in source strings"
+msgid "Select an existing term in this glossary."
+msgstr "Søk i kildestrenger"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your translation project was removed"
+msgid "A translation key is required."
+msgstr "Oversettelsesprosjektet ditt ble fjernet"
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Adgang avslått"
+
+#, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Kan ikke låse kodelageret, siden en annen operasjon pågår."
+
+#, fuzzy
+#| msgid "This translation is currently locked."
+msgid "The component is busy. Please try again."
+msgstr "Oversettelsen er for tiden låst."
+
+#, fuzzy
+msgid "This term is already awaiting review."
+msgstr "Denne tjenesten er installert for hele siden."
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "The translation has come to an end."
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Oversettelsen har nådd sin ende."
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary term"
+msgid "Glossary term approved."
+msgstr "Ordlisteoppføring"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7525,6 +7737,9 @@ msgstr "Grense for antall språk"
 #| msgid "Invalid language chosen!"
 msgid "Enter a valid language code."
 msgstr "Ugyldig språk valgt!"
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr "Språknavn"
@@ -8793,6 +9008,10 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Personlig info"
 
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Unsupported image type: %s"
 msgid "Unsupported file extension: %s"
@@ -9402,6 +9621,11 @@ msgstr "Bruker-e-post"
 #| msgid "Configure"
 msgid "Confirm"
 msgstr "Sett opp"
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
+msgstr ""
 
 #, fuzzy
 #| msgid "Site administrator"
@@ -10125,6 +10349,48 @@ msgstr "Har du ikke en konto enda?"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Activate"
+msgid "Active sessions"
+msgstr "Aktiver"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Utforsk oppdagelsessiden"
+
+msgid "IP address"
+msgstr "IP-adresse"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Logg inn"
+
+#, fuzzy
+#| msgid "Daily activity"
+msgid "Last activity"
+msgstr "Daglig aktivitet"
+
+msgid "Unknown"
+msgstr "Ukjent"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "Fjern konto"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "Nåværende plan"
+
+msgid "Sign out"
+msgstr "Logg ut"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "API-tilgang"
 
@@ -10212,9 +10478,6 @@ msgstr "Oppsynslogg"
 
 msgid "When"
 msgstr "Når"
-
-msgid "IP address"
-msgstr "IP-adresse"
 
 msgid "User agent"
 msgstr "Brukeragent"
@@ -11055,6 +11318,9 @@ msgstr "Allmenn"
 msgid "Matched files"
 msgstr "Samsvarende filer"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following occurrences were found:"
 msgid "The following errors were found"
@@ -11071,6 +11337,11 @@ msgstr "Følgende komponenter ville blitt slettet"
 
 msgid "The following components would be created"
 msgstr "Følgende komponenter ville blitt opprettet"
+
+#, fuzzy
+#| msgid "Author username"
+msgid "Exclude path"
+msgstr "Forfatterbrukernavn"
 
 msgid "The following components matched existing ones"
 msgstr "Følgende komponenter samsvarte med eksisterende"
@@ -11524,18 +11795,11 @@ msgstr "Legg til ny oversettelseskomponent"
 msgid "Start new translation"
 msgstr "Start ny oversettelse"
 
-#, fuzzy
-msgid "Try Weblate for free"
-msgstr "Prøv Weblate gratis"
-
 msgid "Billing overview"
 msgstr "Faktureringsoversikt"
 
 msgid "Translation memory"
 msgstr "Oversettelsesminne"
-
-msgid "Sign out"
-msgstr "Logg ut"
 
 msgid "Help"
 msgstr "Hjelp"
@@ -11764,6 +12028,16 @@ msgstr "Venter betaling"
 
 msgid "Current plan"
 msgstr "Nåværende plan"
+
+#, fuzzy
+#| msgid "Missing commits in the Weblate repository"
+msgid "Manage subscription on the Weblate website"
+msgstr "Manglende innsendelser i Weblate-kodelageret"
+
+#, fuzzy
+#| msgid "Service is currently not available."
+msgid "Subscription management is temporarily unavailable."
+msgstr "Tjenesten er for øyeblikket ikke tilgjengelig."
 
 msgid "Extend trial"
 msgstr "Utvid prøveperiode"
@@ -12590,6 +12864,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Støtte"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Approved"
+msgid "Approve"
+msgstr "Godkjent"
+
+#, fuzzy
+#| msgid "Approved string"
+msgid "Approve source term only"
+msgstr "Godkjent streng"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Prosjekt"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Forbidden glossary term"
+msgid "Propose a glossary term"
+msgstr "Forbudt ordlisteoppføring"
+
+#, fuzzy
+#| msgid "Add new glossary term"
+msgid "Add a glossary term"
+msgstr "Legg til ny ordlisteoppføring"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Edit glossary term"
+msgid "Existing glossary terms"
+msgstr "Rediger ordlisteoppføring"
+
+#, fuzzy
+#| msgid "New translation"
+msgid "Open translation"
+msgstr "Ny oversettelse"
+
+#, fuzzy
+#| msgid "Add new translation string"
+msgid "Add translation for this term"
+msgstr "Legg til ny oversettelsesstreng"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new string"
+msgid "Add another meaning"
+msgstr "Legg til ny streng"
+
 #, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid "Some repository operations require additional permissions"
@@ -13072,6 +13405,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr "Verktøy"
+
+#, fuzzy
+#| msgid "Update source strings"
+msgid "Resolved source issue"
+msgstr "Oppdater kildestrenger"
 
 msgid "Resolved comment"
 msgstr "Løst kommentar"
@@ -14874,6 +15212,21 @@ msgstr ""
 "Den private nøkkelen er nødvendig for å få tilgang til det eksterne "
 "sikkerhetskopieringslageret."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Språknavn"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Administrer"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Bytt navigasjon"
+
 msgid "SSH keys"
 msgstr "SSH-nøkler"
 
@@ -15048,7 +15401,7 @@ msgstr "Oversettelsesminnestatus"
 
 #, fuzzy, python-format
 #| msgid "Number of entries for %(project)s"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Antall oppføringer for %(project)s"
 
 #, python-format
@@ -15529,16 +15882,6 @@ msgstr "Dokumentasjon om økning av importhastighet"
 msgid "Sort By"
 msgstr "Sorter etter"
 
-#, fuzzy
-#| msgid "Browse pending"
-msgid "Ascending"
-msgstr "utestående"
-
-#, fuzzy
-#| msgid "Browse pending"
-msgid "Descending"
-msgstr "utestående"
-
 #, python-format
 msgid "%(count)s string"
 msgid_plural "%(count)s strings"
@@ -15734,6 +16077,16 @@ msgstr ""
 "maskinoversettelsesmotorer for å forsøke å få tak i best mulige "
 "oversettelser, og legger dem til i dette prosjektet."
 
+#, fuzzy
+#| msgid "Your billing plan has exceeded its limits."
+msgid "Your subscription may be past due or over its limits."
+msgstr "Din faktureringsplan er oversteget."
+
+#, fuzzy
+#| msgid "Contributes to the pool of shared translations between projects."
+msgid "You can start another Libre project in a new workspace."
+msgstr "Bidrar til det delte oversettelsesminnet prosjekter imellom."
+
 msgid "This might be caused by missing subscription."
 msgstr "Dette kan forårsakes av manglende abonnement."
 
@@ -15903,6 +16256,11 @@ msgstr "Målstreng"
 
 msgid "Loading results…"
 msgstr "Laster inn resultater…"
+
+#, fuzzy, python-format
+#| msgid "Translation license"
+msgid "Translate “%(source)s”"
+msgstr "Oversettelseslisens"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16707,6 +17065,10 @@ msgstr "Det finnes ikke noen oversettelseskomponenter per nå."
 msgid "Report history pagination"
 msgstr "Igangsetting av lager"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgid "There are no glossaries defined for this language."
 msgid "Reviews are enabled for this language."
@@ -16791,6 +17153,21 @@ msgstr "Deltagelsesside"
 
 msgid "Status widgets"
 msgstr "Skjermelementer som viser status"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Sort descending"
+msgstr "utestående"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Ascending"
+msgstr "utestående"
+
+#, fuzzy
+#| msgid "Browse pending"
+msgid "Descending"
+msgstr "utestående"
 
 #, fuzzy, python-format
 #| msgid "Public SSH key"
@@ -17045,6 +17422,11 @@ msgstr "Hold oppsyn med %(project)s-prosjektet"
 msgid "Watch component %(component)s"
 msgstr "Hold oppsyn med %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Bidra til Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -17091,11 +17473,6 @@ msgstr "Menneskelig verifisering"
 #| msgid "Resend invitation"
 msgid "Accept invitation"
 msgstr "Send invitasjon på ny"
-
-#, fuzzy
-#| msgid "Create an account using:"
-msgid "Create account"
-msgstr "Opprett konto ved bruk av:"
 
 #, fuzzy, python-format
 #| msgid "Configure add-on"
@@ -17515,6 +17892,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Manage GitLab connections"
+msgstr "Rediger komponentinnstillinger"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -17699,6 +18086,17 @@ msgstr "Weblate kunne ikke dytte endringer til oppstrømskodelageret."
 msgid "Push the repository"
 msgstr "Tilbakestilt kodelager"
 
+#, fuzzy
+#| msgid "The project has had active development for at least three months."
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr "Prosjektet har vært i aktiv utvikling i minst tre måneder."
+
+#, fuzzy
+#| msgid "Repository changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Kodelagerendringer"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17714,13 +18112,6 @@ msgstr[1] ""
 #| "The VCS repository has many changes compared to the upstream. Please "
 #| "merge the changes manually or set up push to automate this."
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-"VKS-kodelageret har mange endringer sammenlignet med det oppstrøms. Flett "
-"endringene manuelt, eller sett opp dytting for å automatisere dette."
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 "VKS-kodelageret har mange endringer sammenlignet med det oppstrøms. Flett "
 "endringene manuelt, eller sett opp dytting for å automatisere dette."
@@ -17951,6 +18342,9 @@ msgid "Start from scratch"
 msgstr "Start fra ingenting"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -18330,6 +18724,38 @@ msgid "Edit source"
 msgstr "Rediger kilde"
 
 #, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Lisens ble endret"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Weblate could not push changes to the upstream repository."
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Weblate kunne ikke dytte endringer til oppstrømskodelageret."
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "SSH-nøkler"
+
+#, fuzzy
 #| msgid "URL of repository where users can fetch changes from Weblate"
 msgid "Learn more about pushing changes from Weblate."
 msgstr "Nettadresse til kodelager der brukere kan hente endringer fra Weblate"
@@ -18365,9 +18791,6 @@ msgstr "Kildeendring"
 
 msgid "Intermediate language"
 msgstr "Overgangsspråk"
-
-msgid "Explanation"
-msgstr "Forklaring"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18633,9 +19056,19 @@ msgid "Last approver"
 msgstr "Oversettelse godkjent"
 
 #, fuzzy
+#| msgid "Explanation"
+msgid "Edit explanation"
+msgstr "Forklaring"
+
+#, fuzzy
 #| msgid "This translation is currently locked."
 msgid "No explanation currently provided."
 msgstr "Ingen forklaring er gitt."
+
+#, fuzzy
+#| msgid "Edit label"
+msgid "Edit labels"
+msgstr "Rediger etikett"
 
 #, fuzzy
 #| msgid "No flags currently set!"
@@ -19002,6 +19435,11 @@ msgid "Connected accounts"
 msgstr "Fjern konto"
 
 #, fuzzy
+#| msgid "GitHub username"
+msgid "GitLab host"
+msgstr "GitHub-brukernavn"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Tilbyder"
@@ -19014,6 +19452,11 @@ msgstr "Kodelager"
 msgid "No connected accounts yet."
 msgstr "Har du ikke en konto enda?"
 
+#, fuzzy
+#| msgid "Resend invitation"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Send invitasjon på ny"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -19021,6 +19464,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Resend invitation"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Send invitasjon på ny"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -19031,7 +19479,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Created user account {}."
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Opprettet brukerkonto {}."
 
 msgid ""
@@ -19096,6 +19544,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Invitasjon til %(site_title)s"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Slett denne kontoen"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -19117,6 +19570,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub-brukernavn"
 
+msgid "Access"
+msgstr "Tilgang"
+
 #, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
@@ -19132,8 +19588,10 @@ msgstr "Kodelager"
 msgid "Visibility"
 msgstr "Siste endring"
 
-msgid "Import"
-msgstr "Importer"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -19146,9 +19604,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Weblate-status"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -19158,47 +19616,8 @@ msgid ""
 msgstr ""
 
 #, fuzzy
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Identifikator-programmet «%s» ble registrert."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Fjern"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "Fjern min konto"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Fjern konto"
-msgstr[1] "Fjern konto"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "Husing av oversettelser"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -19206,52 +19625,26 @@ msgid "View all connections"
 msgstr "Vis alle varsler"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Fjern konto"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Identitetsbekreftelse"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Fjern konto"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Identitetsbekreftelse"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "Fjern min konto"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+msgid "No GitLab application is registered yet."
+msgstr "Identifikator-programmet «%s» ble registrert."
 
 #, fuzzy
-#| msgid "Total number of entries"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Ditt totale antall oppføringer"
-
-#, fuzzy
-#| msgid "Reset repository"
-msgid "Try refreshing the repository list."
-msgstr "Tilbakestilt kodelager"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "Vis alle varsler"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -19339,23 +19732,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Alle komponenter i gjeldende prosjekt"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "Slett denne kontoen"
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect GitLab to %(name)s"
+msgstr "Opprettet brukerkonto {}."
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Etikettnavn"
+
+#, fuzzy
+#| msgid "User invitation e-mail was sent."
+msgid "Choose a namespace"
+msgstr "E-post med brukerinvitasjon ble sendt."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Activity"
+msgid "Connect"
+msgstr "Tilkoblingsmuligheter"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "Slett denne kontoen"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Resend invitation"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Send invitasjon på ny"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "Fjern konto"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Fjern konto"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "Fjern min konto"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Ditt totale antall oppføringer"
+
+#, fuzzy
+#| msgid "Reset repository"
+msgid "Try refreshing the repository list."
+msgstr "Tilbakestilt kodelager"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Koble fra"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -19375,6 +19874,102 @@ msgstr[0] "%(count)s streng som trenger handling i %(component)s"
 msgstr[1] "%(count)s strenger som trenger handling i %(component)s"
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "Fjern min konto"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Fjern"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "Fjern min konto"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Fjernet oversettelse"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Fjern konto"
+msgstr[1] "Fjern konto"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Husing av oversettelser"
+
+#, fuzzy
+#| msgid "Backup service credentials"
+msgid "Update credentials"
+msgstr "Sikkerhetsinformasjon om sikkerhetskopiering av tjenester"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Interlingua"
+
+msgid "Import"
+msgstr "Importer"
+
+#, fuzzy
+#| msgid "Not yet signed in"
+msgid "Webhook registered"
+msgstr "Ennå ikke logget inn"
+
+#, fuzzy
+#| msgid "Not yet signed in"
+msgid "No webhook registered"
+msgstr "Ennå ikke logget inn"
+
+#, fuzzy
 #| msgid "Add new word"
 msgid "Find a workspace"
 msgstr "Legg til nytt ord"
@@ -19388,14 +19983,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Created component"
 msgid "Migrate all eligible components"
 msgstr "Opprettet komponent"
+
+#, fuzzy
+#| msgid "This component is linked to the %(target)s repository."
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Komponenten er lenket til %(target)s-kodelageret."
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -19412,6 +20012,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 #, fuzzy
@@ -19441,6 +20047,15 @@ msgstr "Denne invitasjonen tilhører en annen bruker."
 #| msgid "Invitation to %(site_title)s"
 msgid "Invitation to %(project_name)s"
 msgstr "Invitasjon til %(site_title)s"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr "Skjermelementer (Widgets)"
@@ -19525,6 +20140,11 @@ msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Fjern min konto"
+
+#, fuzzy
 #| msgid "I understand the consequences, delete this translation"
 msgid "I understand the consequences, delete this workspace"
 msgstr "Jeg forstår konsekvensene, slett denne oversettelsen"
@@ -19534,8 +20154,8 @@ msgstr "Jeg forstår konsekvensene, slett denne oversettelsen"
 #| "This action cannot be undone. This will permanently delete the %(object)s "
 #| "component and all related content."
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 "Denne handlingen kan ikke angres. Dette vil slette %(object)s-komponenten og "
 "alt relatert innhold for godt."
@@ -20462,6 +21082,13 @@ msgstr "Oppdater VCS-kodelager"
 msgid "Update quality checks"
 msgstr "Oppdater kvalitetskontroller"
 
+#, fuzzy
+#| msgid "Failed to lock the repository, another operation is in progress."
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Kan ikke låse kodelageret, siden en annen operasjon pågår."
+
 msgid "Administrators"
 msgstr "Administratorer"
 
@@ -20634,6 +21261,11 @@ msgstr "Flere maske samsvarer."
 #| msgid "Admin static files"
 msgid "Inexistent files."
 msgstr "Admin statistikkfiler"
+
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Denne oversettelsen trenger redigering."
 
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
@@ -21029,10 +21661,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "ZIP-fil inneholdende oversettelser"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Du har ikke rettighet til å godta forslag!"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -21186,10 +21831,6 @@ msgid_plural "%(count)d characters edited"
 msgstr[0] "%(count)s tegn redigert"
 msgstr[1] "%(count)s tegn redigert"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr "Kontekst"
-
 msgid "Backup file"
 msgstr "Sikkerhetskopifil"
 
@@ -21274,6 +21915,15 @@ msgstr "Sikkerhet"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Failed to parse file %(file)s: %(error)s"
+msgid "Line %(line)d: %(error)s"
+msgstr "Kunne inne analysere filen %(file)s: %(error)s"
+
 #, fuzzy
 #| msgid "Good configuration"
 msgid "Discovery configuration"
@@ -21283,6 +21933,10 @@ msgstr "Godt oppsett"
 #| msgid "Failed to render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Klarte ikke å tegne opp mal: {0}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -21315,6 +21969,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Regulært uttrykk kan ikke samsvare med en tom streng."
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "The regular expression can not match an empty string."
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Regulært uttrykk kan ikke samsvare med en tom streng."
+
+#, fuzzy
+#| msgid "Cleanup all untracked files in the Weblate repository"
+msgid "Could not detect translation files in the repository."
+msgstr "Rydd opp alle usporede filer i Weblate-kodelageret"
+
+#, fuzzy
+#| msgid "Translation updated by source upload"
+msgid "Translation discovery reached a resource limit."
+msgstr "Oversettelse oppdatert gjennom kildeopplasting"
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22344,6 +23019,11 @@ msgstr "For mange meldinger sendt, prøv igjen senere."
 msgid "You do not have permission to edit this project."
 msgstr "Du har ikke rettighet til å godta forslag!"
 
+#, fuzzy
+#| msgid "This billing plan covers following projects:"
+msgid "The target project's billing plan does not allow restricted components."
+msgstr "Vertsplanen dekker følgende prosjekter:"
+
 msgid "ZIP file containing translations"
 msgstr "ZIP-fil inneholdende oversettelser"
 
@@ -22388,9 +23068,6 @@ msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
-
-msgid "Access"
-msgstr "Tilgang"
 
 #, fuzzy
 #| msgid ""
@@ -22512,6 +23189,11 @@ msgstr "Prosjektet er nå åpent for oversettelsesoppdateringer."
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22842,6 +23524,12 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "Operation was performed in the repository"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Operasjonen ble utført i kodelageret"
 
 #, fuzzy
 #| msgid "Component with this URL slug already exists in the project."
@@ -23213,8 +23901,16 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr "Kildestreng trenger gjennomgang"
+#, fuzzy
+#| msgid "New comment"
+msgid "General comment"
+msgstr "Ny kommentar"
+
+#, fuzzy
+#| msgctxt "Per-project access-control team name"
+#| msgid "Sources"
+msgid "Source issue"
+msgstr "Kilder"
 
 msgid "Merge"
 msgstr "Flett"
@@ -23613,6 +24309,14 @@ msgid ""
 "and share consistent terminology."
 msgstr ""
 
+#, fuzzy
+#| msgid "Review source strings in %s"
+msgid "Review new source terms"
+msgstr "Gå igjennom kildestrenger i %s"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
 msgid "Glossary color"
 msgstr "Ordlistefarge"
 
@@ -23647,22 +24351,21 @@ msgstr "Nytt språk lagt til i %(component)s"
 msgid "The linked repository path is ambiguous."
 msgstr "Det lokale pakkelageret er oppdatert."
 
+msgid ""
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
+msgstr ""
+
 #, fuzzy
 #| msgid ""
 #| "Could not verify SSH host key, please add them in SSH page in the admin "
 #| "interface."
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 "Kunne ikke bekrefte SSH-vertsnøkkel, legg dem i SSH-siden i admin-"
 "grensesnittet."
-
-msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
-msgstr ""
 
 msgid ""
 "The repository requires authentication, please specify credentials in the "
@@ -24374,6 +25077,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "ZIP-fil inneholdende oversettelser"
 
 #, fuzzy, python-format
+#| msgid "The translation is not valid XML"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Oversettelsen er ikke gyldig XML"
+
+#, fuzzy, python-format
 #| msgid ""
 #| "Contribution to this translation requires you to agree with a contributor "
 #| "agreement."
@@ -24418,11 +25126,6 @@ msgstr ""
 #| msgid "Could not parse translation files."
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Kunne ikke tolke oversettelsesfiler."
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Adgang avslått"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -24489,11 +25192,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 #, fuzzy
@@ -24640,11 +25338,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your translation project was removed"
-msgid "A translation key is required."
-msgstr "Oversettelsesprosjektet ditt ble fjernet"
-
-#, fuzzy
 #| msgid "Could not add new translation file."
 msgid "Could not find the string in the translation file."
 msgstr "Kunne ikke legge til ny oversettelsesfil."
@@ -24756,15 +25449,15 @@ msgstr[1] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr "Masseredigering fullført. Ingen strenger ble endret."
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Lisens ble endret"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -25064,6 +25757,11 @@ msgid "Join the translation."
 msgstr "Klon til oversettelse"
 
 #, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You do not have permission to introduce source terms."
+msgstr "Du har ikke rettighet til å godta forslag!"
+
+#, fuzzy
 #| msgid ""
 #| "You can edit this later, as with any other string in the source language."
 msgid "Source upload is only supported on the source language."
@@ -25235,11 +25933,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Glossary was not found."
-msgid "User not found."
-msgstr "Ordliste ble ikke funnet."
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -25447,20 +26140,15 @@ msgstr "Oversettelseskommentar løst."
 msgid "Comment has been resolved."
 msgstr "Oversettelseskommentar løst."
 
+msgid "New string has been added."
+msgstr "Ny streng lagt til."
+
 #, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid ""
 "Could not add the string because another background operation is in "
 "progress. Please try again later."
 msgstr "Kan ikke låse kodelageret, siden en annen operasjon pågår."
-
-msgid "New string has been added."
-msgstr "Ny streng lagt til."
-
-#, fuzzy
-#| msgid "This translation is currently locked."
-msgid "The component is busy. Please try again."
-msgstr "Oversettelsen er for tiden låst."
 
 #, fuzzy
 #| msgid "Source string added"
@@ -25494,13 +26182,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Failed to lock the repository, another operation is in progress."
 msgid "Another repository operation is already in progress."
-msgstr "Kan ikke låse kodelageret, siden en annen operasjon pågår."
-
-#, fuzzy
-#| msgid "Failed to lock the repository, another operation is in progress."
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Kan ikke låse kodelageret, siden en annen operasjon pågår."
 
 #, fuzzy
@@ -26603,6 +27284,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Regular expression"
+msgid "Regular expression is too complex."
+msgstr "Regulært uttrykk"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -26914,6 +27600,11 @@ msgid ""
 "Customer care rejected this e-mail address. Please check it or enter another "
 "address."
 msgstr ""
+
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "ZIP-fil inneholdende oversettelser"
 
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing translations"
@@ -27349,6 +28040,18 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+msgid "Application ID"
+msgstr "Grunn-nettadresse for program"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Invalid language chosen!"
+msgid "Enter a valid GitLab host."
+msgstr "Ugyldig språk valgt!"
+
+#, fuzzy
 #| msgid "Weblate could not push changes to the upstream repository."
 msgid "This will force push changes to the upstream repository."
 msgstr "Weblate kunne ikke dytte endringer til oppstrømskodelageret."
@@ -27505,6 +28208,103 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "Tilgangskontroll for prosjekt"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Personlig API-nøkkel"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Aktiveringssymbol"
+
+#, fuzzy
+#| msgid "Check user access"
+msgid "Revoked"
+msgstr "Sjekk brukertilgang"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Weblate-administrasjon"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+msgid "GitLab application saved."
+msgstr "Grunn-nettadresse for program"
+
+#, fuzzy
+#| msgid "New translation component"
+msgid "GitLab application credentials removed."
+msgstr "Ny oversettelseskomponent"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Identitetsbekreftelse avbrutt."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Bekreft kontofjerning"
+
+#, fuzzy
+#| msgid "Cleanup all untracked files in the Weblate repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Rydd opp alle usporede filer i Weblate-kodelageret"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Denne strengen ser ut til å finnes allerede."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Denne kontoen er inaktiv."
+
+#, fuzzy
+#| msgid "Failed to remove the string: %s"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Klarte ikke å fjerne strengen: %s"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository details"
+msgid "Repository list refreshed."
+msgstr "Kodelagerdetaljer"
 
 #, fuzzy
 #| msgid "Weblate could not push changes to the upstream repository."
@@ -28386,6 +29186,14 @@ msgid "Weblate status"
 msgstr "Weblate-status"
 
 #, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Generer"
+
+msgid "Maintenance"
+msgstr "Vedlikehold"
+
+#, fuzzy
 #| msgid ""
 #| "Please change SITE_TITLE in settings to make your Weblate easy to "
 #| "recognize in discover."
@@ -28642,6 +29450,25 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "Kilden er blitt fjernet."
+
+#, fuzzy
+#~| msgid "Glossary was not found."
+#~ msgid "User not found."
+#~ msgstr "Ordliste ble ikke funnet."
+
+#, fuzzy
+#~ msgid "Try Weblate for free"
+#~ msgstr "Prøv Weblate gratis"
+
+#~ msgid ""
+#~ "The VCS repository has many changes compared to the upstream. Please "
+#~ "merge the changes manually or set up push to automate this."
+#~ msgstr ""
+#~ "VKS-kodelageret har mange endringer sammenlignet med det oppstrøms. Flett "
+#~ "endringene manuelt, eller sett opp dytting for å automatisere dette."
+
+#~ msgid "Source needs review"
+#~ msgstr "Kildestreng trenger gjennomgang"
 
 #~ msgid "Delete entry"
 #~ msgstr "Slett oppføring"
@@ -29105,9 +29932,6 @@ msgstr "Kilden er blitt fjernet."
 #~ "progress."
 #~ msgstr "Alle kodelagre er tilbakestilt."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Alle kodelagre har blitt tømt."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -29165,9 +29989,6 @@ msgstr "Kilden er blitt fjernet."
 #~| msgid "Create component"
 #~ msgid "Configure component"
 #~ msgstr "Opprett komponent"
-
-#~ msgid "Report issue"
-#~ msgstr "Rapporter problem"
 
 #, python-format
 #~ msgid ""
@@ -29392,11 +30213,6 @@ msgstr "Kilden er blitt fjernet."
 #~| msgid "You can not remove yourself!"
 #~ msgid "You cannot remove yourself."
 #~ msgstr "Du kan ikke fjerne deg selv!"
-
-#, fuzzy
-#~| msgid "Check user access"
-#~ msgid "Revoke access"
-#~ msgstr "Sjekk brukertilgang"
 
 #, fuzzy
 #~| msgid "admin"
@@ -30131,9 +30947,6 @@ msgstr "Kilden er blitt fjernet."
 #~ msgid "I confirm logout"
 #~ msgstr "Jeg bekrefter utlogging"
 
-#~ msgid "Add new glossary term"
-#~ msgstr "Legg til ny ordlisteoppføring"
-
 #, python-format
 #~ msgid "Forbidden translation: %s"
 #~ msgstr "Forbudt oversettelse: %s"
@@ -30172,9 +30985,6 @@ msgstr "Kilden er blitt fjernet."
 #~ msgid "Please request support through other means."
 #~ msgstr "Be om brukerstøtte på annet vis."
 
-#~ msgid "New translation"
-#~ msgstr "Ny oversettelse"
-
 #~ msgid "Committed changes"
 #~ msgstr "Innsendte endringer"
 
@@ -30189,9 +30999,6 @@ msgstr "Kilden er blitt fjernet."
 
 #~ msgid "Parse error"
 #~ msgstr "Tolkningsfeil"
-
-#~ msgid "Removed translation"
-#~ msgstr "Fjernet oversettelse"
 
 #~ msgid "Changed visibility"
 #~ msgstr "Endret synlighet"
@@ -30310,9 +31117,6 @@ msgstr "Kilden er blitt fjernet."
 #~| msgid "Edit string"
 #~ msgid "Edited string"
 #~ msgstr "Rediger streng"
-
-#~ msgid "Approved string"
-#~ msgstr "Godkjent streng"
 
 #~ msgid "New language"
 #~ msgstr "Nytt språk"
@@ -30440,9 +31244,6 @@ msgstr "Kilden er blitt fjernet."
 #~ msgid "Push changes to the remote repository"
 #~ msgstr "Skyv endringer til fjernkodelageret"
 
-#~ msgid "Missing commits in the Weblate repository"
-#~ msgstr "Manglende innsendelser i Weblate-kodelageret"
-
 #~ msgid "Update with changes from the remote repository"
 #~ msgstr "Oppdater med endringer fra det eksterne kodelageret"
 
@@ -30457,9 +31258,6 @@ msgstr "Kilden er blitt fjernet."
 
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr "Hent endringer fra det eksterne kodelageret uten fast-forward"
-
-#~ msgid "Maintenance"
-#~ msgstr "Vedlikehold"
 
 #, fuzzy
 #~ msgid ""
@@ -30900,9 +31698,6 @@ msgstr "Kilden er blitt fjernet."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Mislykkede kontroller funnet"
-
-#~ msgid "Daily activity"
-#~ msgstr "Daglig aktivitet"
 
 #~ msgid "Weekly activity"
 #~ msgstr "Ukentlig aktivitet"
@@ -31407,9 +32202,6 @@ msgstr "Kilden er blitt fjernet."
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Ny tavlemelding i %(project)s"
 
-#~ msgid "Project access control"
-#~ msgstr "Tilgangskontroll for prosjekt"
-
 #~ msgid "Import existing translations"
 #~ msgstr "Importer eksisterende oversettelser"
 
@@ -31685,9 +32477,6 @@ msgstr "Kilden er blitt fjernet."
 #~ msgid "Dictionaries"
 #~ msgstr "Ordlister"
 
-#~ msgid "Review source strings in %s"
-#~ msgstr "Gå igjennom kildestrenger i %s"
-
 #~ msgid "Message needs edit"
 #~ msgstr "Meldingen må endres"
 
@@ -31827,9 +32616,6 @@ msgstr "Kilden er blitt fjernet."
 
 #~ msgid "Host:"
 #~ msgstr "Vertstjener:"
-
-#~ msgid "Automatically add language file"
-#~ msgstr "Legg til språkfil automatisk"
 
 #~ msgid "No language additions"
 #~ msgstr "Ingen tillegg av språk"
@@ -33196,9 +33982,6 @@ msgstr "Kilden er blitt fjernet."
 
 #~ msgid "Herero"
 #~ msgstr "Herero"
-
-#~ msgid "Interlingua"
-#~ msgstr "Interlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "Indonesisk"

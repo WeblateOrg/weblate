@@ -30,6 +30,7 @@ from weblate.fonts.limits import RenderLimitError
 from weblate.fonts.matplotlib_config import prepare_matplotlib_environment
 from weblate.fonts.render import (
     _get_layout_font,
+    _last_fitting_break,
     _layout_item_cluster_indices,
     _layout_items,
     _load_uploaded_font_files,
@@ -115,6 +116,76 @@ class RenderTest(SimpleTestCase):
             with self.assertRaises(RenderLimitError):
                 _render_size("word " * 1000, width=10, lines=2)
             measure.assert_not_called()
+
+    def test_wrapping_does_not_measure_every_zero_width_break(self) -> None:
+        font_properties = get_font_properties("sans", size=20)
+        text = "W" + "\N{LINE SEPARATOR}" * 3000 + "W" * 30
+
+        with patch("weblate.fonts.render.measure_line", wraps=measure_line) as measure:
+            wrapped = wrap_text(text, 300, font_properties)
+
+        self.assertEqual(wrapped, ["W", "W" * 30])
+        self.assertLess(measure.call_count, 50)
+
+    def test_wrapping_does_not_measure_every_soft_hyphen(self) -> None:
+        font_properties = get_font_properties("sans", size=20)
+        invisible = "\N{FUNCTION APPLICATION}"
+        text = (
+            "aaaa\N{SOFT HYPHEN}aaaaaa\N{SOFT HYPHEN}"
+            + f"{invisible}\N{SOFT HYPHEN}" * 3000
+            + "aaa"
+        )
+
+        with patch("weblate.fonts.render.measure_line", wraps=measure_line) as measure:
+            wrapped = wrap_text(text, 100, font_properties)
+
+        # The hyphen does not fit after any of the invisible characters
+        self.assertEqual(
+            wrapped, ["aaaa\N{HYPHEN}", "aaaaaa" + invisible * 3000 + "aaa"]
+        )
+        self.assertLess(measure.call_count, 50)
+
+    def test_negative_spacing_checks_later_fitting_breaks(self) -> None:
+        units = ["W", "i", "i", "W", "W"]
+
+        def fits(value: str) -> bool:
+            return (
+                sum(20 if char == "W" else 4 for char in value) - 10 * (len(value) - 1)
+                <= 19
+            )
+
+        self.assertEqual(
+            _last_fitting_break(units, 0, 0, 4, fits, hyphenate=False, spacing=-10),
+            4,
+        )
+
+    def test_negative_spacing_wrapping_has_measurement_budget(self) -> None:
+        font_properties = get_font_properties("sans", size=20)
+        text = "W" + "\N{LINE SEPARATOR}" * 3000 + "W"
+
+        with (
+            patch(
+                "weblate.fonts.render.measure_line", return_value=(999, 1)
+            ) as measure,
+            self.assertRaises(RenderLimitError),
+        ):
+            wrap_text(text, 300, font_properties, spacing=-10)
+        self.assertLessEqual(measure.call_count, 512)
+
+    def test_negative_spacing_soft_hyphen_does_not_keep_unfit_break(self) -> None:
+        font_properties = get_font_properties("sans", size=20)
+        text = "W\N{ZERO WIDTH SPACE}i\N{ZERO WIDTH SPACE}x\N{SOFT HYPHEN}Z"
+        fitting = "W\N{ZERO WIDTH SPACE}i\N{ZERO WIDTH SPACE}x"
+
+        def measure(value: str, *_args: object, **_kwargs: object) -> int:
+            return 8 if value == fitting else 20
+
+        with patch("weblate.fonts.render._measure_wrapped_line", side_effect=measure):
+            wrapped = wrap_text(text, 10, font_properties, spacing=-10)
+
+        # The two-unit prefix does not fit; only the unavoidable first unit may
+        # overflow before wrapping the remaining text.
+        self.assertEqual(wrapped[0], "W\N{ZERO WIDTH SPACE}")
 
     def test_preview_canvas_and_native_text_are_bounded(self) -> None:
         from weblate.fonts import render  # ruff: ignore[import-outside-top-level]

@@ -68,6 +68,7 @@ from weblate.accounts.tests.visibility import VisibilityPermissions
 from weblate.accounts.utils import SESSION_SENSITIVE_FACTOR_GRANT
 from weblate.accounts.views import (
     auth_token_error_message,
+    handle_auth_error,
     log_handled_auth_failure,
     team_search,
 )
@@ -405,8 +406,17 @@ class ViewTest(RepoTestCase):
         self.assertEqual(billing.plan.slug, TRIAL_PLAN_SLUG)
 
         # Repeated attempt should fail
-        response = self.client.get(reverse("trial"))
-        self.assertRedirects(response, f"{reverse('contact')}?t=trial")
+        response = self.client.get(reverse("trial"), follow=True)
+        contact = f"{reverse('contact')}?t=trial"
+        self.assertRedirects(response, contact)
+        link = f'<a href="{reverse("hosting")}">Ask for Libre hosting</a>'
+        self.assertContains(response, link, html=True)
+        self.assertContains(response, f'action="{contact}"')
+
+        response = self.client.post(contact, {})
+        self.assertTrue(response.context["form"].errors)
+        self.assertContains(response, link, html=True)
+        self.assertContains(response, f'action="{contact}"')
 
     @override_settings(OFFER_HOSTING=True)
     @modify_settings(INSTALLED_APPS={"append": "weblate.billing"})
@@ -435,9 +445,13 @@ class ViewTest(RepoTestCase):
         self.assertEqual(billing.plan.slug, TRIAL_PLAN_SLUG)
 
     def test_contact_subject(self) -> None:
-        # With set subject
-        response = self.client.get(reverse("contact"), {"t": "reg"})
-        self.assertContains(response, "Registration problems")
+        for topic, subject in (
+            ("reg", "Registration problems"),
+            ("ssh", "SSH host key verification"),
+        ):
+            with self.subTest(topic=topic):
+                response = self.client.get(reverse("contact"), {"t": topic})
+                self.assertContains(response, f'value="{subject}"')
 
     def test_contact_user(self) -> None:
         user = self.get_user()
@@ -1033,6 +1047,9 @@ class ViewTest(RepoTestCase):
                     "private-provider-detail",
                     code="invalid_signature",
                     stage="token_validation",
+                    claim="private-claim",
+                    parameter="private-parameter",
+                    context={"reason": "private-reason"},
                 )
                 error.__cause__ = cause
                 with (
@@ -1062,6 +1079,9 @@ class ViewTest(RepoTestCase):
                     "private-jwt-error",
                     "private-provider-detail",
                     "private-authorization-code",
+                    "private-claim",
+                    "private-parameter",
+                    "private-reason",
                 ):
                     self.assertNotIn(private_value, "\n".join(logged.output))
                     self.assertNotContains(response, private_value)
@@ -1239,11 +1259,37 @@ class ViewTest(RepoTestCase):
                     "private description",
                     code="authorization_code_rejected",
                     stage="token_exchange",
+                    parameter="code",
+                    status_code=400,
                 ),
             )
         logged.assert_called_once_with(
             "Handled auth failure",
-            extra_log="backend=github, action=reset, path=/accounts/login/, code=authorization_code_rejected, source=provider_response, stage=token_exchange",
+            extra_log=(
+                "backend=github, action=reset, path=/accounts/login/, "
+                "code=authorization_code_rejected, source=provider_response, "
+                "stage=token_exchange, parameter=code, status_code=400"
+            ),
+        )
+
+    def test_auth_failure_logs_only_recognized_context(self) -> None:
+        request = self.client.get(reverse("login")).wsgi_request
+        error = AuthResponseError(
+            self.get_backend("oidc"),
+            code="invalid_claim",
+            stage="user_info",
+            claim="sub",
+            context={"reason": "userinfo_subject_mismatch", "uid": "private-uid"},
+        )
+        with mock.patch("weblate.accounts.views.report_error") as report:
+            handle_auth_error(request, "oidc", error)
+        report.assert_called_once_with(
+            "Could not authenticate",
+            extra_log=(
+                "backend=oidc, action=activation, path=/accounts/login/, "
+                "code=invalid_claim, source=provider_response, stage=user_info, "
+                "claim=sub, reason=userinfo_subject_mismatch"
+            ),
         )
 
     @override_settings(RATELIMIT_ATTEMPTS=20, AUTH_LOCK_ATTEMPTS=5)
@@ -2731,6 +2777,7 @@ class ProfileTest(FixtureTestCase):
         self.user.clear_permissions_cache()
 
         self.assertFalse(self.user.allowed_projects.filter(pk=self.project.pk).exists())
+        self.assertTrue(self.user.profile.watched.filter(pk=self.project.pk).exists())
         self.assertEqual(
             self.user.subscription_set.filter(
                 pk__in=[subscription.pk for subscription in subscriptions]
@@ -2740,6 +2787,26 @@ class ProfileTest(FixtureTestCase):
         response = self.client.get(reverse("profile"))
         self.assertNotContains(response, self.project.name)
         self.assertNotContains(response, self.component.name)
+
+        # Retained watches and subscriptions must not reveal later renames
+        # through the account export after project access has been revoked.
+        self.project.slug = "renamed-private-project"
+        self.project.save(update_fields=["slug"])
+        self.component.slug = "renamed-private-component"
+        self.component.save(update_fields=["slug"])
+        data = self.user.profile.dump_data()
+        self.assertNotIn(self.project.slug, data["profile"]["watched"])
+        self.assertNotIn(
+            self.project.slug,
+            [subscription["project"] for subscription in data["notifications"]],
+        )
+        self.assertFalse(
+            any(
+                subscription["component"]
+                and self.component.slug in subscription["component"]
+                for subscription in data["notifications"]
+            )
+        )
 
     def test_subscription_additional_form_defaults_to_active_scope(self) -> None:
         initial_response = self.client.get(
@@ -3187,6 +3254,24 @@ class EditUserTest(FixtureTestCase):
             },
         )
         self.assertEqual(response.status_code, 403)
+
+    def test_cannot_limit_existing_team_admin(self) -> None:
+        target = User.objects.create_user(
+            username="team-target", password="testpassword"
+        )
+        group = Group.objects.create(name="Translate", defining_project=self.project)
+        target.groups.add(group)
+        group.admins.add(target)
+        response = self.client.post(
+            target.get_absolute_url(),
+            {"add_group": group.pk, "limit_languages": ["cs"]},
+        )
+        self.assertContains(
+            response, "Team administrators cannot have a per-member language limit."
+        )
+        self.assertFalse(
+            target.team_memberships.get(group=group).limit_languages.exists()
+        )
 
     def test_add_team_with_language_limit(self) -> None:
         target = User.objects.create_user(

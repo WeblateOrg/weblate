@@ -133,7 +133,6 @@ from weblate.utils.state import (
     STATE_TRANSLATED,
 )
 from weblate.utils.stats import GhostStats, TranslationStats
-from weblate.utils.task_log import get_log_user_label
 from weblate.utils.tracing import start_span
 from weblate.utils.version import GIT_VERSION
 
@@ -199,6 +198,11 @@ class NewUnitParams(TypedDict):
     skip_existing: NotRequired[bool]
 
 
+class NewUnitSaveParams(NewUnitParams):
+    glossary_meaning: NotRequired[bool]
+    existing_glossary_source: NotRequired[int | None]
+
+
 class ActiveChangeGroup(TypedDict):
     changes: list[PendingUnitChange]
     units: set[int]
@@ -246,7 +250,7 @@ def normalize_translation_check_flags(check_flags: str, *, needs_readonly: bool)
         flags.merge("read-only")
     else:
         flags.remove("read-only")
-    return flags.format()
+    return flags.format_for_storage()
 
 
 class TranslationManager(models.Manager):
@@ -1118,23 +1122,6 @@ class Translation(
     def do_push(self, request: AuthenticatedHttpRequest | None = None):
         return self.component.do_push(request)
 
-    def do_reset(
-        self,
-        request: AuthenticatedHttpRequest | None = None,
-        *,
-        keep_changes: bool = False,
-    ) -> bool:
-        return self.component.do_reset(request, keep_changes=keep_changes)
-
-    def do_cleanup(self, request: AuthenticatedHttpRequest | None = None):
-        return self.component.do_cleanup(request)
-
-    def do_file_sync(self, request: AuthenticatedHttpRequest | None = None) -> bool:
-        return self.component.do_file_sync(request)
-
-    def do_file_scan(self, request: AuthenticatedHttpRequest | None = None):
-        return self.component.do_file_scan(request)
-
     @staticmethod
     def supports_remove_duplicate_units(component: Component) -> bool:
         return component.file_format_cls.supports_remove_duplicate_units()
@@ -1978,14 +1965,8 @@ class Translation(
                 store_hash=store_hash,
             )
             if committed:
-                if log_author is None or not log_author.pk:
-                    self.log_info("committed %s", files)
-                else:
-                    self.log_info(
-                        "committed %s as %s",
-                        files,
-                        get_log_user_label(log_author),
-                    )
+                # Task logs are visible without contribution.view_author.
+                self.log_info("committed %s", files)
                 if user is None:
                     user = InternalBot.COMMIT.get_user()
                 attribution = {"user": user, "author": log_author or user}
@@ -2402,7 +2383,7 @@ class Translation(
         yield unit.explanation
         yield unit.source_explanation
         yield unit.previous_source
-        yield unit.flags.format()
+        yield unit.flags.format_for_storage()
         yield from iter_nested_strings(getattr(unit, "tbx_terms", None))
 
     def get_upload_unit_too_long_texts(self, unit: TranslationUnit) -> set[str]:
@@ -2420,17 +2401,17 @@ class Translation(
         if self.get_upload_unit_too_long_texts(unit):
             raise self.get_upload_text_length_error(unit)
 
-    @staticmethod
     def validate_upload_unit_context(
-        unit: TranslationUnit, validate_context: Callable[[str], None]
+        self, unit: TranslationUnit, validate_context: Callable[[str], None]
     ) -> None:
+        key = self.new_unit_key(unit.context, unit.source)
         try:
-            validate_context(unit.context)
+            validate_context(key)
         except ValidationError as error:
             raise FileParseError(
                 gettext("The uploaded file contains an invalid key %(key)s: %(error)s")
                 % {
-                    "key": Truncator(unit.context).chars(50),
+                    "key": Truncator(key).chars(50),
                     "error": "; ".join(error.messages),
                 }
             ) from error
@@ -2776,6 +2757,30 @@ class Translation(
                     % {"language": code, "expected": expected.code}
                 )
 
+    def validate_source_upload_review(
+        self, user: User, store: TranslationFormat
+    ) -> None:
+        from weblate.auth.permissions import check_approved_unit_changes  # ruff: ignore[import-outside-top-level]
+
+        # A bilingual source upload drops any identity no longer present,
+        # including a changed plural form with an unchanged singular.
+        incoming = {(unit.context, unit.source) for unit in store.content_units}
+        removed = (
+            pk
+            for pk, context, source in self.unit_set.values_list(
+                "pk", "context", "source"
+            ).iterator()
+            if (context, source) not in incoming
+        )
+        for batch in batched(removed, 1000):
+            denied = check_approved_unit_changes(
+                user, Unit.objects.filter(source_unit_id__in=batch)
+            )
+            if denied is not None:
+                raise FileParseError(
+                    gettext("Only reviewers can change approved strings.")
+                )
+
     def handle_source(
         self,
         request: AuthenticatedHttpRequest,
@@ -2809,6 +2814,7 @@ class Translation(
             self.validate_upload_language(store, source=True)
         self.validate_upload_text_length(store)
         with component.repository.lock, source_operation(component):
+            self.validate_source_upload_review(request.user, store)
             # Commit pending changes
             try:
                 component.commit_pending("source update", author)
@@ -2896,6 +2902,27 @@ class Translation(
             )
         return (0, 0, count, count)
 
+    def validate_replacement_terms(self, user: User, store: TranslationFormat) -> None:
+        """Bilingual target files can introduce new source terms."""
+        component = self.component
+        if (
+            not component.is_glossary
+            or not component.glossary_term_review
+            or self.is_source
+            or component.has_template()
+            or user.has_perm("glossary.terminology", component.source_translation)
+        ):
+            return
+
+        sources = component.source_translation.unit_set
+        identities = {unit.id_hash for unit in store.content_units}
+        for batch in batched(identities, 1000):
+            if sources.filter(id_hash__in=batch).count() != len(batch):
+                raise ValidationError(
+                    gettext("Propose this source term for review before adding it."),
+                    code="glossary_review_required",
+                )
+
     def handle_replace(
         self,
         request: AuthenticatedHttpRequest,
@@ -2931,6 +2958,7 @@ class Translation(
                 self.validate_upload_language(store2)
 
             self.validate_upload_text_length(store2)
+            self.validate_replacement_terms(request.user, store2)
 
             try:
                 if self.is_source:
@@ -3353,11 +3381,7 @@ class Translation(
             self.__dict__.pop("filenames", None)
             filenames = self.filenames
             # Log
-            self.log_info(
-                "removing %s as %s",
-                filenames,
-                get_log_user_label(user),
-            )
+            self.log_info("removing %s", filenames)
 
             # Build commit message before deleting (needs stats from DB)
             if commit_message is None:
@@ -3475,6 +3499,8 @@ class Translation(
         state: StringState | None = None,
         author: User | None = None,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None: ...
     @overload
     def add_unit(
@@ -3493,6 +3519,8 @@ class Translation(
         state: StringState | None = None,
         author: User,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None: ...
     def add_unit(  # ruff: ignore[too-many-parameters]
         self,
@@ -3510,11 +3538,15 @@ class Translation(
         state: StringState | None = None,
         author: User | None = None,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None:
         if validate_length:
             self.validate_new_unit_text_length(context, source, target, explanation)
         # After-commit add-on work can take the repository lock.
         with transaction.atomic(), self.component.lock:
+            if self.component.is_glossary:
+                self.component.lock.acquire_transaction()
             try:
                 return self._add_unit_locked(
                     request,
@@ -3530,6 +3562,8 @@ class Translation(
                     state=state,
                     author=author,
                     validate_length=validate_length,
+                    glossary_meaning=glossary_meaning,
+                    existing_glossary_source=existing_glossary_source,
                 )
             except TranslationTextTooLongError:
                 # The rolled back source unit can be cached already
@@ -3553,6 +3587,8 @@ class Translation(
         state: StringState | None = None,
         author: User | None = None,
         validate_length: bool = True,
+        glossary_meaning: bool | None = None,
+        existing_glossary_source: int | None = None,
     ) -> Unit | None:
         if isinstance(source, list):
             source = join_plural(source)
@@ -3644,8 +3680,37 @@ class Translation(
                 suffix += 1
                 context = f"{base}{suffix}"
 
+        id_hash = self.get_new_unit_id_hash(source, context)
+        if component.is_glossary:
+            source_units = component.source_translation.unit_set
+            if glossary_meaning is not None:
+                from weblate.glossary.term_review import validate_glossary_addition  # ruff: ignore[import-outside-top-level]
+
+                validate_glossary_addition(
+                    self,
+                    source,
+                    context,
+                    explanation,
+                    another_meaning=glossary_meaning,
+                    existing_source=existing_glossary_source,
+                )
+            if (
+                request is not None
+                and component.glossary_term_review
+                and not user.has_perm(
+                    "glossary.terminology", component.source_translation
+                )
+                and (
+                    self.is_source or not source_units.filter(id_hash=id_hash).exists()
+                )
+            ):
+                raise ValidationError(
+                    gettext("Propose this source term for review before adding it."),
+                    code="glossary_review_required",
+                )
+
         if not is_batch_update:
-            self._validate_new_unit_context(context)
+            self._validate_new_unit_context(context, source)
             self._validate_new_unit_duplicate(
                 context,
                 source,
@@ -3679,14 +3744,19 @@ class Translation(
                 current_target = join_plural(current_target)
             else:
                 has_translation = bool(current_target)
-            id_hash = component.file_format_cls.get_unit_class(
-                component.file_format_params
-            ).calculate_id_hash(has_template, source, context)
             # When adding to a target the source string can already exist
             unit = None
             if (skip_existing or not self.is_source) and is_source:
                 try:
-                    unit = component.get_source(id_hash)
+                    if component.is_glossary and not skip_existing:
+                        # Lock the shared source like the Tools menu does, so
+                        # the flags checked below are the committed ones
+                        unit = translation.unit_set.select_for_update().get(
+                            id_hash=id_hash
+                        )
+                        component._sources[id_hash] = unit  # ruff: ignore[private-member-access]
+                    else:
+                        unit = component.get_source(id_hash)
                 except Unit.DoesNotExist:
                     pass
                 else:
@@ -3715,7 +3785,6 @@ class Translation(
                         )
                     flags = Flags(unit.extra_flags)
                     flags.merge(extra_flags)
-                    new_flags = flags.format()
                     if (
                         not skip_existing
                         and not update_source
@@ -3724,6 +3793,14 @@ class Translation(
                         raise ValidationError(
                             gettext("You do not have permission to edit string flags.")
                         )
+                    new_flags = (
+                        flags.format_for_edit() if update_source else unit.extra_flags
+                    )
+                    # The merged flags apply to every language of the entry
+                    if update_source and (
+                        error := unit.get_glossary_flags_error(new_flags)
+                    ):
+                        raise ValidationError(error)
                     if update_source and (
                         unit.extra_flags != new_flags
                         or unit.explanation != source_explanation
@@ -3787,11 +3864,14 @@ class Translation(
                         },
                         "tbx_flags": deepcopy(source_unit.details.get("tbx_flags")),
                     }
-                    if source_unit.readonly:
+                    # The source unit of a bilingual file is read-only because
+                    # its language cannot be edited there, not because the term
+                    # itself is untranslatable.
+                    if source_unit.untranslatable:
                         unit_state = STATE_READONLY
                 unit = Unit(
                     details=details,
-                    flags=original_unit.flags.format()
+                    flags=original_unit.flags.format_for_storage()
                     if original_unit is not None
                     else "",
                     note=original_unit.notes if original_unit is not None else "",
@@ -3819,7 +3899,10 @@ class Translation(
                         )
                         if pending:
                             PendingUnitChange.store_unit_change(
-                                unit=unit, author=user, user=user, add_unit=True
+                                unit=unit,
+                                author=author or user,
+                                user=user,
+                                add_unit=True,
                             )
                         changes.append(
                             unit.generate_change(
@@ -4025,6 +4108,16 @@ class Translation(
 
                 reconcile_component_parents(self.component)
 
+    def uses_source_key(self) -> bool:
+        return (
+            self.component.file_format in {"json-nested", "i18next", "i18nextv4"}
+            and not self.component.has_template()
+        )
+
+    def new_unit_key(self, context: str, source: str) -> str:
+        # Bilingual BaseJsonUnit.setid receives the source, not the context.
+        return split_plural(source)[0] if self.uses_source_key() else context
+
     def _get_new_unit_pending_contexts(self) -> list[str] | None:
         if not self.component.file_format_cls.has_hierarchical_contexts:
             return None
@@ -4034,6 +4127,38 @@ class Translation(
             )
         )
 
+    def _source_key_validators(self) -> list[Callable[[str], None]]:
+        # Virtual source additions are written to every target. Each file has
+        # its own existing list lengths, pending keys and padding budget.
+        targets = (
+            list(
+                self.component.translation_set.exclude(pk=self.pk).select_related(
+                    "language"
+                )
+            )
+            if self.is_source
+            else [self]
+        )
+        pending: dict[int, list[str]] = {}
+        for translation_id, source in (
+            Unit.objects.filter(translation__in=targets, pending_changes__add_unit=True)
+            .order_by("pk")
+            .values_list("translation_id", "source")
+        ):
+            pending.setdefault(translation_id, []).append(split_plural(source)[0])
+
+        validators = []
+        for target in targets or [self]:
+            store = (
+                target.store
+                if target.filename
+                else self.component.file_format_cls(
+                    NamedBytesIO("keys.json", b"{}"), is_template=True
+                )
+            )
+            validators.append(store.get_new_context_validator(pending.get(target.pk)))
+        return validators
+
     def _get_new_unit_context_validator(self) -> Callable[[str], None]:
         """
         Return validator for keys of strings added in a batch.
@@ -4041,6 +4166,17 @@ class Translation(
         It applies the checks of _validate_new_unit_context, but the existing
         keys are loaded only once, when the first key is validated.
         """
+        if self.uses_source_key():
+            validators: list[Callable[[str], None]] = []
+
+            def validate_source(key: str) -> None:
+                if not validators:
+                    validators.extend(self._source_key_validators())
+                for validator in validators:
+                    validator(key)
+
+            return validate_source
+
         validate: Callable[[str], None] | None = None
 
         def validate_context(context: str) -> None:
@@ -4058,21 +4194,25 @@ class Translation(
 
         return validate_context
 
-    def _validate_new_unit_context(self, context: str) -> None:
-        if not context:
-            return
-
+    def _validate_new_unit_context(self, context: str, source: str) -> None:
         component = self.component
-        file_format_cls = component.file_format_cls
-        if not self.filename:
-            file_format_cls.validate_context(context)
-            return
-
+        source_key = self.uses_source_key()
+        if not source_key:
+            if not context:
+                return
+            if not self.filename:
+                component.file_format_cls.validate_context(context)
+                return
         try:
-            self.store.validate_new_context(
-                context,
-                pending_contexts=self._get_new_unit_pending_contexts(),
-            )
+            if source_key:
+                self._get_new_unit_context_validator()(
+                    self.new_unit_key(context, source)
+                )
+            else:
+                self.store.validate_new_context(
+                    context,
+                    pending_contexts=self._get_new_unit_pending_contexts(),
+                )
         except FileParseError as error:
             raise ValidationError(
                 gettext("Could not parse translation file: %s")
@@ -4082,6 +4222,12 @@ class Translation(
                     extra_paths=(component.full_path,),
                 )
             ) from error
+
+    def get_new_unit_id_hash(self, source: str, context: str) -> int:
+        component = self.component
+        return component.file_format_cls.get_unit_class(
+            component.file_format_params
+        ).calculate_id_hash(component.has_template(), source, context)
 
     def _get_new_unit_duplicate_filters(
         self, source: list[str], *, prefix: str = ""
@@ -4217,10 +4363,11 @@ class Translation(
                         "Approved state is not available as reviews are not enabled."
                     )
                 )
-        self._validate_new_unit_context(context)
+        joined_source = join_plural(source)
+        self._validate_new_unit_context(context, joined_source)
         self._validate_new_unit_duplicate(
             context,
-            join_plural(source),
+            joined_source,
             auto_context=auto_context,
             skip_existing=skip_existing,
         )

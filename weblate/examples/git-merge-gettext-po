@@ -245,7 +245,7 @@ mv "${TEMP}/merge3" "$OUTPUT"
 
 status "Cleaning up ..."
 
-rm "${TEMP}"/*
+rm "${TEMP:?}"/*
 rmdir "${TEMP}"
 
 status "Checking for conflicts in the result ..."

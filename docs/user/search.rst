@@ -6,6 +6,10 @@ Searching
 Results while translating
 +++++++++++++++++++++++++
 
+Select a string in the search results to open it in your preferred
+:guilabel:`Translation editor mode`. The :guilabel:`Translate` button uses
+the same preference and keeps the search filters and sort order.
+
 The translation editor keeps the current search results while you translate.
 For example, translating an untranslated string does not remove it from the
 list, so you can navigate back to it. Reloading a page with a saved position
@@ -32,7 +36,8 @@ Advanced searches support boolean operations, parentheses, field-specific
 lookup, field operators, exact match, date values, and regular expressions.
 The available fields depend on what kind of object is being searched.
 Queries can contain up to 2,048 characters and 128 search terms. Quoted text
-counts as one term.
+counts as one term. Use up to 64 parenthesized groups, nested at most
+10 levels deep, and up to 16 consecutive ``NOT`` operators.
 
 .. _search-boolean:
 

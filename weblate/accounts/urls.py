@@ -5,6 +5,7 @@
 from django.conf import settings
 from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
+from social_django.views import idp_launch
 
 import weblate.accounts.views
 import weblate.auth.views
@@ -21,6 +22,7 @@ register_weblate_converters()
 social_urls = [
     # user authentication / association
     path("login/<slug:backend>/", weblate.accounts.views.social_auth, name="begin"),
+    path("idp-launch/<slug:backend>/", idp_launch, name="idp_launch"),
     # partial pipeline completion
     path(
         "complete/<slug:backend>/",
@@ -97,6 +99,16 @@ urlpatterns = [
     path("reset/", weblate.accounts.views.reset_password, name="password_reset"),
     path("logout/", weblate.accounts.views.WeblateLogoutView.as_view(), name="logout"),
     path("profile/", weblate.accounts.views.user_profile, name="profile"),
+    path(
+        "sessions/<uuid:identifier>/end/",
+        weblate.accounts.views.terminate_sessions,
+        name="terminate-session",
+    ),
+    path(
+        "sessions/end-others/",
+        weblate.accounts.views.terminate_sessions,
+        name="terminate-other-sessions",
+    ),
     path("userdata/", weblate.accounts.views.userdata, name="userdata"),
     path(
         "userdata/import/",

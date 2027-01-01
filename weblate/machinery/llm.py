@@ -368,7 +368,9 @@ class BaseLLMTranslation(BatchMachineTranslation):
                 '{"source_language":"en","target_language":"cs","units":[{"unit_id":1,"strings":[{"source":"Hello"}],"translations":["Ahoj"]}]}',
                 '{"results":[{"unit_id":1,"issues":[]}]}',
             )
-            return parse_evaluation_response(response, unit_ids)
+            return parse_evaluation_response(
+                response, unit_ids, unwrap=self._unwrap_json_code_fence
+            )
         finally:
             self._clear_secondary_context_cache(started_cache)
 
