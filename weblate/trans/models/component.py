@@ -7150,10 +7150,12 @@ class Component(  # ruff: ignore[too-many-public-methods]
         """Run normal translation discovery when seeded creation has no snapshot."""
         if changed_setup:
             return self.create_translations(
-                force=True, changed_template=changed_template
+                force=True,
+                changed_template=changed_template,
+                preserve_pending_units=True,
             )
         if changed_git:
-            return self.create_translations()
+            return self.create_translations(preserve_pending_units=True)
         return False
 
     def _scan_regex_variant_units(
