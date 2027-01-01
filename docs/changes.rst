@@ -48,6 +48,7 @@ Weblate 2027.1.0
 * Applied nested key limits to source strings used as identifiers in bilingual JSON files.
 * Rejected HTTP responses with multiple content encodings before decoding.
 * Protected approved strings when uploading an updated bilingual source file.
+* Kept :ref:`translation propagation <translation-propagation>` from restricted components within the originating component.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
 * Bounded the cost of matching closing tags in the MDX quality check.
 * Scoped user edit reverts to the project that currently owns the string.

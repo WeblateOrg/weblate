@@ -869,7 +869,8 @@ Security properties Weblate provides
        Workspace :ref:`translation propagation <workspace-propagation-scope>`
        checks destination edit permissions and requires destination review
        permission and enabled reviews to propagate an approved state. Otherwise,
-       propagated text awaits review where enabled. Its associated quality checks
+       propagated text awaits review where enabled. Translations from a restricted
+       component propagate only within that component. Associated quality checks
        compare strings across projects only when both projects use Public or
        Protected access control, and preserve restricted-component boundaries
        for warning presence and descriptions.
