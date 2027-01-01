@@ -68,12 +68,10 @@ def propagation_rebuild_key(
 class PendingPropagationRebuild:
     project_id: int
     component_name: str | None
-    # Strongest refresh already published per boundary as
-    # (refresh_source_checks, refresh_all_checks); a weaker or equal
-    # request for the same boundary needs no second run.
-    published: dict[tuple[int | str, str | None], tuple[bool, bool]]
+    # Whether the refresh already published per boundary included source
+    # checks; a weaker or equal request needs no second run.
+    published: dict[tuple[int | str, str | None], bool]
     refresh_source_checks: bool = False
-    refresh_all_checks: bool = False
 
     publish: Callable[[], None] = field(init=False, repr=False)
 
@@ -96,33 +94,29 @@ class PendingPropagationRebuild:
         if project is None:
             return
         key = propagation_rebuild_key(project, self.component_name)
-        published_source, published_all = self.published.get(key, (False, False))
-        if published_all or (
-            not self.refresh_all_checks
-            and (published_source or not self.refresh_source_checks)
-            and key in self.published
+        if key in self.published and (
+            self.published[key] or not self.refresh_source_checks
         ):
             return
         components = Component.objects.filter(
             propagation_filter(project, "", self.component_name),
             allow_translation_propagation=True,
         ).order_by("pk")
-        if self.refresh_all_checks or any(
+        if any(
             check.propagates and name not in {"inconsistent", "reused"}
             for name, check in CHECKS.items()
         ):
             # Custom propagating checks are not batch checks, so the
-            # inconsistent/reused rebuild below cannot refresh them; the
-            # same holds for check_glossary after a glossary removal,
-            # which the caller flags with refresh_all_checks. Fall back
-            # to a full check run for every remaining component in the
-            # boundary, as component removal did before this rebuild existed.
+            # inconsistent/reused rebuild below cannot refresh them. Fall
+            # back to a full check run for every remaining component in
+            # the boundary, as component removal did before this rebuild
+            # existed.
             scheduled = False
             for component in components.iterator():
                 component.schedule_update_checks()
                 scheduled = True
             if scheduled:
-                self.published[key] = (True, True)
+                self.published[key] = True
             return
         component = components.first()
         enabled = [name for name in ("inconsistent", "reused") if name in CHECKS]
@@ -135,7 +129,7 @@ class PendingPropagationRebuild:
             finalize_component_checks.delay(
                 component.pk, [], enabled, batch_mode=True, **extra
             )
-            self.published[key] = (self.refresh_source_checks, False)
+            self.published[key] = self.refresh_source_checks
 
 
 def schedule_propagation_rebuild(
@@ -143,7 +137,6 @@ def schedule_propagation_rebuild(
     component_name: str | None,
     *,
     refresh_source_checks: bool = False,
-    refresh_all_checks: bool = False,
 ) -> None:
     # Share only the record of successful publications. Savepoint rollback
     # can discard any callback without losing work registered by another
@@ -162,7 +155,6 @@ def schedule_propagation_rebuild(
             component_name,
             published,
             refresh_source_checks=refresh_source_checks,
-            refresh_all_checks=refresh_all_checks,
         )
     )
 

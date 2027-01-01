@@ -323,17 +323,21 @@ class RemovalAlertTest(RepoTestCase):
             refresh_source_checks=True,
         )
 
-    def test_category_removal_with_glossary_refreshes_all_checks(self) -> None:
+    def test_category_removal_with_glossary_refreshes_project_checks(self) -> None:
         # check_glossary depends on the removed glossary terms but is
-        # neither propagating nor a batch check, so a category holding
-        # both a glossary and an ordinary component must fall back to a
-        # full check run for the survivors, as removal did before.
+        # neither propagating nor a batch check, so removing a category
+        # holding a glossary must queue a full check run for every
+        # survivor in its project, including one with propagation
+        # disabled. The linked component deleted with self.component
+        # belongs to another project the glossary never served, so its
+        # boundary only gets the propagation rebuild, not a full run.
         glossary = self.create_po(
             name="Glossary", project=self.project, category=self.category
         )
         Component.objects.filter(pk=glossary.pk).update(is_glossary=True)
         remaining = self.create_po(name="Remaining", project=self.project)
-        self.set_propagation(self.component, remaining)
+        disabled = self.create_po(name="Disabled", project=self.project)
+        self.set_propagation(self.component, remaining, self.survivor, self.linked)
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
@@ -343,8 +347,50 @@ class RemovalAlertTest(RepoTestCase):
         ):
             category_removal(self.category.pk, self.user.pk)
         self.assertFalse(
-            Component.objects.filter(pk__in=[self.component.pk, glossary.pk]).exists()
+            Component.objects.filter(
+                pk__in=[self.component.pk, glossary.pk, self.linked.pk]
+            ).exists()
         )
+        self.assertEqual(
+            Component.objects.filter(
+                pk__in=[remaining.pk, disabled.pk, self.survivor.pk]
+            ).count(),
+            3,
+        )
+        self.assertEqual(
+            [
+                call.args[0].pk
+                for call in update_checks.call_args_list
+                if call.args[0].pk
+                in {remaining.pk, disabled.pk, self.survivor.pk}
+            ],
+            [remaining.pk, disabled.pk],
+        )
+        schedule.assert_called_once_with(
+            self.survivor.pk,
+            [],
+            ["inconsistent", "reused"],
+            batch_mode=True,
+            refresh_source_checks=True,
+        )
+
+    def test_glossary_removal_refreshes_project_checks(self) -> None:
+        # Removing a glossary on its own leaves the same stale
+        # check_glossary warnings behind, even though no propagating
+        # component is removed with it.
+        glossary = self.create_po(name="Glossary", project=self.project)
+        Component.objects.filter(pk=glossary.pk).update(is_glossary=True)
+        remaining = self.create_po(name="Remaining", project=self.project)
+        self.set_propagation(remaining)
+        with (
+            patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
+            patch.object(
+                Component, "schedule_update_checks", autospec=True
+            ) as update_checks,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            component_removal(glossary.pk, self.user.pk)
+        self.assertFalse(Component.objects.filter(pk=glossary.pk).exists())
         self.assertTrue(Component.objects.filter(pk=remaining.pk).exists())
         schedule.assert_not_called()
         self.assertEqual(

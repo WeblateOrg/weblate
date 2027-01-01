@@ -107,6 +107,7 @@ from weblate.trans.validators import TranslationTextTooLongError
 from weblate.utils.celery import app, store_task_metadata
 from weblate.utils.change_origin import (
     acting_user_context,
+    capture_change_origin,
     change_origin_context,
     get_acting_user,
     get_change_origin,
@@ -1494,6 +1495,41 @@ def update_enforced_checks(component: int | Component) -> None:
     component.update_enforced_checks()
 
 
+def _schedule_removal_glossary_check_refreshes(
+    batch: RemovalBatch, *, exclude_project_id: int | None = None
+) -> set[int]:
+    """
+    Queue a full check run for survivors of projects losing a glossary.
+
+    check_glossary is neither propagating nor a batch check, so a
+    propagation rebuild cannot refresh it, and it applies to components
+    with propagation disabled as well. Glossary terms come from the
+    project glossaries, including glossaries shared in from another
+    project, so refresh every surviving component of each project a
+    removed glossary served -- and no other project, however many
+    propagation boundaries the same removal batch touches. Returns the
+    refreshed project ids.
+    """
+    rows = Component.objects.filter(
+        pk__in=batch.removed_component_ids, is_glossary=True
+    ).values_list("project_id", "links__id")
+    project_ids = {project_id for row in rows for project_id in row if project_id}
+    project_ids.discard(exclude_project_id)
+    removed_component_ids = batch.removed_component_ids
+    for project_id in sorted(project_ids):
+        def refresh(project_id: int = project_id) -> None:
+            components = (
+                Component.objects.filter(project_id=project_id)
+                .exclude(pk__in=removed_component_ids)
+                .order_by("pk")
+            )
+            for component in components.iterator():
+                component.schedule_update_checks()
+
+        transaction.on_commit(capture_change_origin(refresh))
+    return project_ids
+
+
 def _schedule_removal_propagation_rebuilds(
     batch: RemovalBatch, *, exclude_project_id: int | None = None
 ) -> None:
@@ -1515,12 +1551,9 @@ def _schedule_removal_propagation_rebuilds(
         .select_related("project__workspace")
         .order_by("pk")
     )
-    # check_glossary is neither propagating nor a batch check, so the
-    # rebuild below cannot refresh it after a glossary in the same batch
-    # is deleted; those boundaries need the full-check fallback instead.
-    removed_glossary = Component.objects.filter(
-        pk__in=batch.removed_component_ids, is_glossary=True
-    ).exists()
+    glossary_project_ids = _schedule_removal_glossary_check_refreshes(
+        batch, exclude_project_id=exclude_project_id
+    )
     scheduled: set[tuple[int | str, str | None]] = set()
     surviving_projects: dict[UUID, Project | None] = {}
     for component in components.iterator():
@@ -1551,6 +1584,14 @@ def _schedule_removal_propagation_rebuilds(
         if key in scheduled:
             continue
         scheduled.add(key)
+        if (
+            get_propagation_scope(project) == "project"
+            and project.pk in glossary_project_ids
+        ):
+            # The glossary refresh above already queues a full check run
+            # for every survivor in this project, propagated checks
+            # included, so a separate rebuild would only duplicate it.
+            continue
         # Clearing propagated warnings can also clear a survivor's source
         # multiple_failures warning, so refresh dependent source checks
         # in the same batch instead of leaving them for the next recheck.
@@ -1558,7 +1599,6 @@ def _schedule_removal_propagation_rebuilds(
             project,
             component.name,
             refresh_source_checks=True,
-            refresh_all_checks=removed_glossary,
         )
 
 
