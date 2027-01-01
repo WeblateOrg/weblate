@@ -10,17 +10,18 @@
 # VisionR1 <25982450+VisionR1@users.noreply.github.com>, 2025.
 # Thunderstrike116 <thunderstrike116@gmail.com>, 2025, 2026.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2025, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
-# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
+# GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026, 2027.
 # Jim Kats <jimkats1@users.noreply.hosted.weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-21 19:07+0000\n"
-"Last-Translator: Jim Kats <jimkats1@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:04+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Greek <https://hosted.weblate.org/projects/weblate/"
 "application/el/>\n"
 "Language: el\n"
@@ -491,6 +492,14 @@ msgstr ""
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Ρυθμισμένη σύνδεση με χρήση του {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1624,6 +1633,16 @@ msgstr "Δεν ήταν δυνατή η διάδοση της συμβολοσε
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Το προφίλ σας έχει ενημερωθεί."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Όλα τα αποθετήρια έχουν καθαριστεί."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "Η μετάφραση έχει αφαιρεθεί."
 
 msgid "Could not remove user identity"
 msgstr "Δεν ήταν δυνατή η αφαίρεση της ταυτότητας χρήστη"
@@ -7317,6 +7336,9 @@ msgstr "Όριο γλωσσών"
 msgid "Enter a valid language code."
 msgstr "Επιλέχθηκε μη έγκυρη γλώσσα!"
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Όνομα γλώσσας"
 
@@ -8489,6 +8511,10 @@ msgstr "Αρχείο εργασίας"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Προσωπικό αρχείο"
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9776,6 +9802,48 @@ msgstr "Απομάκρυνση λογαριασμού"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Source (%(count)s)"
+msgid "Active sessions"
+msgstr "Προέλευση (%(count)s)"
+
+#, fuzzy
+#| msgid "Hosted service"
+msgid "Browser and device"
+msgstr "Υπηρεσία φιλοξενίας"
+
+msgid "IP address"
+msgstr "Διεύθυνση IP"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Σύνδεση"
+
+#, fuzzy
+#| msgid "Daily activity"
+msgid "Last activity"
+msgstr "Ημερήσια δραστηριότητα"
+
+msgid "Unknown"
+msgstr "Άγνωστο"
+
+#, fuzzy
+#| msgid "Use contact form"
+msgid "OpenID Connect only"
+msgstr "Χρήση φόρμας επικοινωνίας"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "Τρέχοντες σύνδεσμοι"
+
+msgid "Sign out"
+msgstr "Αποσύνδεση"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Πρόσβαση API"
 
@@ -9861,9 +9929,6 @@ msgstr "Εξέταση καταγραφών"
 
 msgid "When"
 msgstr "Πότε"
-
-msgid "IP address"
-msgstr "Διεύθυνση IP"
 
 msgid "User agent"
 msgstr "Πράκτορας χρήστη"
@@ -11105,9 +11170,6 @@ msgstr "Επισκόπηση χρέωσης"
 
 msgid "Translation memory"
 msgstr "Μεταφραστική μνήμη"
-
-msgid "Sign out"
-msgstr "Αποσύνδεση"
 
 msgid "Help"
 msgstr "Βοήθεια"
@@ -14320,6 +14382,21 @@ msgstr ""
 "Το ιδιωτικό κλειδί είναι απαραίτητο για την πρόσβαση στο απομακρυσμένο "
 "αποθετήριο αντιγράφων ασφαλείας."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Όνομα γλώσσας"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Διαχείριση"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Εναλλαγή πλοήγησης"
+
 msgid "SSH keys"
 msgstr "Κλειδιά SSH"
 
@@ -16339,6 +16416,11 @@ msgstr "Παρακολούθηση έργου %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Παρακολούθηση στοιχείου %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Συνεισφέρετε στο Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16775,6 +16857,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Manage GitLab connections"
+msgstr "Πίσω στις ρυθμίσεις λογαριασμού"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -17196,6 +17288,9 @@ msgid "Start from scratch"
 msgstr "Εκκίνηση από την αρχή"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -18235,6 +18330,13 @@ msgid "Connected accounts"
 msgstr "Απομάκρυνση λογαριασμού"
 
 #, fuzzy
+#| msgctxt "Label on engage page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "Αστέρι GitHub"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Πάροχος"
@@ -18247,6 +18349,11 @@ msgstr "Αποθετήρια"
 msgid "No connected accounts yet."
 msgstr "Απομάκρυνση λογαριασμού"
 
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Εκκρεμείς προσκλήσεις"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18254,6 +18361,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Εκκρεμείς προσκλήσεις"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18332,6 +18444,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Πρόσκληση στο %(project_name)s"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Διαγραφή αυτού του λογαριασμού"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18355,6 +18472,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "Αστέρι GitHub"
 
+msgid "Access"
+msgstr "Πρόσβαση"
+
 #, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
@@ -18370,8 +18490,10 @@ msgstr "Αποθετήρια"
 msgid "Visibility"
 msgstr "Η ορατότητα άλλαξε"
 
-msgid "Import"
-msgstr "Εισαγωγή"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18384,9 +18506,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Κατάσταση Weblate"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18397,47 +18519,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Καμία εφαρμογή πιστοποίησης δεν καταχωρήθηκε ακόμη."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Αφαίρεση"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "Απομάκρυνση του λογαριασμού μου"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Απομάκρυνση λογαριασμού"
-msgstr[1] "Απομάκρυνση λογαριασμού"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "Φιλοξενούμενες μεταφράσεις"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -18445,52 +18528,27 @@ msgid "View all connections"
 msgstr "Προβολή όλων των ειδοποιήσεων"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Απομάκρυνση λογαριασμού"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Πιστοποίηση"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Απομάκρυνση λογαριασμού"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Πιστοποίηση"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "Απομάκρυνση του λογαριασμού μου"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Καμία εφαρμογή πιστοποίησης δεν καταχωρήθηκε ακόμη."
 
 #, fuzzy
-#| msgid "Total number of entries in this Weblate instance"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Συνολικός αριθμός καταχωρήσεων αυτή την στιγμή στο Weblate"
-
-#, fuzzy
-#| msgid "Push the repository"
-msgid "Try refreshing the repository list."
-msgstr "Ώθηση του αποθετηρίου"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "Προβολή όλων των ειδοποιήσεων"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -18578,23 +18636,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Όλα τα εξαρτήματα στο τρέχον έργο"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "Διαγραφή αυτού του λογαριασμού"
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect GitLab to %(name)s"
+msgstr "Δημιουργήθηκε o λογαριασμός χρήστη {}."
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Όνομα ετικέτας"
+
+#, fuzzy
+#| msgid "User invitation was removed."
+msgid "Choose a namespace"
+msgstr "Η πρόσκληση χρήστη αφαιρέθηκε."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Συνδεσιμότητα"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "Διαγραφή αυτού του λογαριασμού"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Pending invitations"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Εκκρεμείς προσκλήσεις"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "Απομάκρυνση λογαριασμού"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Απομάκρυνση λογαριασμού"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "Απομάκρυνση του λογαριασμού μου"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries in this Weblate instance"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Συνολικός αριθμός καταχωρήσεων αυτή την στιγμή στο Weblate"
+
+#, fuzzy
+#| msgid "Push the repository"
+msgid "Try refreshing the repository list."
+msgstr "Ώθηση του αποθετηρίου"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Αποσύνδεση"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -18614,6 +18778,102 @@ msgstr[0] "%(count)s κείμενο που χρειάζεται ενέργεια
 msgstr[1] "%(count)s κείμενα που χρειάζονται ενέργεια στο %(component)s"
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "Απομάκρυνση του λογαριασμού μου"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Αφαίρεση"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "Απομάκρυνση του λογαριασμού μου"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Απομακρυσμένη μετάφραση"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Απομάκρυνση λογαριασμού"
+msgstr[1] "Απομάκρυνση λογαριασμού"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Φιλοξενούμενες μεταφράσεις"
+
+#, fuzzy
+#| msgid "Update frequency"
+msgid "Update credentials"
+msgstr "Συχνότητα ενημέρωσης"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Ιντερλίνγκουα"
+
+msgid "Import"
+msgstr "Εισαγωγή"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Webhook registered"
+msgstr "Δεν έχει ακόμη μετρηθεί"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "No webhook registered"
+msgstr "Δεν έχει ακόμη μετρηθεί"
+
+#, fuzzy
 #| msgid "Add new workspace"
 msgid "Find a workspace"
 msgstr "Προσθήκη νέου χώρου εργασίας"
@@ -18627,14 +18887,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Created component"
 msgid "Migrate all eligible components"
 msgstr "Δημιουργημένο στοιχείο"
+
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Εμφάνιση στοιχείων με συνδεδεμένα αποθετήρια"
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -18651,6 +18916,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -18756,6 +19027,11 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Απομάκρυνση του λογαριασμού μου"
 
 #, fuzzy
 #| msgid "I understand the consequences, delete this translation"
@@ -19744,6 +20020,11 @@ msgstr "Καμία μάσκα αρχείου δεν ταιριάζει."
 msgid "Inexistent files."
 msgstr "Ανύπαρκτα αρχεία."
 
+#, fuzzy
+#| msgid "This translation is locked."
+msgid "The GitLab connection needs attention."
+msgstr "Αυτή η μετάφραση είναι κλειδωμένη."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -20147,6 +20428,11 @@ msgid ""
 "preview."
 msgstr ""
 
+#, fuzzy
+#| msgid "You do not have permission to accept suggestions."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Δεν έχετε άδεια να αποδεχτείτε προτάσεις."
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
 
@@ -20364,6 +20650,10 @@ msgstr "Διαμόρφωση ανακάλυψης"
 #| msgid "Could not render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Δεν ήταν δυνατή η απόδοση του προτύπου: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -21405,9 +21695,6 @@ msgid ""
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
 
-msgid "Access"
-msgstr "Πρόσβαση"
-
 #, fuzzy
 #| msgid ""
 #| "Uses and contributes to the pool of shared translations between projects."
@@ -21532,6 +21819,11 @@ msgstr "Το έργο είναι τώρα ανοιχτό για μεταφρασ
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 msgid "Invalid string selection!"
@@ -23472,11 +23764,6 @@ msgid ""
 "saving."
 msgstr ""
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 msgid "Unmark as untranslatable for all languages"
 msgstr "Κατάργηση επισήμανσης ως αμετάφραστο για όλες τις γλώσσες"
 
@@ -24190,9 +24477,6 @@ msgstr "Ένα αίτημα για μια νέα μετάφραση εστάλε
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-msgid "User not found."
-msgstr "Ο χρήστης δεν βρέθηκε."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "Δεν έχετε άδεια να αποδεχτείτε προτάσεις."
@@ -25796,6 +26080,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Το αρχείο ZIP περιέχει πάρα πολλές καταχωρίσεις."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Το αρχείο ZIP περιέχει μη έγκυρη διαδρομή: {path}"
@@ -26225,6 +26514,20 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "Application ID"
+msgstr "URL βάση της εφαρμογής"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Invalid language chosen!"
+msgid "Enter a valid GitLab host."
+msgstr "Επιλέχθηκε μη έγκυρη γλώσσα!"
+
 msgid "This will force push changes to the upstream repository."
 msgstr "Αυτό θα επιβάλει την προώθηση των αλλαγών στο ανάντη αποθετήριο."
 
@@ -26372,6 +26675,104 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "Έλεγχος πρόσβασης έργου"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Προσωπικό κλειδί API"
+
+#, fuzzy
+#| msgid "Authorization code"
+msgid "Reauthorization required"
+msgstr "Κωδικός ταυτοποίησης"
+
+msgid "Revoked"
+msgstr "Έγινε ανάκληση"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Διαχείρηση Weblate"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "GitLab application saved."
+msgstr "URL βάση της εφαρμογής"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "New translation component was created"
+msgid "GitLab application credentials removed."
+msgstr "Δημιουργήθηκε νέο στοιχείο μετάφρασης"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Η πιστοποίηση ακυρώθηκε."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Επιβεβαίωση αφαίρεσης λογαριασμού"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Επανέλεγχος όλων των αρχείων μετάφρασης στο αποθετήριο του Weblate"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Αυτό το κείμενο φαίνεται να υπάρχει ήδη."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Αυτός ο λογαριασμός είναι ανενεργός."
+
+#, fuzzy
+#| msgid "Could not remove the string: %s"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Δεν ήταν δυνατή η αφαίρεση του κειμένου: %s"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Αποθετήριο άλλαξε βάση"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "Αυτό θα προωθήσει τις αλλαγές στο ανάντη Mercurial αποθετήριο."
@@ -27206,6 +27607,14 @@ msgstr "Αναφορές"
 msgid "Weblate status"
 msgstr "Κατάσταση Weblate"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Δημιουργία"
+
+msgid "Maintenance"
+msgstr "Συντήρηση"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -27448,6 +27857,9 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "Η προέλευση απομακρύνθηκε."
+
+#~ msgid "User not found."
+#~ msgstr "Ο χρήστης δεν βρέθηκε."
 
 #~ msgid "Try Weblate for free"
 #~ msgstr "Δοκιμάστε δωρεάν το Weblate"
@@ -27926,9 +28338,6 @@ msgstr "Η προέλευση απομακρύνθηκε."
 #~ "Όλα τα αποθετήρια έχουν γίνει επαναφορά, ενημερώσεις των μεταφράσεων "
 #~ "είναι σε εξέλιξη."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Όλα τα αποθετήρια έχουν καθαριστεί."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -28216,11 +28625,6 @@ msgstr "Η προέλευση απομακρύνθηκε."
 #, python-format
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "Ο χρήστης %s αφαιρέθηκε από διαχειριστής χρέωσης."
-
-#, fuzzy
-#~| msgid "Check user access"
-#~ msgid "Revoke access"
-#~ msgstr "Έλεγχος πρόσβασης χρήστη"
 
 #, fuzzy
 #~| msgid "Add team"
@@ -28957,9 +29361,6 @@ msgstr "Η προέλευση απομακρύνθηκε."
 #~ msgid "Parse error"
 #~ msgstr "Σφάλμα Μεταφραστή"
 
-#~ msgid "Removed translation"
-#~ msgstr "Απομακρυσμένη μετάφραση"
-
 #~ msgid "Changed visibility"
 #~ msgstr "Αλλαγή ορατότητας"
 
@@ -29193,9 +29594,6 @@ msgstr "Η προέλευση απομακρύνθηκε."
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr ""
 #~ "Λήψη των αλλαγών από το απομακρυσμένο αποθετήριο χωρίς γρήγορη προώθηση"
-
-#~ msgid "Maintenance"
-#~ msgstr "Συντήρηση"
 
 #~ msgid "The following string has different context, but the same source."
 #~ msgid_plural ""
@@ -29580,9 +29978,6 @@ msgstr "Η προέλευση απομακρύνθηκε."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Βρέθηκαν αποτυχημένοι έλεγχοι"
-
-#~ msgid "Daily activity"
-#~ msgstr "Ημερήσια δραστηριότητα"
 
 #~ msgid "Weekly activity"
 #~ msgstr "Εβδομαδιαία δραστηριότητα"
@@ -30052,9 +30447,6 @@ msgstr "Η προέλευση απομακρύνθηκε."
 #~| msgid "Whiteboard message"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Μήνυμα Λευκού Πίνακα"
-
-#~ msgid "Project access control"
-#~ msgstr "Έλεγχος πρόσβασης έργου"
 
 #, fuzzy
 #~| msgid "Overwrite existing translations"
@@ -31855,9 +32247,6 @@ msgstr "Η προέλευση απομακρύνθηκε."
 
 #~ msgid "Herero"
 #~ msgstr "Χερέρο"
-
-#~ msgid "Interlingua"
-#~ msgstr "Ιντερλίνγκουα"
 
 #~ msgid "Indonesian"
 #~ msgstr "Ινδονησιακά"

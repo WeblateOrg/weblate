@@ -67,6 +67,8 @@ from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.utils.views import get_sort_name
 
 if TYPE_CHECKING:
+    from typing import IO
+
     from weblate.checks.base import BaseCheck
 
 
@@ -1712,6 +1714,30 @@ class EditJSONTest(EditTest):
 
     def create_component(self):
         return self.create_json()
+
+    def test_bilingual_json_dense_append(self) -> None:
+        self.component.file_format = "json-nested"
+        self.component.save(update_fields=["file_format"])
+        self.component.refresh_from_db()
+        source = self.component.source_translation
+        cls = self.component.file_format_cls
+
+        def write_list(stream: IO[bytes]) -> None:
+            stream.write(b'{"items":["a","b","c","d"]}')
+
+        for target in self.component.translation_set.exclude(pk=source.pk):
+            filename = target.get_filename()
+            assert filename is not None
+            cls.save_atomic(filename, write_list)
+        with patch.object(cls, "max_list_padding", 3):
+            source.add_unit(None, "", ["items[4]"], "", author=self.user)
+            target = self.component.translation_set.get(pk=self.translation.pk)
+            target.validate_new_unit_data("", ["items[5]"])
+            with self.assertRaisesMessage(ValidationError, "hierarchical key"):
+                source.validate_new_unit_data("", ["items.child"])
+            target.store.new_unit("", "items[4]", "e")
+            with self.assertRaisesMessage(ValidationError, "empty list entries"):
+                target.store.new_unit("", "items[9]", "f")
 
     def test_bilingual_json_batch_source_keys_share_padding_limit(self) -> None:
         self.component.file_format = "json-nested"

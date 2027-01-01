@@ -4096,21 +4096,43 @@ class Translation(
     def _get_new_unit_pending_contexts(self) -> list[str] | None:
         if not self.component.file_format_cls.has_hierarchical_contexts:
             return None
-        pending = self.unit_set.filter(pending_changes__add_unit=True)
-        if self.uses_source_key():
-            # A virtual source has no pending file writes of its own.
-            if self.is_source:
-                pending = Unit.objects.filter(
-                    translation__component=self.component,
-                    pending_changes__add_unit=True,
+        return list(
+            self.unit_set.filter(pending_changes__add_unit=True).values_list(
+                "context", flat=True
+            )
+        )
+
+    def _source_key_validators(self) -> list[Callable[[str], None]]:
+        # Virtual source additions are written to every target. Each file has
+        # its own existing list lengths, pending keys and padding budget.
+        targets = (
+            list(
+                self.component.translation_set.exclude(pk=self.pk).select_related(
+                    "language"
                 )
-            return [
-                split_plural(value)[0]
-                for value in pending.order_by("source")
-                .values_list("source", flat=True)
-                .distinct()
-            ]
-        return list(pending.values_list("context", flat=True))
+            )
+            if self.is_source
+            else [self]
+        )
+        pending: dict[int, list[str]] = {}
+        for translation_id, source in (
+            Unit.objects.filter(translation__in=targets, pending_changes__add_unit=True)
+            .order_by("pk")
+            .values_list("translation_id", "source")
+        ):
+            pending.setdefault(translation_id, []).append(split_plural(source)[0])
+
+        validators = []
+        for target in targets or [self]:
+            store = (
+                target.store
+                if target.filename
+                else self.component.file_format_cls(
+                    NamedBytesIO("keys.json", b"{}"), is_template=True
+                )
+            )
+            validators.append(store.get_new_context_validator(pending.get(target.pk)))
+        return validators
 
     def _get_new_unit_context_validator(self) -> Callable[[str], None]:
         """
@@ -4120,14 +4142,15 @@ class Translation(
         keys are loaded only once, when the first key is validated.
         """
         if self.uses_source_key():
-            from weblate.formats.ttkit import JSONNestedFormat  # ruff: ignore[import-outside-top-level]
+            validators: list[Callable[[str], None]] = []
 
-            # Source translations can be virtual. Apply a single list-padding
-            # budget to pending and newly submitted source identifiers.
-            store = JSONNestedFormat(NamedBytesIO("keys.json", b"{}"), is_template=True)
-            return store.get_new_context_validator(
-                self._get_new_unit_pending_contexts()
-            )
+            def validate_source(key: str) -> None:
+                if not validators:
+                    validators.extend(self._source_key_validators())
+                for validator in validators:
+                    validator(key)
+
+            return validate_source
 
         validate: Callable[[str], None] | None = None
 
@@ -4147,23 +4170,24 @@ class Translation(
         return validate_context
 
     def _validate_new_unit_context(self, context: str, source: str) -> None:
-        if self.uses_source_key():
-            self._get_new_unit_context_validator()(self.new_unit_key(context, source))
-            return
-        if not context:
-            return
-
         component = self.component
-        file_format_cls = component.file_format_cls
-        if not self.filename:
-            file_format_cls.validate_context(context)
-            return
-
+        source_key = self.uses_source_key()
+        if not source_key:
+            if not context:
+                return
+            if not self.filename:
+                component.file_format_cls.validate_context(context)
+                return
         try:
-            self.store.validate_new_context(
-                context,
-                pending_contexts=self._get_new_unit_pending_contexts(),
-            )
+            if source_key:
+                self._get_new_unit_context_validator()(
+                    self.new_unit_key(context, source)
+                )
+            else:
+                self.store.validate_new_context(
+                    context,
+                    pending_contexts=self._get_new_unit_pending_contexts(),
+                )
         except FileParseError as error:
             raise ValidationError(
                 gettext("Could not parse translation file: %s")
@@ -4314,10 +4338,11 @@ class Translation(
                         "Approved state is not available as reviews are not enabled."
                     )
                 )
-        self._validate_new_unit_context(context, source[0])
+        joined_source = join_plural(source)
+        self._validate_new_unit_context(context, joined_source)
         self._validate_new_unit_duplicate(
             context,
-            join_plural(source),
+            joined_source,
             auto_context=auto_context,
             skip_existing=skip_existing,
         )
