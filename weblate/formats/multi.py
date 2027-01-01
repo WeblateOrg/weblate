@@ -121,6 +121,15 @@ class MultiUnit(TranslationUnit):
     def has_unit(self) -> bool:
         return all(unit.has_unit() for unit in self.units)
 
+    def drop_stored_flags(self) -> bool:
+        changed = False
+        for unit in self.units:
+            if unit.drop_stored_flags():
+                changed = True
+        if changed:
+            self.invalidate_all_caches()
+        return changed
+
     def clone_template(self) -> None:
         for unit in self.units:
             if not unit.has_unit():

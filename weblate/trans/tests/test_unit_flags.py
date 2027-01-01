@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ from weblate.auth.models import Group, Role, User
 from weblate.checks.flags import Flags
 from weblate.checks.models import Check
 from weblate.checks.parser import MAX_FLAG_SEPARATORS
+from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
 from weblate.trans.bulk import bulk_perform
 from weblate.trans.forms import UnitFlagsForm
@@ -650,3 +652,35 @@ class UnitFlagsTest(ViewTestCase):
             ("removeflag", "read-only", "translation"),
             {(action.action, action.flag, action.scope) for action in actions},
         )
+
+    def test_new_monolingual_language_does_not_copy_source_flags(self) -> None:
+        component = self.create_po_mono(project=self.project, name="Monolingual")
+        template_path = component.get_template_filename()
+        self.assertIsNotNone(template_path)
+        assert template_path is not None
+        template = Path(template_path).read_text(encoding="utf-8")
+        flagged = template.replace(
+            '#, c-format\nmsgid "hello"\n',
+            '#, c-format, max-length:77\nmsgid "hello"\n',
+            1,
+        )
+        self.assertNotEqual(flagged, template)
+        Path(template_path).write_text(flagged, encoding="utf-8")
+        component.drop_template_store_cache()
+
+        translation = component.add_new_language(
+            Language.objects.get(code="fr"), self.get_request()
+        )
+        self.assertIsNotNone(translation, component.new_lang_error_message)
+        assert translation is not None
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        unit.translate(self.user, "Hallo, Welt!\n", STATE_TRANSLATED)
+        translation.commit_pending("test", self.user)
+
+        content = Path(translation.get_filename()).read_text(encoding="utf-8")
+        self.assertNotIn("max-length:77", content)
+        self.assertIn("max-length:77", Path(template_path).read_text(encoding="utf-8"))
+
+        unit = translation.unit_set.get(source="Hello, world!\n")
+        unit.__dict__.pop("all_flags", None)
+        self.assertIn("max-length:77", unit.all_flags.format())

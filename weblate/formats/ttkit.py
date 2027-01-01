@@ -33,6 +33,7 @@ from translate.misc.multistring import multistring
 from translate.misc.xml_helpers import (
     XML_NS,
     getXMLspace,
+    namespaced,
     normalize_xml_space,
     setXMLspace,
 )
@@ -331,6 +332,117 @@ def _get_csv_target_plural_form(row: WeblateCSVUnit) -> int:
     return result
 
 
+_STORED_FLAG_ATTRIBUTES = ("weblate-flags", "maxwidth", "size-unit", "font")
+# Toolkit XLIFF units default to the 1.1 namespace. Extension elements keep
+# their own namespace and must not be rewritten into the store namespace.
+_XLIFF_DOCUMENT_NAMESPACES = frozenset(
+    {
+        "urn:oasis:names:tc:xliff:document:1.0",
+        "urn:oasis:names:tc:xliff:document:1.1",
+        "urn:oasis:names:tc:xliff:document:1.2",
+        "urn:oasis:names:tc:xliff:document:2.0",
+    }
+)
+
+
+def _has_stored_flags(unit: object) -> bool:
+    """Return whether a translate-toolkit unit stores flags."""
+    if getattr(unit, "typecomments", None):
+        return True
+    element = getattr(unit, "xmlelement", None)
+    if element is not None:
+        for node in (element, *element.iterdescendants()):
+            if any(attr in node.attrib for attr in _STORED_FLAG_ATTRIBUTES):
+                return True
+    for nested in getattr(unit, "units", ()) or ():
+        if nested is not unit and _has_stored_flags(nested):
+            return True
+    return False
+
+
+def _sync_xliff_unit_namespace(unit: object, namespace: str) -> None:
+    """Keep a unit and its nested XML in the store namespace."""
+    element = getattr(unit, "xmlelement", None)
+    if element is None:
+        return
+    cast("Any", unit).namespace = namespace
+    for node in element.iter():
+        if not isinstance(node.tag, str):
+            continue
+        qname = etree.QName(node)
+        if (
+            qname.namespace
+            and qname.namespace != namespace
+            and qname.namespace in _XLIFF_DOCUMENT_NAMESPACES
+        ):
+            node.tag = namespaced(namespace, qname.localname)
+    for child in getattr(unit, "units", ()) or ():
+        if child is not unit:
+            _sync_xliff_unit_namespace(child, namespace)
+
+
+def _rebind_nested_xml(unit: object) -> None:
+    """Point nested wrappers at descendants of the copied parent XML tree."""
+    element = getattr(unit, "xmlelement", None)
+    nested = getattr(unit, "units", None)
+    namespaced = getattr(unit, "namespaced", None)
+    if element is None or not nested or not callable(namespaced):
+        return
+    descendants = list(element.iterdescendants(namespaced("trans-unit")))
+    children = [child for child in nested if child is not unit]
+    if len(descendants) != len(children):
+        return
+    for child, descendant in zip(children, descendants, strict=True):
+        cast("Any", child).xmlelement = descendant
+        _rebind_nested_xml(child)
+
+
+def _detach_flag_storage(unit: object, template: object) -> None:
+    """Give a cloned unit its own flag storage before flags are removed."""
+    unit_xml = getattr(unit, "xmlelement", None)
+    template_xml = getattr(template, "xmlelement", None)
+    copied_xml = False
+    if unit_xml is not None and unit_xml is template_xml:
+        cast("Any", unit).xmlelement = deepcopy(unit_xml)
+        copied_xml = True
+    unit_comments = getattr(unit, "typecomments", None)
+    template_comments = getattr(template, "typecomments", None)
+    if unit_comments is not None and unit_comments is template_comments:
+        cast("Any", unit).typecomments = list(unit_comments)
+    nested = getattr(unit, "units", None)
+    template_nested = getattr(template, "units", None)
+    if not nested or not template_nested:
+        return
+    if nested is template_nested:
+        nested = [copy(item) for item in nested]
+        cast("Any", unit).units = nested
+    if copied_xml:
+        _rebind_nested_xml(unit)
+    for child, template_child in zip(nested, template_nested, strict=False):
+        if child is not unit:
+            _detach_flag_storage(child, template_child)
+
+
+def _clear_stored_flags(unit: object) -> bool:
+    """Remove flags stored on a translate-toolkit unit."""
+    changed = False
+    comments = getattr(unit, "typecomments", None)
+    if comments:
+        cast("Any", unit).typecomments = []
+        changed = True
+    element = getattr(unit, "xmlelement", None)
+    if element is not None:
+        for node in (element, *element.iterdescendants()):
+            for attr in _STORED_FLAG_ATTRIBUTES:
+                if attr in node.attrib:
+                    del node.attrib[attr]
+                    changed = True
+    for nested in getattr(unit, "units", ()) or ():
+        if nested is not unit and _clear_stored_flags(nested):
+            changed = True
+    return changed
+
+
 class TTKitUnit[U: TranslateToolkitUnit, F: "BaseTTKitFormat"](TranslationUnit[U, F]):
     @cached_property
     def locations(self):
@@ -448,11 +560,30 @@ class TTKitUnit[U: TranslateToolkitUnit, F: "BaseTTKitFormat"](TranslationUnit[U
         if self.template is not None and hasattr(self.template, "xmlelement"):
             yield self.template.xmlelement
 
+    def drop_stored_flags(self) -> bool:
+        if not self.has_unit():
+            return False
+        self._detach_shared_flag_storage()
+        changed = _clear_stored_flags(self.unit)
+        if changed:
+            self.invalidate_all_caches()
+        return changed
+
+    def _detach_shared_flag_storage(self) -> None:
+        """Give the cloned unit its own flag storage before flags are removed."""
+        if self.template is None or not self.has_unit():
+            return
+        if not _has_stored_flags(self.unit) and not _has_stored_flags(self.template):
+            return
+        _detach_flag_storage(self.unit, self.template)
+
     def clone_template(self) -> None:
         super().clone_template()
 
         # do not copy notes from the template (#11133)
         self.unit.removenotes()
+        # Flags stay on the source unit and are inherited from the template (#22992).
+        self.drop_stored_flags()
 
     def untranslate(self, language) -> None:
         target: str | list[str]
@@ -786,6 +917,8 @@ class BaseTTKitFormat[S: TranslationStore, U: TranslateToolkitUnit, T: TTKitUnit
             if callback:
                 callback(store)
             store.untranslate_store(language, file_format_params=file_format_params)
+            if cls.monolingual:
+                store.drop_stored_unit_flags()
             cls.save_atomic(filename, store.save_content)
         elif cls.empty_file_template is not None:
             content = cls.get_new_file_content(
@@ -1026,6 +1159,10 @@ class BasePoUnit[U: pounit, F: BaseTTKitFormat](TTKitUnit[U, F]):
         We currently extract from typecomments.
         """
         yield from super().get_extra_flags()
+        # After a template clone, mainunit is the new translation unit. Source
+        # flags still have to come from the template.
+        if self.template is not None and self.mainunit is not self.template:
+            yield from self.template.typecomments
         yield from self.mainunit.typecomments
 
     @cached_property
@@ -1258,6 +1395,11 @@ class XliffUnit[U: TranslateToolkitXliffUnit, F: "BaseXliffFormat"](TTKitUnit[U,
                 self.unit.source = self.template.source
         # Always set target, even in monolingual template
         self.unit.target = target
+        # Updating a cloned plural source rebuilds child units in the default
+        # XLIFF namespace. Keep the saved tree in the store namespace.
+        namespace = getattr(self.parent.store, "namespace", None)
+        if isinstance(namespace, str) and namespace:
+            _sync_xliff_unit_namespace(self.unit, namespace)
         self.apply_xml_whitespace_policy_to_unit_tree(
             self.unit,
             cast(

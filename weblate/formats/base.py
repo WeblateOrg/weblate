@@ -416,6 +416,10 @@ class TranslationUnit[U: InnerUnit, F: "TranslationFormat"]:
     def has_unit(self) -> bool:
         return self._unit is not None
 
+    def drop_stored_flags(self) -> bool:
+        """Remove flags stored on this unit. Return whether anything changed."""
+        return False
+
     def clone_template(self) -> None:
         if self.template is None:
             raise MissingTemplateError
@@ -712,6 +716,16 @@ class TranslationFormat[S: InnerStore, U: InnerUnit, T: TranslationUnit]:
     def add_unit(self, unit: T) -> None:
         """Add new unit to underlying store."""
         raise NotImplementedError
+
+    def drop_stored_unit_flags(self) -> bool:
+        """Drop flags stored on units in this file. Return whether anything changed."""
+        changed = False
+        for unit in self.all_units:
+            if unit.drop_stored_flags():
+                changed = True
+        if changed:
+            self._invalidate_units()
+        return changed
 
     def update_header(self, file_format_params: FileFormatParams, **kwargs) -> None:
         """Update store header if available."""
