@@ -728,7 +728,7 @@ def setup_periodic_tasks(sender: Celery, **kwargs: object) -> None:
 
 
 @app.task(trail=False)
-def update_memory(  # ruff: ignore[too-many-arguments]
+def update_memory(  # ruff: ignore[too-many-parameters]
     *,
     source_language_id: int,
     target_language_id: int,

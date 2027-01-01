@@ -48,7 +48,7 @@ GLOSSARY_TEMPLATE = """<span class="glossary-term" title="{}">"""
 MAX_GLOSSARY_HIGHLIGHT_COVERAGE = 200_000
 MAX_GLOSSARY_TOOLTIP_SIZE = 2_000_000
 
-# This should match whitespace_regex in weblate/static/loader-bootstrap.js
+# This should match whitespace_regex in weblate/static/editor/highlight.js
 WHITESPACE_REGEX = (
     r"(\t|\u00A0|\u00AD|\u1680|\u2000|\u2001|\u2002|\u2003|"
     r"\u2004|\u2005|\u2006|\u2007|\u2008|\u2009|\u200A|"
@@ -56,7 +56,7 @@ WHITESPACE_REGEX = (
 )
 WHITESPACE_RE = re.compile(WHITESPACE_REGEX, re.MULTILINE)
 # Whitespace characters rendered with a dedicated marker, others use space-space.
-# This should match the hlspace inside tokens in weblate/static/loader-bootstrap.js
+# This should match the hlspace inside tokens in weblate/static/editor/highlight.js
 WHITESPACE_CLASSES = {
     "\t": "space-tab",
     "\u00a0": "space-nbsp",
@@ -89,6 +89,7 @@ class Formatter:
         *,
         whitespace: bool = True,
         search_field: SearchHighlightField | None = None,
+        differ: Differ | None = None,
     ) -> None:
         # Inputs
         self.idx = idx
@@ -105,7 +106,7 @@ class Formatter:
         self.match = match
         # Tags output
         self.tags: dict[int, list[str]] = defaultdict(list)
-        self.differ = Differ()
+        self.differ = differ or Differ()
         self.whitespace = whitespace
 
     def insert_before_opening_tags(self, position: int, tag: str) -> None:
@@ -670,7 +671,7 @@ def format_language_string(
     )
 
 
-def format_translation(  # ruff: ignore[too-many-arguments]
+def format_translation(  # ruff: ignore[too-many-parameters]
     plurals: list[str],
     language=None,
     *,
@@ -706,6 +707,7 @@ def format_translation(  # ruff: ignore[too-many-arguments]
     # We will collect part for each plural
     parts = []
     has_content = False
+    differ = Differ()
 
     for idx, text in enumerate(plurals):
         formatter = Formatter(
@@ -718,6 +720,7 @@ def format_translation(  # ruff: ignore[too-many-arguments]
             match,
             whitespace=whitespace,
             search_field=search_field,
+            differ=differ,
         )
         formatter.parse()
 
@@ -830,6 +833,7 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
     flags: bool = True,
     only_names: bool = False,
     resolve_workspace: bool = False,
+    project: Project | None = None,
 ) -> Generator[str | tuple[str, str]]:
     def with_url(
         name: Model | int | str, url: str | None = None
@@ -843,7 +847,11 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         return url, name
 
     def workspace_name(workspace: Workspace) -> str:
-        return workspace.get_display_name() if resolve_workspace else str(workspace)
+        return (
+            workspace.get_display_name()
+            if resolve_workspace
+            else workspace.stored_label
+        )
 
     parent_breadcrumbs = partial(
         get_breadcrumbs,
@@ -860,7 +868,9 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         yield with_url(path_object.language)
     elif isinstance(path_object, Component):
         if path_object.category:
-            yield from parent_breadcrumbs(path_object.category)
+            yield from parent_breadcrumbs(
+                path_object.category, project=path_object.project
+            )
         else:
             yield from parent_breadcrumbs(path_object.project)
         name = path_object.name
@@ -868,10 +878,11 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
             name = format_html("{}{}", name, get_glossary_badge(path_object))
         yield with_url(name)
     elif isinstance(path_object, Category):
+        project = project if project is not None else path_object.project
         if path_object.category:
-            yield from parent_breadcrumbs(path_object.category)
+            yield from parent_breadcrumbs(path_object.category, project=project)
         else:
-            yield from parent_breadcrumbs(path_object.project)
+            yield from parent_breadcrumbs(project)
         yield with_url(path_object.name)
     elif isinstance(path_object, Project):
         workspace = path_object.workspace
@@ -890,10 +901,13 @@ def get_breadcrumbs(  # ruff: ignore[complex-structure]
         yield from parent_breadcrumbs(path_object.project)
         yield with_url(path_object.language)
     elif isinstance(path_object, CategoryLanguage):
+        project = path_object.category.project
         if path_object.category.category:
-            yield from parent_breadcrumbs(path_object.category.category)
+            yield from parent_breadcrumbs(
+                path_object.category.category, project=project
+            )
         else:
-            yield from parent_breadcrumbs(path_object.category.project)
+            yield from parent_breadcrumbs(project)
         yield (
             path_object.category.get_absolute_url(),
             path_object.category.name,

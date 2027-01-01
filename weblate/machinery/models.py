@@ -295,12 +295,12 @@ class MachineryExclusion(models.Model):
         )
 
     def delete(
-        self, using: str | None = None, keep_parents: bool = False
+        self, using: object | None = None, keep_parents: bool = False
     ) -> tuple[int, dict[str, int]]:
         engine = self.engine or (
             self.installation.engine if self.installation is not None else ""
         )
-        with transaction.atomic(using=using):
+        with transaction.atomic(using=cast("str | None", using)):
             result = super().delete(using=using, keep_parents=keep_parents)
             _validate_unconfigured_engine(engine)
             return result
@@ -507,6 +507,23 @@ def applicable_installations(
     return _without_duplicate_internal_installations(result)
 
 
+def move_target_language_limits(source: str, target: str, *, using: str) -> None:
+    """Update all installation scopes within the language move transaction."""
+    installations = MachineryInstallation.objects.using(using)
+    affected = list(
+        installations.select_for_update()
+        .filter(configuration__allowed_target_languages__contains=[source])
+        .only("configuration")
+        .order_by("pk")
+    )
+    for installation in affected:
+        codes = installation.configuration["allowed_target_languages"]
+        installation.configuration["allowed_target_languages"] = sorted(
+            (set(codes) - {source}) | {target}
+        )
+    installations.bulk_update(affected, ["configuration"], batch_size=100)
+
+
 def machinery_settings_for_project(
     project: Project | None = None,
 ) -> dict[str, SettingsDict]:
@@ -606,6 +623,17 @@ def validate_service_configuration(
         service_configuration = cast("SettingsDict", parsed_configuration)
     else:
         service_configuration = cast("SettingsDict", dict(configuration))
+
+    if "allowed_target_languages" in service_configuration:
+        languages: object = service_configuration["allowed_target_languages"]
+        if service.settings_form is None:
+            msg = f"Error in allowed_target_languages ({service_name}): This service does not have configurable settings."
+            return service, service_configuration, [msg]
+        if not isinstance(languages, list) or any(
+            not isinstance(code, str) for code in languages
+        ):
+            msg = f"Error in allowed_target_languages ({service_name}): Expected an array of language code strings."
+            return service, service_configuration, [msg]
 
     errors = []
     if service.settings_form is not None:

@@ -211,6 +211,15 @@ they are blocked in any project covered by the team, or while a covered project
 requires two-factor authentication they have not configured. For a team covering
 multiple projects, the restriction applies to the whole team.
 
+A team administrator cannot have a per-member language limit on the same
+team. Remove the administrator designation before limiting a member to
+specific languages. To grant team administration, first remove the limit.
+
+If an existing membership has both settings, Weblate suspends team
+administration until the conflict is resolved. Restoring a project backup
+keeps the language limit and skips the conflicting administrator grant.
+Permissions from other teams still apply.
+
 This is useful in case you want to build self-governed teams.
 
 .. _team-audit:
@@ -295,6 +304,19 @@ Both project administrators and site administrators can also invite multiple
 users at once by pasting whitespace-separated e-mail addresses. All
 invitations created in one bulk action use the selected team, and site-wide
 bulk invites also apply the selected superuser flag.
+
+Use :wladmin:`inviteuser` to send a site-wide invitation from the command line,
+including an invitation for the first superuser on a new deployment.
+
+For an individual invitation to a new superuser, select :guilabel:`Superuser
+status` and :guilabel:`Allow local password setup`. The recipient opens the
+e-mailed invitation link and accepts the invitation. Weblate runs the e-mail
+registration pipeline, including any required terms confirmation, and signs
+the recipient in to set their initial password. They can then sign in at
+``/admin/login/``, even when :ref:`regular password authentication is disabled
+<disable-email-auth>`. The invitation link serves
+as proof of control of the e-mail address and can be used to create the account
+once.
 
 .. _site-wide-user-management:
 

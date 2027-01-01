@@ -23,9 +23,11 @@ from django.urls import reverse
 from django.utils.html import escape
 from lxml import html
 
+from weblate.accounts.models import Profile
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, Role, User
 from weblate.checks.models import Check
+from weblate.checks.parser import MAX_FLAG_SEPARATORS
 from weblate.screenshots.models import Screenshot
 from weblate.trans.actions import ActionEvents
 from weblate.trans.bulk import BulkUnitEdit, bulk_perform
@@ -297,6 +299,21 @@ class SearchViewTest(ReusableViewTestCase):
         )
         self.assertContains(response, "sort-up")
         self.assertNotContains(response, "/browse/")
+
+    def test_zen_search_links(self) -> None:
+        self.user.profile.translate_mode = Profile.TRANSLATE_ZEN
+        self.user.profile.save(update_fields=["translate_mode"])
+        response = self.client.get(
+            reverse("search", kwargs=self.kw_translation), {"sort_by": "-source"}
+        )
+        zen_url = reverse("zen", kwargs=self.kw_translation)
+        self.assertEqual(
+            response.context["translate_url"], f"{zen_url}?sort_by=-source"
+        )
+        unit = response.context["page_obj"].object_list[0]
+        query = f"?sort_by=-source&amp;checksum={unit.checksum}"
+        self.assertContains(response, f"{zen_url}{query}")
+        self.assertNotContains(response, f"{self.translate_url}{query}")
 
     def test_source_listing(self) -> None:
         response = self.client.get(
@@ -2007,6 +2024,7 @@ class BulkEditTest(ReusableViewTestCase):
 
     def test_bulk_edit_rejects_oversized_selection_before_writing(self) -> None:
         source_id = self.unit.source_unit_id
+        assert source_id is not None
         before = self.unit.target
         with (
             patch("weblate.trans.bulk.BULK_EDIT_MAX_UNITS", 1),
@@ -2041,6 +2059,32 @@ class BulkEditTest(ReusableViewTestCase):
         self.assertEqual(delay.call_args.kwargs["user_id"], self.user.pk)
         self.unit.refresh_from_db()
         self.assertEqual(self.unit.target, "Nazdar svete!\n")
+
+    def test_bulk_edit_merged_flag_limit(self) -> None:
+        from weblate.trans.tasks import bulk_edit_task  # ruff: ignore[import-outside-top-level]
+
+        flags = "placeholders" + ":word" * MAX_FLAG_SEPARATORS
+        Unit.objects.filter(pk=self.unit.pk).update(extra_flags=flags)
+        data = {
+            "q": f"id:{self.unit.pk}",
+            "state": "-1",
+            "add_translation_flags": "read-only",
+        }
+        response = self.client.post(
+            reverse("bulk-edit", kwargs=self.kw_translation),
+            {**data, "preview": "1"},
+            follow=True,
+        )
+        self.assertContains(response, "unquoted commas and colons")
+        result = bulk_edit_task(
+            user_id=self.user.pk,
+            path=self.kw_translation["path"],
+            data={key: [value] for key, value in data.items()},
+        )
+        self.assertEqual(result["updated"], 0)
+        self.assertIn("unquoted commas and colons", result["message"])
+        self.unit.refresh_from_db()
+        self.assertEqual(self.unit.extra_flags, flags)
 
     def test_bulk_edit_task_applies_with_initiating_actor(self) -> None:
         from weblate.trans.tasks import bulk_edit_task  # ruff: ignore[import-outside-top-level]

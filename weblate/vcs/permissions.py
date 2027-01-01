@@ -36,14 +36,14 @@ def user_can_migrate_to_github_app(user: User, workspace_id: UUID | str | None) 
     return managed_workspaces(user).filter(pk=workspace_id).exists()
 
 
-def github_app_installation_workspaces(user: User) -> WorkspaceQuerySet:
-    """Return workspaces where the user can connect GitHub accounts."""
+def installation_workspaces(user: User) -> WorkspaceQuerySet:
+    """Return workspaces where the user can connect code-hosting accounts."""
     if user.has_perm("management.use"):
         return Workspace.objects.order()
     return user.workspaces_with_perm("workspace.edit")
 
 
-def user_can_use_github_app_in_workspace(user: User, workspace: Workspace) -> bool:
+def user_can_use_integration_in_workspace(user: User, workspace: Workspace) -> bool:
     return bool(user.has_perm("management.use")) or (
         managed_workspaces(user).filter(pk=workspace.pk).exists()
     )

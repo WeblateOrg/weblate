@@ -59,7 +59,11 @@ from weblate.trans.models import (
     WorkflowSetting,
 )
 from weblate.trans.tests.test_views import ViewTestCase
-from weblate.trans.tests.utils import get_optional_path, get_test_file
+from weblate.trans.tests.utils import (
+    get_optional_path,
+    get_test_file,
+    store_eager_results,
+)
 from weblate.trans.util import check_upload_method_permissions, join_plural
 from weblate.trans.validators import (
     MAX_NEW_TEXT_LENGTH,
@@ -2030,14 +2034,14 @@ class ExportTest(ViewTestCase):
 
         from weblate.utils import views  # ruff: ignore[import-outside-top-level]
 
-        file_response = views.FileResponse
+        file_response = views.IncrementalFileResponse
 
         def check_lock(*args, **kwargs) -> FileResponse:
             self.assertTrue(repository.lock.is_read_locked)
             return file_response(*args, **kwargs)
 
         with (
-            patch.object(views, "FileResponse", side_effect=check_lock),
+            patch.object(views, "IncrementalFileResponse", side_effect=check_lock),
         ):
             response = download_translation_file(request, translation)
 
@@ -2055,7 +2059,7 @@ class ExportTest(ViewTestCase):
 
         from weblate.utils import views  # ruff: ignore[import-outside-top-level]
 
-        file_response = views.FileResponse
+        file_response = views.IncrementalFileResponse
         expected = b""
         response = None
 
@@ -2066,7 +2070,9 @@ class ExportTest(ViewTestCase):
             return file_response(*args, **kwargs)
 
         try:
-            with patch.object(views, "FileResponse", side_effect=rewrite_source):
+            with patch.object(
+                views, "IncrementalFileResponse", side_effect=rewrite_source
+            ):
                 response = download_translation_file(request, translation)
             self.assertEqual(b"".join(response.streaming_content), expected)
         finally:
@@ -2392,6 +2398,51 @@ class ImportSourceTest(ImportBaseTest):
 class ImportSourceCountTest(ImportBaseTest):
     test_file = TEST_POT_CHARSET
 
+    def test_source_upload_cannot_remove_approved_string(self) -> None:
+        self.project.source_review = True
+        self.project.save(update_fields=["source_review"])
+        source = self.component.source_translation
+        unit = self.get_unit().source_unit
+        source.unit_set.filter(pk=unit.pk).update(state=STATE_APPROVED)
+        self.assertFalse(self.anotheruser.has_perm("unit.review", source))
+        content = (
+            Path(self.test_file)
+            .read_bytes()
+            .replace(b"Hello, world!", b"Changed source")
+        )
+        with self.assertRaisesMessage(FileParseError, "Only reviewers"):
+            source.handle_source(
+                self.get_request(self.anotheruser),
+                self.user,
+                NamedBytesIO("update.pot", content),
+            )
+        unit.refresh_from_db()
+        self.assertEqual(unit.state, STATE_APPROVED)
+        self.assertFalse(
+            source.change_set.filter(action=ActionEvents.SOURCE_UPLOAD).exists()
+        )
+
+    def test_source_upload_protects_approved_target(self) -> None:
+        self.project.translation_review = True
+        self.project.save(update_fields=["translation_review"])
+        unit = self.get_unit()
+        unit.translate(self.user, "Approved", STATE_APPROVED, propagate=False)
+        source = self.component.source_translation
+        content = (
+            Path(self.test_file)
+            .read_bytes()
+            .replace(b"Hello, world!", b"Changed source")
+        )
+        with self.assertRaisesMessage(FileParseError, "Only reviewers"):
+            source.handle_source(
+                self.get_request(self.anotheruser),
+                self.user,
+                NamedBytesIO("update.pot", content),
+            )
+        unit.refresh_from_db()
+        self.assertEqual(unit.state, STATE_APPROVED)
+        self.assertEqual(unit.target, "Approved\n")
+
     def test_source_upload_updates_translation_after_merge(self) -> None:
         translation = self.component.translation_set.get(language_code="cs")
         filename = translation.get_filename()
@@ -2716,6 +2767,7 @@ class ImportAddHierarchicalTest(ImportBaseTest):
         )
         self.assertFalse(translation.unit_set.filter(context="hello.title").exists())
 
+    @store_eager_results()
     def test_add_conflicting_key_api(self) -> None:
         translation = self.component.source_translation
         response = self.client.post(
@@ -2732,7 +2784,11 @@ class ImportAddHierarchicalTest(ImportBaseTest):
                 "method": "add",
             },
         )
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.status_code, 202)
+        task = self.client.get(response.json()["task_url"])
+        self.assertEqual(task.status_code, 200)
+        self.assertTrue(task.json()["completed"])
+        self.assertIn("invalid key hello.title", task.json()["result"]["detail"])
         self.assertFalse(translation.unit_set.filter(context="hello.title").exists())
 
 

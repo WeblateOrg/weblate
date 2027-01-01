@@ -11,9 +11,10 @@ from weblate.wladmin.models import WeblateModelAdmin
 
 @admin.register(GitHubInstallation)
 class GitHubInstallationAdmin(SensitiveModelAdmin, WeblateModelAdmin):
+    workspace_display_field = "workspace"
     list_display = (
         "target_login",
-        "workspace",
+        "workspace_label",
         "hostname",
         "installation_id",
         "enabled",

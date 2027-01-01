@@ -69,7 +69,7 @@ from weblate.utils.formatting import (
 )
 from weblate.utils.forms import FieldDocsMixin
 from weblate.utils.hash import hash_to_checksum
-from weblate.utils.markdown import render_markdown
+from weblate.utils.markdown import render_markdown, with_mention_users
 from weblate.utils.messages import get_message_kind as get_message_kind_impl
 from weblate.utils.random import get_random_identifier
 from weblate.utils.render_engine import RenderSeries, render_series
@@ -566,10 +566,8 @@ def get_translate_url(context: Context, obj, glossary_browse=True) -> str:
         return ""
     if glossary_browse and hasattr(obj, "component") and obj.component.is_glossary:
         name = "search"
-    elif context["user"].profile.translate_mode == Profile.TRANSLATE_ZEN:
-        name = "zen"
     else:
-        name = "translate"
+        name = context["user"].profile.translation_editor_view
     return reverse(name, kwargs={"path": obj.get_url_path()})
 
 
@@ -678,8 +676,12 @@ def component_alerts(
     if component.is_repo_link:
         yield (
             "state/link.svg",
-            gettext("This component is linked to the %(target)s repository.")
-            % {"target": component.linked_component},
+            (
+                gettext("This component is linked to the %(target)s repository.")
+                % {"target": component.linked_component}
+                if user.has_perm("meta:vcs.view", component)
+                else gettext("This component uses a linked repository.")
+            ),
             None,
             "",
         )
@@ -998,6 +1000,11 @@ def urlize_ugc(value: str, autoescape: bool = True) -> str:
 get_glossary_badge = register.simple_tag(get_glossary_badge)
 
 
+@register.filter
+def object_display_name(obj):
+    return obj.get_display_name() if isinstance(obj, Workspace) else obj
+
+
 @register.simple_tag
 def path_object_breadcrumbs(
     path_object, flags: bool = True, resolve_workspace: bool = True
@@ -1014,11 +1021,11 @@ def path_object_breadcrumbs(
 
 
 @register.simple_tag
-def path_object_links(path_object, flags: bool = True):
+def path_object_links(path_object, flags: bool = True, resolve_workspace: bool = True):
     return format_html_join(
         "/",
         '<a href="{}">{}</a>',
-        get_breadcrumbs(path_object, flags=flags),
+        get_breadcrumbs(path_object, flags=flags, resolve_workspace=resolve_workspace),
     )
 
 
@@ -1237,7 +1244,7 @@ def list_objects_percent(
 
 
 @register.inclusion_tag("snippets/info.html", takes_context=True)
-def show_info(  # ruff: ignore[too-many-arguments]
+def show_info(  # ruff: ignore[too-many-parameters]
     context: Context,
     *,
     workspace: Workspace | None = None,
@@ -1324,11 +1331,12 @@ def format_headers(value: dict[str, str]) -> str:
 class PaginationQuery(NamedTuple):
     params: QueryDict
     items: list[tuple[str, list[str]]]
+    fragment: str
 
 
 @register.simple_tag(takes_context=True)
 def get_pagination_query(context: Context, page: Page) -> PaginationQuery:
-    """Share effective filters and sorting between pagination links and forms."""
+    """Share filters, sorting, and the active tab between links and forms."""
     params = context.get("query_params")
     if params is None:
         request = context.get("request")
@@ -1336,8 +1344,9 @@ def get_pagination_query(context: Context, page: Page) -> PaginationQuery:
     params = params.copy()
     if sort_by := getattr(page.paginator, "sort_by", None):
         params["sort_by"] = sort_by
+    anchor = context.get("anchor")
     # Resolve lists in Python so a query parameter named "lists" cannot shadow it.
-    return PaginationQuery(params, list(params.lists()))
+    return PaginationQuery(params, list(params.lists()), f"#{anchor}" if anchor else "")
 
 
 @register.inclusion_tag("snippets/last-changes-content.html")
@@ -1366,7 +1375,7 @@ def format_last_changes_content(
     if user is None or isinstance(user, str):  # e.g in email digest
         user = AnonymousUser()
 
-    last_changes = list(last_changes)
+    last_changes = with_mention_users(last_changes)
     user = prepare_contributor_visibility(user, last_changes)
     processed_changes = []
     for change in last_changes:

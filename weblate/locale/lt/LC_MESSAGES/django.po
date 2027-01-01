@@ -15,7 +15,7 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-04 00:40-0600\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
 "PO-Revision-Date: 2026-11-13 10:38+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
@@ -102,6 +102,11 @@ msgstr ""
 
 msgid "The user data file is too large."
 msgstr "Naudotojo duomenų failas per didelis."
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The uploaded file contains too many saved searches."
+msgstr "Stebimi vertimai"
 
 #, python-format
 msgid "The uploaded file is not valid user data: %s"
@@ -233,7 +238,7 @@ msgstr "Jūsų slaptažodis buvo pakeistas."
 msgid "User to add"
 msgstr ""
 
-msgid "Please type in an existing Weblate account name or e-mail address."
+msgid "Please type in an existing Weblate account name."
 msgstr ""
 
 msgid "Current password"
@@ -487,6 +492,14 @@ msgstr "Slaptažodžio atkūrimas patvirtintas, slaptažodis deaktyvuotas."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Sukonfigūruotas prisijungimas su {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1430,7 +1443,7 @@ msgstr[3] ""
 msgid "Can not reuse previously used password."
 msgstr "Įvedėte klaidingą slaptažodį."
 
-msgid "Your password can't match a password you have used in the past."
+msgid "Your password can't match one of your recent passwords."
 msgstr ""
 
 msgid "The registration link has been invalidated."
@@ -1556,6 +1569,9 @@ msgstr "Jūsų profilis atnaujintas."
 msgid "User profile"
 msgstr "Naudotojo/Vartotojo profilis"
 
+msgid "An account e-mail address is required to confirm account removal."
+msgstr ""
+
 msgid "Your account has been removed."
 msgstr "Jūsų paskyra pašalinta."
 
@@ -1649,6 +1665,11 @@ msgstr "Nustatyti slaptažodį"
 msgid "Password reset has been already completed."
 msgstr "Iš naujo nustatyti slaptažodį"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Too many password reset attempts. Please try again later."
+msgstr "Stebimi vertimai"
+
 msgid "Request the export again after verification."
 msgstr ""
 
@@ -1665,6 +1686,16 @@ msgstr "Leidimai"
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Jūsų profilis atnaujintas."
+
+#, fuzzy
+#| msgid "Your profile has been updated."
+msgid "All other sessions have been signed out."
+msgstr "Jūsų profilis atnaujintas."
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The session has been signed out."
+msgstr "Vertimų būsena"
 
 #, fuzzy
 #| msgid "Status of repositories"
@@ -2554,6 +2585,42 @@ msgid "Please review and confirm the missing language changes."
 msgstr ""
 
 #, fuzzy
+#| msgid "Discover Weblate"
+msgid "Discovery method"
+msgstr "Atrasti „Weblate“"
+
+msgid "Regular expression"
+msgstr ""
+
+msgid "File format"
+msgstr ""
+
+msgid ""
+"Discover components using a regular expression or automatically detect files "
+"of the selected format."
+msgstr ""
+
+#, fuzzy
+#| msgid "Download"
+msgid "Included paths"
+msgstr "Parsisiųsti"
+
+msgid ""
+"Optional regular expression matching the entire repository-relative base "
+"path or file mask in file format mode."
+msgstr ""
+
+#, fuzzy
+#| msgid "Username"
+msgid "Excluded paths"
+msgstr "Naudotojo vardas"
+
+msgid ""
+"Enter one regular expression per line. Each matches a complete repository-"
+"relative path. Excluding a path keeps existing components."
+msgstr ""
+
+#, fuzzy
 #| msgid "Watched translations"
 msgid "Regular expression to match translation files against"
 msgstr "Stebimi vertimai"
@@ -2565,13 +2632,13 @@ msgid ""
 "instead."
 msgstr ""
 
-msgid "File format"
-msgstr ""
-
 msgid "Customize the component name"
 msgstr ""
 
-msgid "Use Django template syntax. This template must include {{ component }}."
+msgid ""
+"In regular expression mode, include {{ component }}. In file format mode, "
+"use {{ component }}, {{ filename }}, {{ stem }}, {{ directory }} or "
+"{{ path }}."
 msgstr ""
 
 msgid "Define the monolingual base filename"
@@ -2658,6 +2725,11 @@ msgstr ""
 msgid "format not preset"
 msgstr "Paskiausi pakeitimai"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Automatically detect file masks and base files."
+msgstr "Stebimi vertimai"
+
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "monolingual base: %(base)s"
@@ -2723,6 +2795,43 @@ msgid ""
 "Matches nested Java properties layouts and also fills the component name "
 "template."
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Add new association"
+msgid "%(count)s detected source file"
+msgid_plural "%(count)s detected source files"
+msgstr[0] "Pridėti naują asociaciją"
+msgstr[1] "Pridėti naują asociaciją"
+msgstr[2] "Pridėti naują asociaciją"
+msgstr[3] "Pridėti naują asociaciją"
+
+msgid "Also matches new source files with this layout."
+msgstr ""
+
+msgid "Matches the source files found during detection."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Project / Component"
+msgid "%d detected component"
+msgid_plural "%d detected components"
+msgstr[0] "Projektas / komponentas"
+msgstr[1] "Projektas / komponentas"
+msgstr[2] "Projektas / komponentas"
+msgstr[3] "Projektas / komponentas"
+
+#, fuzzy
+#| msgid "Automatic suggestions"
+msgid "Automatically discover new components of this file format."
+msgstr "Automatiniai pasiūlymai"
+
+#, python-format
+msgid "%d excluded path"
+msgid_plural "%d excluded paths"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
 
 #, python-format
 msgid "Detected: %(pattern)s [%(details)s]"
@@ -2863,6 +2972,12 @@ msgstr ""
 #| msgid "Add new association"
 msgid "Text expansion"
 msgstr "Pridėti naują asociaciją"
+
+msgid "Ensure this value has at most 100 characters."
+msgstr ""
+
+msgid "Ensure this value is between 0 and 10."
+msgstr ""
 
 msgid "The source and target have to be different languages."
 msgstr ""
@@ -3108,6 +3223,21 @@ msgstr "Stebimi vertimai"
 
 msgid "ITS XPath expression is too long."
 msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "ITS rule file contains too many namespace declarations."
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "The entered token is not valid."
+msgid "ITS rule namespace URI is too long."
+msgstr "Įvestas žetonas netinkamas."
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "ITS rule file contains too many attributes."
+msgstr "Stebimi vertimai"
 
 msgid "Too many ITS rule files."
 msgstr ""
@@ -3631,11 +3761,6 @@ msgstr "Saugyklų būsena"
 
 msgid "Specified unit id is not a translation source unit."
 msgstr ""
-
-#, fuzzy
-#| msgid "Watched translations"
-msgid "Regular expression is too complex."
-msgstr "Stebimi vertimai"
 
 #, fuzzy, python-format
 #| msgid "Status of repositories"
@@ -4355,6 +4480,12 @@ msgstr ""
 msgid "User invitation e-mail was sent."
 msgstr "El. pašto adreso užregistravimas"
 
+msgid "Local password setup requires superuser status."
+msgstr ""
+
+msgid "Local password setup is only available for new accounts."
+msgstr ""
+
 #, fuzzy
 #| msgid "IP address"
 msgid "E-mail addresses"
@@ -4596,10 +4727,21 @@ msgid ""
 "Internal notes regarding blocking the user that are not visible to the user."
 msgstr ""
 
+msgid "Please type in an existing Weblate account name or e-mail address."
+msgstr ""
+
 msgid "Suggest username for the user. It can be changed later."
 msgstr ""
 
 msgid "Suggest full name for the user. It can be changed later."
+msgstr ""
+
+msgid "Allow local password setup"
+msgstr ""
+
+msgid ""
+"Let a new superuser set a password for the administration sign-in page using "
+"the invitation link."
 msgstr ""
 
 #, fuzzy
@@ -4738,6 +4880,11 @@ msgid "Adding strings is disabled in the component configuration."
 msgstr "Informacija"
 
 #, fuzzy
+#| msgid "Add new association"
+msgid "Only reviewers can change approved strings."
+msgstr "Pridėti naują asociaciją"
+
+#, fuzzy
 #| msgid "Information"
 msgid "Editing source strings is disabled in the component configuration."
 msgstr "Informacija"
@@ -4754,6 +4901,9 @@ msgstr "Stebimi vertimai"
 
 msgid ""
 "Cannot remove terminology translation. Remove the source string instead."
+msgstr ""
+
+msgid "Propose this source term for review before adding it."
 msgstr ""
 
 #, fuzzy
@@ -4839,6 +4989,11 @@ msgstr "El. pašto adreso užregistravimas"
 
 msgid "Remove the project block before accepting this invitation."
 msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Create account"
+msgstr "Panaikinti šią paskyrą"
 
 #, fuzzy, python-format
 #| msgid "Administration"
@@ -6169,6 +6324,9 @@ msgstr ""
 msgid "the value is too complex or nested too deeply"
 msgstr ""
 
+msgid "the value contains an empty Fluent pattern"
+msgstr ""
+
 msgid "Format matching exceeded its time limit."
 msgstr ""
 
@@ -6557,6 +6715,11 @@ msgstr "Jūsų paskyra pašalinta."
 msgid "The reStructuredText is too long to check."
 msgstr "Vertimų būsena"
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "The reStructuredText is too complex to check."
+msgstr "Vertimų būsena"
+
 msgid "reStructuredText syntax error"
 msgstr ""
 
@@ -6600,6 +6763,11 @@ msgstr ""
 msgid "JSX expressions in the translation do not match the source."
 msgstr "XML žymės vertime nesutampa su šaltiniu."
 
+#, python-format
+msgid ""
+"Translation flags can contain at most %d unquoted commas and colons in total."
+msgstr ""
+
 msgid "Placeholders"
 msgstr ""
 
@@ -6607,9 +6775,6 @@ msgstr ""
 #| msgid "Translation status"
 msgid "Translation is missing some placeholders."
 msgstr "Vertimų būsena"
-
-msgid "Regular expression"
-msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
@@ -6729,6 +6894,14 @@ msgstr "išversta"
 msgid "The string has not been translated for a long time."
 msgstr "Leidimai"
 
+#, fuzzy
+#| msgid "Report issue"
+msgid "Reported source issue"
+msgstr "Pranešti apie nesklandumą"
+
+msgid "Review the unresolved source issue in the comments."
+msgstr ""
+
 msgid "Failing checks"
 msgstr ""
 
@@ -6752,6 +6925,11 @@ msgid ""
 "Font rendering limits exceeded: use at most 16,000 characters, 64 lines, 256 "
 "px fonts, and 2,048 px preview dimensions."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The selected font cannot be rendered."
+msgstr "Vertimų būsena"
 
 msgid "Font style"
 msgstr ""
@@ -6782,6 +6960,9 @@ msgid "Font"
 msgstr ""
 
 msgid "Font has to be in the same project as the font group."
+msgstr ""
+
+msgid "Font rendering with negative spacing exceeded its work limit."
 msgstr ""
 
 msgid "Unsupported file format."
@@ -7109,6 +7290,14 @@ msgstr ""
 msgid "JSON file"
 msgstr ""
 
+msgid "The JSON key is too deeply nested."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The JSON key leaves too many empty list entries."
+msgstr "Stebimi vertimai"
+
 #. Translators: File format name
 msgid "WebExtension JSON file"
 msgstr ""
@@ -7272,6 +7461,12 @@ msgstr ""
 msgid "Stringsdict file"
 msgstr "Leidimai"
 
+msgid "The value is too complex or nested too deeply"
+msgstr ""
+
+msgid "The value contains an empty Fluent pattern"
+msgstr ""
+
 #. Translators: File format name
 #, fuzzy
 #| msgid "Profile"
@@ -7357,11 +7552,78 @@ msgid "Glossary"
 msgstr "Aiškinamasis žodynas"
 
 #, fuzzy
+#| msgid "Special characters"
+msgid "Source term"
+msgstr "Specialialieji rašmenys"
+
+#. Translators: Translation context for Gettext
+msgid "Context"
+msgstr ""
+
+#, fuzzy
+#| msgid "Translations"
+msgid "Explanation"
+msgstr "Vertimai"
+
+#, fuzzy
+#| msgid "Suggested translations"
+msgid "Suggested translation"
+msgstr "Vertimo pasiūlymai"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Select an existing term in this glossary."
+msgstr "Pridėti naują asociaciją"
+
+msgid ""
+"This term already exists. Use an existing entry or provide a different "
+"context and an explanation for another meaning."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "A translation key is required."
+msgstr "Jūsų paskyra pašalinta."
+
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied."
+msgstr "Neturite leidimo"
+
+#, fuzzy
 #| msgid "Status of repositories"
 msgid ""
 "Could not add the glossary term because another background operation is in "
 "progress. Please try again later."
 msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "The component is busy. Please try again."
+msgstr "Vertimų būsena"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "This term is already awaiting review."
+msgstr "Vertimų būsena"
+
+msgid "Glossary term submitted for review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid ""
+"The translation can no longer be suggested. You can approve the source term "
+"alone."
+msgstr "Vertimų būsena"
+
+msgid "Glossary term proposal rejected."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Glossary term approved."
+msgstr "Aiškinamasis žodynas"
 
 msgid "Maximum build age (days)"
 msgstr ""
@@ -7461,6 +7723,9 @@ msgstr "Kalbų limitas"
 #| msgid "Language code"
 msgid "Enter a valid language code."
 msgstr "Kalbos kodas"
+
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
 
 msgid "Language name"
 msgstr "Kalbos pavadinimas"
@@ -8669,6 +8934,10 @@ msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Asmeninė informacija"
 
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "About Weblate"
 msgid "Unsupported file extension: %s"
@@ -9276,6 +9545,11 @@ msgid "Add e-mail address"
 msgstr "El. pašto adreso užregistravimas"
 
 msgid "Confirm"
+msgstr ""
+
+msgid ""
+"You can start another Libre project in a new workspace without requesting a "
+"trial extension."
 msgstr ""
 
 #, fuzzy
@@ -9986,6 +10260,50 @@ msgstr "Pašalinti paskyrą"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Activate"
+msgid "Active sessions"
+msgstr "Aktyvuoti"
+
+#, fuzzy
+#| msgid "Component discovery"
+msgid "Browser and device"
+msgstr "Komponentų atradimas"
+
+msgid "IP address"
+msgstr "„IP“ adresas"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Prisijungti"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "Paskyros aktyvumas"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Unknown"
+msgstr "Pašalinti paskyrą"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "OpenID Connect only"
+msgstr "Pašalinti paskyrą"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "Dabartinis planas"
+
+msgid "Sign out"
+msgstr "Atsijungti"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "„API“ prieiga"
 
@@ -10061,9 +10379,6 @@ msgstr ""
 
 msgid "When"
 msgstr ""
-
-msgid "IP address"
-msgstr "„IP“ adresas"
 
 #, fuzzy
 #| msgid "Username"
@@ -10886,6 +11201,9 @@ msgstr "Sugeneruoti"
 msgid "Matched files"
 msgstr "Stebimi projektai"
 
+msgid "Excluded paths and matching expressions"
+msgstr ""
+
 #, fuzzy
 #| msgid "The following translations will be removed:"
 msgid "The following errors were found"
@@ -10908,6 +11226,11 @@ msgstr "Jūsų paskyra pašalinta."
 #| msgid "Your account has been removed."
 msgid "The following components would be created"
 msgstr "Jūsų paskyra pašalinta."
+
+#, fuzzy
+#| msgid "Username"
+msgid "Exclude path"
+msgstr "Naudotojo vardas"
 
 #, fuzzy
 #| msgid "Your account has been removed."
@@ -11182,6 +11505,11 @@ msgid "Response content"
 msgstr "Projektas / komponentas"
 
 #, fuzzy
+#| msgid "Watched translations"
+msgid "Response content was truncated for display."
+msgstr "Stebimi vertimai"
+
+#, fuzzy
 #| msgid "Translated languages"
 msgid "Request payload"
 msgstr "Kalbos, į kurias verčiate"
@@ -11391,9 +11719,6 @@ msgstr "Vertimų būsena"
 msgid "Start new translation"
 msgstr ""
 
-msgid "Try Weblate for free"
-msgstr ""
-
 #, fuzzy
 #| msgid "Mailing list"
 msgid "Billing overview"
@@ -11401,9 +11726,6 @@ msgstr "Elektroninio pašto grupė"
 
 msgid "Translation memory"
 msgstr "Vertimo atmintis"
-
-msgid "Sign out"
-msgstr "Atsijungti"
 
 msgid "Help"
 msgstr ""
@@ -11630,6 +11952,14 @@ msgstr "Laukiama mokėjimo"
 
 msgid "Current plan"
 msgstr "Dabartinis planas"
+
+msgid "Manage subscription on the Weblate website"
+msgstr ""
+
+#, fuzzy
+#| msgid "Not available"
+msgid "Subscription management is temporarily unavailable."
+msgstr "Neprieinama"
 
 msgid "Extend trial"
 msgstr ""
@@ -12430,6 +12760,65 @@ msgctxt "Support Weblate financially"
 msgid "Become a Weblate supporter"
 msgstr "Tapkite „Weblate“ rėmėju"
 
+msgid "Review glossary proposals"
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Approve"
+msgstr "Pridėti naują asociaciją"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Approve source term only"
+msgstr "Pridėti naują asociaciją"
+
+#, fuzzy
+#| msgid "Project"
+msgid "Reject"
+msgstr "Projektas"
+
+msgid "There are no glossary terms awaiting review."
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Propose a glossary term"
+msgstr "Aiškinamasis žodynas"
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Add a glossary term"
+msgstr "Aiškinamasis žodynas"
+
+msgid "Submit proposal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Glossary"
+msgid "Existing glossary terms"
+msgstr "Aiškinamasis žodynas"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Open translation"
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Add translation for this term"
+msgstr "Pridėti naują asociaciją"
+
+msgid ""
+"To add another meaning, enter a different context and explain what the term "
+"means."
+msgstr ""
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Add another meaning"
+msgstr "Pridėti naują asociaciją"
+
 #, fuzzy
 #| msgid "Status of repositories"
 msgid "Some repository operations require additional permissions"
@@ -12901,6 +13290,11 @@ msgstr ""
 
 msgid "Tools"
 msgstr ""
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Resolved source issue"
+msgstr "Pridėti naują asociaciją"
 
 #, fuzzy
 #| msgid "Project / Component"
@@ -14695,6 +15089,20 @@ msgstr "Parsisiųsti"
 msgid "The private key is needed to access the remote backup repository."
 msgstr ""
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Kalbos pavadinimas"
+
+#, fuzzy
+#| msgid "Language name"
+msgid "Management"
+msgstr "Kalbos pavadinimas"
+
+#, python-format
+msgid "Toggle %(label)s navigation"
+msgstr ""
+
 msgid "SSH keys"
 msgstr "„SSH“ raktai"
 
@@ -14868,7 +15276,7 @@ msgstr "Vertimų būsena"
 
 #, fuzzy, python-format
 #| msgid "Component list"
-msgid "Number of entries for %(workspace)s"
+msgid "Number of entries for %(workspace_name)s"
 msgstr "Komponentų sąrašas"
 
 #, fuzzy, python-format
@@ -15168,6 +15576,10 @@ msgid ""
 "everybody translating it."
 msgstr ""
 
+#, python-format
+msgid "Current automatic name: %(name)s"
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "Download translations as %(format_name)s in a ZIP file"
@@ -15330,12 +15742,6 @@ msgid "Screenshot search documentation"
 msgstr "Dokumentacija"
 
 msgid "Sort By"
-msgstr ""
-
-msgid "Ascending"
-msgstr ""
-
-msgid "Descending"
 msgstr ""
 
 #, fuzzy, python-format
@@ -15507,6 +15913,14 @@ msgid ""
 "possible translations and applies them in this project."
 msgstr ""
 
+msgid "Your subscription may be past due or over its limits."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "You can start another Libre project in a new workspace."
+msgstr "Stebimi vertimai"
+
 msgid "This might be caused by missing subscription."
 msgstr ""
 
@@ -15667,6 +16081,11 @@ msgstr "Kalbos, į kurias verčiate"
 
 msgid "Loading results…"
 msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Translation status"
+msgid "Translate “%(source)s”"
+msgstr "Vertimų būsena"
 
 msgid "Configure two-factor authentication"
 msgstr ""
@@ -16483,6 +16902,10 @@ msgstr "Vertimų būsena"
 msgid "Report history pagination"
 msgstr "Stebimi vertimai"
 
+#, python-format
+msgid "The “%(label)s” operation cannot be aborted or reverted."
+msgstr ""
+
 #, fuzzy
 #| msgctxt "Plural type"
 #| msgid "Arabic languages"
@@ -16572,6 +16995,17 @@ msgstr ""
 msgid "Status widgets"
 msgstr ""
 
+#, fuzzy
+#| msgid "Projects"
+msgid "Sort descending"
+msgstr "Projektai"
+
+msgid "Ascending"
+msgstr ""
+
+msgid "Descending"
+msgstr ""
+
 #, python-format
 msgid "Public %(key_type)s SSH key"
 msgstr ""
@@ -16643,6 +17077,11 @@ msgstr ""
 msgctxt "String state"
 msgid "Failing checks:"
 msgstr "Nesutampami patikrinimai:"
+
+#, fuzzy
+#| msgid "Permissions"
+msgid "Some suggestion checks could not be completed."
+msgstr "Leidimai"
 
 msgid "Accept"
 msgstr "Priimti"
@@ -16820,6 +17259,11 @@ msgstr "Stebimi projektai"
 msgid "Watch component %(component)s"
 msgstr "Vertimų būsena"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Prisidėti prie „Weblate“"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16860,11 +17304,6 @@ msgstr "Pranešimai apie vertimus"
 #| msgid "Administration"
 msgid "Accept invitation"
 msgstr "Administravimas"
-
-#, fuzzy
-#| msgid "Delete this account"
-msgid "Create account"
-msgstr "Panaikinti šią paskyrą"
 
 #, fuzzy, python-format
 #| msgid "Current password"
@@ -17249,6 +17688,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Manage GitLab connections"
+msgstr "Stebimi vertimai"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -17282,6 +17731,20 @@ msgstr "Stebimi vertimai"
 #| msgid "Status of repositories"
 msgid "Weblate could not integrate upstream changes into its local repository."
 msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Conflicting files"
+msgstr "Stebimi vertimai"
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "%(count)s more conflicting file"
+msgid_plural "%(count)s more conflicting files"
+msgstr[0] "Stebimi vertimai"
+msgstr[1] "Stebimi vertimai"
+msgstr[2] "Stebimi vertimai"
+msgstr[3] "Stebimi vertimai"
 
 msgid ""
 "Any publicly available project should have defined license to indicate what "
@@ -17402,6 +17865,15 @@ msgstr "Saugyklų būsena"
 msgid "Push the repository"
 msgstr "Saugyklų būsena"
 
+msgid ""
+"The repository has had commits waiting to be pushed for at least three days."
+msgstr ""
+
+#, fuzzy
+#| msgid "Recent changes"
+msgid "The VCS repository has many changes compared to the upstream."
+msgstr "Paskiausi pakeitimai"
+
 #, python-format
 msgid ""
 "The repository has %(count)s outgoing commit compared to the tracked "
@@ -17415,11 +17887,6 @@ msgstr[2] ""
 msgstr[3] ""
 
 msgid "Please merge the changes manually or set up push to automate this."
-msgstr ""
-
-msgid ""
-"The VCS repository has many changes compared to the upstream. Please merge "
-"the changes manually or set up push to automate this."
 msgstr ""
 
 #, fuzzy
@@ -17635,6 +18102,9 @@ msgid "Start from scratch"
 msgstr ""
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 #, fuzzy
@@ -17979,6 +18449,38 @@ msgstr ""
 msgid "Edit source"
 msgstr "Pašalinti paskyrą"
 
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "License was changed"
+msgid "The SSH host key for the repository has changed."
+msgstr "Licencija buvo pakeista"
+
+msgid ""
+"Verify the new fingerprint, remove the stored host key, and add the new one."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the new fingerprint and update the "
+"stored host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Weblate could not verify the SSH host key for the repository."
+msgstr "Saugyklų būsena"
+
+msgid "Verify the fingerprint and add the host key."
+msgstr ""
+
+msgid ""
+"Ask the server administrators to verify the fingerprint and add the host key."
+msgstr ""
+
+#, fuzzy
+#| msgid "SSH keys"
+msgid "Manage SSH keys"
+msgstr "„SSH“ raktai"
+
 msgid "Learn more about pushing changes from Weblate."
 msgstr ""
 
@@ -18017,11 +18519,6 @@ msgstr ""
 
 msgid "Intermediate language"
 msgstr "Tarpinė kalba"
-
-#, fuzzy
-#| msgid "Translations"
-msgid "Explanation"
-msgstr "Vertimai"
 
 msgid ""
 "The configured source string is missing. Translation is blocked until it "
@@ -18321,9 +18818,19 @@ msgid "Last approver"
 msgstr "Vertimų būsena"
 
 #, fuzzy
+#| msgid "Translations"
+msgid "Edit explanation"
+msgstr "Vertimai"
+
+#, fuzzy
 #| msgid "Translation status"
 msgid "No explanation currently provided."
 msgstr "Vertimų būsena"
+
+#, fuzzy
+#| msgid "Translated languages"
+msgid "Edit labels"
+msgstr "Kalbos, į kurias verčiate"
 
 msgid "No labels currently set."
 msgstr ""
@@ -18677,6 +19184,11 @@ msgid "Connected accounts"
 msgstr "Pašalinti paskyrą"
 
 #, fuzzy
+#| msgid "Username"
+msgid "GitLab host"
+msgstr "Naudotojo vardas"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Teikėjas"
@@ -18691,6 +19203,11 @@ msgstr "Paskiausi pakeitimai"
 msgid "No connected accounts yet."
 msgstr "Pašalinti paskyrą"
 
+#, fuzzy
+#| msgid "Administration"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Administravimas"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18698,6 +19215,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Administravimas"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18708,7 +19230,7 @@ msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Delete this account"
-msgid "Connect a GitHub account to %(workspace)s"
+msgid "Connect a GitHub account to %(workspace_name)s"
 msgstr "Panaikinti šią paskyrą"
 
 msgid ""
@@ -18772,6 +19294,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Paskyros panaikinimas"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Panaikinti šią paskyrą"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18794,6 +19321,11 @@ msgid "GitHub installation ID"
 msgstr "Naudotojo vardas"
 
 #, fuzzy
+#| msgid "API access"
+msgid "Access"
+msgstr "Prieiga su API"
+
+#, fuzzy
 #| msgid "Recent changes"
 msgid "Repositories updated"
 msgstr "Paskiausi pakeitimai"
@@ -18808,10 +19340,10 @@ msgstr "Paskiausi pakeitimai"
 msgid "Visibility"
 msgstr "Paskiausi pakeitimai"
 
-#, fuzzy
-#| msgid "Import"
-msgid "Import"
-msgstr "Importuoti"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18824,9 +19356,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Weblate kalbos"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18837,49 +19369,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "Translation status"
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Vertimų būsena"
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Pašalinti"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "Pašalinti mano paskyrą"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove my account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Pašalinti paskyrą"
-msgstr[1] "Pašalinti paskyrą"
-msgstr[2] "Pašalinti paskyrą"
-msgstr[3] "Pašalinti paskyrą"
-
-#, fuzzy
-#| msgid "Watched translations"
-msgid "View connections"
-msgstr "Stebimi vertimai"
 
 #, fuzzy
 #| msgid "View"
@@ -18887,52 +19378,27 @@ msgid "View all connections"
 msgstr "Rodyti"
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "From connected account"
-msgstr "Pašalinti paskyrą"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Autentifikavimas"
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Import from connected account"
-msgstr "Pašalinti paskyrą"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Autentifikavimas"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "Pašalinti mano paskyrą"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "Translation status"
+msgid "No GitLab application is registered yet."
+msgstr "Vertimų būsena"
 
 #, fuzzy
-#| msgid "Component list"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Komponentų sąrašas"
-
-#, fuzzy
-#| msgid "Status of repositories"
-msgid "Try refreshing the repository list."
-msgstr "Saugyklų būsena"
+#| msgid "View"
+msgid "View all GitLab connections"
+msgstr "Rodyti"
 
 #, fuzzy, python-format
 #| msgid "Weblate languages"
@@ -19018,23 +19484,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Vertimų būsena"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "Panaikinti šią paskyrą"
+
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connect GitLab to %(name)s"
+msgstr "Panaikinti šią paskyrą"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Language name"
+msgid "GitLab namespace"
+msgstr "Kalbos pavadinimas"
+
+#, fuzzy
+#| msgid "Register email"
+msgid "Choose a namespace"
+msgstr "El. pašto adreso užregistravimas"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Connect"
+msgstr "Paskyros aktyvumas"
+
+msgid "GitLab"
+msgstr ""
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "Panaikinti šią paskyrą"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Administration"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Administravimas"
 
 #, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "From connected account"
+msgstr "Pašalinti paskyrą"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Import from connected account"
+msgstr "Pašalinti paskyrą"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Repositories from these accounts"
 msgstr "Pašalinti mano paskyrą"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Component list"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Komponentų sąrašas"
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Try refreshing the repository list."
+msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Atsijungti"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -19057,6 +19629,106 @@ msgstr[2] "Stebimi vertimai"
 msgstr[3] "Stebimi vertimai"
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "Pašalinti mano paskyrą"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Pašalinti"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "Pašalinti mano paskyrą"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Administration"
+msgid "Remove GitLab application?"
+msgstr "Administravimas"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove my account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Pašalinti paskyrą"
+msgstr[1] "Pašalinti paskyrą"
+msgstr[2] "Pašalinti paskyrą"
+msgstr[3] "Pašalinti paskyrą"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "View connections"
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Overview"
+msgid "Update credentials"
+msgstr "Apžvalga"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "tarpinė"
+
+#, fuzzy
+#| msgid "Import"
+msgid "Import"
+msgstr "Importuoti"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "Webhook registered"
+msgstr "Projekto pavadinimas"
+
+#, fuzzy
+#| msgid "Project name"
+msgid "No webhook registered"
+msgstr "Projekto pavadinimas"
+
+#, fuzzy
 #| msgid "Translated languages"
 msgid "Find a workspace"
 msgstr "Kalbos, į kurias verčiate"
@@ -19070,14 +19742,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Project / Component"
 msgid "Migrate all eligible components"
 msgstr "Projektas / komponentas"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Jūsų paskyra pašalinta."
 
 #, fuzzy
 #| msgid "Administration"
@@ -19094,6 +19771,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 #, fuzzy
@@ -19123,6 +19806,15 @@ msgstr ""
 #| msgid "Account removal"
 msgid "Invitation to %(project_name)s"
 msgstr "Paskyros panaikinimas"
+
+msgid ""
+"This invitation grants superuser access. Accept it to set a password for the "
+"administration sign-in page."
+msgstr ""
+
+#, python-format
+msgid "Create a superuser account for %(invited_email)s."
+msgstr ""
 
 msgid "Widgets"
 msgstr ""
@@ -19196,13 +19888,18 @@ msgstr ""
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Pašalinti mano paskyrą"
+
 msgid "I understand the consequences, delete this workspace"
 msgstr ""
 
 #, python-format
 msgid ""
-"This action cannot be undone. This will permanently delete the %(object)s "
-"workspace and all related workspace data."
+"This action cannot be undone. This will permanently delete the "
+"%(workspace_label)s workspace and all related workspace data."
 msgstr ""
 
 msgid ""
@@ -20157,6 +20854,13 @@ msgstr ""
 msgid "Update quality checks"
 msgstr ""
 
+#, fuzzy
+#| msgid "Status of repositories"
+msgid ""
+"There appears to be an ongoing operation on the repository. Please try again "
+"later."
+msgstr "Saugyklų būsena"
+
 msgid "Administrators"
 msgstr ""
 
@@ -20335,6 +21039,11 @@ msgstr ""
 msgid "Inexistent files."
 msgstr ""
 
+#, fuzzy
+#| msgid "Translation status"
+msgid "The GitLab connection needs attention."
+msgstr "Vertimų būsena"
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -20482,6 +21191,11 @@ msgstr ""
 msgid ""
 "Automatic translation skipped some translations because no other source "
 "components were available."
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains too many saved searches."
 msgstr "Stebimi vertimai"
 
 msgid "The checksum has to be exactly 16 hexadecimal characters."
@@ -20734,10 +21448,23 @@ msgid ""
 "%(source)s."
 msgstr ""
 
+msgid "A glossary proposal references an invalid target language."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The backup contains duplicate glossary term proposals."
+msgstr "Stebimi vertimai"
+
 msgid ""
 "Repository scan order does not match the duplicate translations in the "
 "preview."
 msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Stebimi vertimai"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -20777,6 +21504,15 @@ msgstr[3] ""
 msgid "%d string was left unchanged because the edited text would be too long."
 msgid_plural ""
 "%d strings were left unchanged because the edited text would be too long."
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+msgstr[3] ""
+
+#, python-format
+msgid "%d string was left unchanged because it changed after the preview."
+msgid_plural ""
+"%d strings were left unchanged because they changed after the preview."
 msgstr[0] ""
 msgstr[1] ""
 msgstr[2] ""
@@ -20877,10 +21613,6 @@ msgstr[1] "Pridėti naują asociaciją"
 msgstr[2] "Pridėti naują asociaciją"
 msgstr[3] "Pridėti naują asociaciją"
 
-#. Translators: Translation context for Gettext
-msgid "Context"
-msgstr ""
-
 #, fuzzy
 #| msgid "Backups"
 msgid "Backup file"
@@ -20974,6 +21706,15 @@ msgstr "Saugumas"
 msgid "Actionable by me"
 msgstr ""
 
+#, python-format
+msgid "Enter at most %d exclusion expressions."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Watched translations"
+msgid "Line %(line)d: %(error)s"
+msgstr "Stebimi vertimai"
+
 #, fuzzy
 #| msgid "New password confirmation"
 msgid "Discovery configuration"
@@ -20983,6 +21724,10 @@ msgstr "Pakartotinai įveskite naują slaptažodį"
 #| msgid "Register email"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "El. pašto adreso užregistravimas"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -21009,6 +21754,27 @@ msgid ""
 "The file mask used for discovery is too complex and took too long to "
 "evaluate."
 msgstr "Stebimi vertimai"
+
+msgid "Component discovery stopped after too many path filter comparisons."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The discovery path filter took too long to evaluate."
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Could not detect translation files in the repository."
+msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Your account has been removed."
+msgid "Translation discovery reached a resource limit."
+msgstr "Jūsų paskyra pašalinta."
+
+msgid "Multiple detected components use the same file mask."
+msgstr ""
 
 #, python-format
 msgid ""
@@ -22029,6 +22795,9 @@ msgstr "Stebimi vertimai"
 msgid "You do not have permission to edit this project."
 msgstr "Stebimi vertimai"
 
+msgid "The target project's billing plan does not allow restricted components."
+msgstr ""
+
 #, fuzzy
 #| msgid "Watched translations"
 msgid "ZIP file containing translations"
@@ -22074,11 +22843,6 @@ msgid ""
 "Translation reviews are required for approved-only commit policy. Please "
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
-
-#, fuzzy
-#| msgid "API access"
-msgid "Access"
-msgstr "Prieiga su API"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -22195,6 +22959,11 @@ msgstr ""
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -22413,6 +23182,10 @@ msgstr "Stebimi projektai"
 msgid "A saved search with this name already exists."
 msgstr "Vertimų būsena"
 
+#, python-format
+msgid "You can save at most %d searches in each scope."
+msgstr ""
+
 #, fuzzy, python-format
 #| msgid "Manage roles"
 msgid "Limit languages for %(team)s"
@@ -22531,6 +23304,11 @@ msgid ""
 "and Custom projects. Public and Protected projects are always publicly "
 "shared regardless of this setting."
 msgstr ""
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Finish repository recovery before moving the repository."
+msgstr "Saugyklų būsena"
 
 #, fuzzy
 #| msgid "Translation status"
@@ -22886,8 +23664,15 @@ msgctxt "Change origin tooltip"
 msgid "Created by Weblate without a recorded initiating request."
 msgstr ""
 
-msgid "Source needs review"
-msgstr ""
+#, fuzzy
+#| msgid "Delete this account"
+msgid "General comment"
+msgstr "Panaikinti šią paskyrą"
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Source issue"
+msgstr "Pridėti naują asociaciją"
 
 msgid "Merge"
 msgstr ""
@@ -23226,6 +24011,14 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Special characters"
+msgid "Review new source terms"
+msgstr "Specialialieji rašmenys"
+
+msgid "Require review of new source terms proposed by glossary contributors."
+msgstr ""
+
+#, fuzzy
 #| msgid "Glossary"
 msgid "Glossary color"
 msgstr "Aiškinamasis žodynas"
@@ -23256,14 +24049,13 @@ msgid "The linked repository path is ambiguous."
 msgstr "Vertimų būsena"
 
 msgid ""
-"Could not verify the SSH host key. Please add it on the SSH page in the "
-"admin interface."
+"The SSH host key for the repository has changed. A server administrator must "
+"verify the new fingerprint before replacing the stored host key."
 msgstr ""
 
 msgid ""
-"The SSH host key for the repository has changed. Verify the new fingerprint, "
-"remove the stored host key, and add the new one on the SSH page in the admin "
-"interface."
+"Could not verify the SSH host key. A server administrator must verify and "
+"add it."
 msgstr ""
 
 msgid ""
@@ -23399,6 +24191,11 @@ msgstr ""
 msgid "Invalid link to a Weblate project, cannot link it to itself!"
 msgstr ""
 
+msgid ""
+"Other components already link to this repository. Update those links before "
+"linking this component."
+msgstr ""
+
 #, fuzzy
 #| msgid "Permissions"
 msgid "Repository path for this component is not valid."
@@ -23468,6 +24265,11 @@ msgstr ""
 #, fuzzy, python-format
 #| msgid "Watched translations"
 msgid "Could not parse translation base file: %s"
+msgstr "Stebimi vertimai"
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Could not validate the file mask against the base file."
 msgstr "Stebimi vertimai"
 
 #, python-brace-format
@@ -23942,6 +24744,11 @@ msgid "The uploaded file contains a string that is too long: %s"
 msgstr "Stebimi vertimai"
 
 #, fuzzy, python-format
+#| msgid "The uploaded file is not valid user data: %s"
+msgid "The uploaded file contains an invalid key %(key)s: %(error)s"
+msgstr "Įkeltas failas nėra netinkamas naudotojo duomenys: %s."
+
+#, fuzzy, python-format
 #| msgid "Permissions"
 msgid "%d string could not be propagated to all components."
 msgid_plural "%d strings could not be propagated to all components."
@@ -23985,11 +24792,6 @@ msgstr ""
 #| msgid "Watched translations"
 msgid "Could not add the translation to %(language)s: %(reason)s"
 msgstr "Stebimi vertimai"
-
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied."
-msgstr "Neturite leidimo"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -24043,11 +24845,6 @@ msgid ""
 "The review state of this string has changed from %(previous)s to %(current)s "
 "while you were editing it. Reload the editor and review your changes before "
 "saving."
-msgstr ""
-
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
 msgstr ""
 
 #, fuzzy
@@ -24200,11 +24997,6 @@ msgid "Keep the existing number of nonempty source forms."
 msgstr ""
 
 #, fuzzy
-#| msgid "Your account has been removed."
-msgid "A translation key is required."
-msgstr "Jūsų paskyra pašalinta."
-
-#, fuzzy
 #| msgid "Watched translations"
 msgid "Could not find the string in the translation file."
 msgstr "Stebimi vertimai"
@@ -24313,15 +25105,15 @@ msgstr[3] ""
 msgid "Bulk edit parameters are no longer valid."
 msgstr ""
 
-#, python-format
-msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
-msgstr ""
-
 #, fuzzy
 #| msgctxt "Notification name"
 #| msgid "License was changed"
 msgid "The target or permissions changed."
 msgstr "Licencija buvo pakeista"
+
+#, python-format
+msgid "Bulk edit failed after processing %(count)d strings: %(error)s"
+msgstr ""
 
 #, python-format
 msgid ""
@@ -24623,6 +25415,11 @@ msgstr "Pridėti naują asociaciją"
 msgid "Join the translation."
 msgstr "Klonuoti į vertimą"
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "You do not have permission to introduce source terms."
+msgstr "Stebimi vertimai"
+
 msgid "Source upload is only supported on the source language."
 msgstr ""
 
@@ -24632,6 +25429,11 @@ msgid ""
 msgstr ""
 
 msgid "Update source strings upload is not supported with this format."
+msgstr ""
+
+msgid ""
+"Variant regular expressions support only literal text, non-overlapping "
+"parenthesized alternatives, and optional start or end anchors."
 msgstr ""
 
 msgid "File mask does not contain * as a language placeholder!"
@@ -24781,11 +25583,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Translation notifications"
-msgid "User not found."
-msgstr "Pranešimai apie vertimus"
 
 #, fuzzy
 #| msgid "Watched translations"
@@ -24982,21 +25779,16 @@ msgid "Comment has been resolved."
 msgstr "Jūsų paskyra pašalinta."
 
 #, fuzzy
-#| msgid "Status of repositories"
-msgid ""
-"Could not add the string because another background operation is in "
-"progress. Please try again later."
-msgstr "Saugyklų būsena"
-
-#, fuzzy
 #| msgid "Translation status"
 msgid "New string has been added."
 msgstr "Vertimų būsena"
 
 #, fuzzy
-#| msgid "Translation status"
-msgid "The component is busy. Please try again."
-msgstr "Vertimų būsena"
+#| msgid "Status of repositories"
+msgid ""
+"Could not add the string because another background operation is in "
+"progress. Please try again later."
+msgstr "Saugyklų būsena"
 
 #, fuzzy
 #| msgid "Add new association"
@@ -25030,13 +25822,6 @@ msgstr ""
 #, fuzzy
 #| msgid "Status of repositories"
 msgid "Another repository operation is already in progress."
-msgstr "Saugyklų būsena"
-
-#, fuzzy
-#| msgid "Status of repositories"
-msgid ""
-"There appears to be an ongoing operation on the repository. Please try again "
-"later."
 msgstr "Saugyklų būsena"
 
 #, fuzzy
@@ -25239,6 +26024,14 @@ msgstr "Kalbos kodas"
 msgid "A language in the category was removed."
 msgstr "Kalbos kodas"
 
+msgid "Could not organize this component because its settings are invalid."
+msgstr ""
+
+#, fuzzy
+#| msgid "Information"
+msgid "Open component settings"
+msgstr "Informacija"
+
 #, python-format
 msgid ""
 "Could not change %(obj)s due to an outstanding issue in its settings: "
@@ -25406,6 +26199,12 @@ msgstr "Stebimi vertimai"
 msgid ""
 "ADMINS entry %(index)d is not a valid SMTP recipient. Use a plain e-mail "
 "address or quote the display name."
+msgstr ""
+
+msgid ""
+"uWSGI is configured to launch Weblate's Python helpers with the uWSGI "
+"executable. Set py-executable to the absolute path to your virtual "
+"environment's bin/python and restart uWSGI."
 msgstr ""
 
 msgid "Borg completed with warnings without any output."
@@ -26105,6 +26904,11 @@ msgid ""
 "Unable to download asset from the provided URL (HTTP status code: %(code)s)."
 msgstr ""
 
+#, fuzzy
+#| msgid "Watched translations"
+msgid "Regular expression is too complex."
+msgstr "Stebimi vertimai"
+
 msgid "Search query is too complex."
 msgstr ""
 
@@ -26429,6 +27233,16 @@ msgstr "Komponentų atradimas"
 #| msgid "Not available"
 msgid "Customer care is currently unavailable."
 msgstr "Neprieinama"
+
+msgid ""
+"Customer care rejected this e-mail address. Please check it or enter another "
+"address."
+msgstr ""
+
+#, fuzzy
+#| msgid "Watched translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Stebimi vertimai"
 
 #, fuzzy, python-brace-format
 #| msgid "Watched translations"
@@ -26852,6 +27666,19 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Your name"
+msgid "Application ID"
+msgstr "Jūsų vardas"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Language code"
+msgid "Enter a valid GitLab host."
+msgstr "Kalbos kodas"
+
+#, fuzzy
 #| msgid "Status of repositories"
 msgid "This will force push changes to the upstream repository."
 msgstr "Saugyklų būsena"
@@ -26994,6 +27821,104 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Group access token"
+msgstr "Versijos"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Jūsų asmeninis API raktas"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Aktyvacijos žetonas"
+
+#, fuzzy
+#| msgid "API access"
+msgid "Revoked"
+msgstr "„API“ prieiga"
+
+#, fuzzy
+#| msgid "New password confirmation"
+msgid "GitLab (via Weblate integration)"
+msgstr "Pakartotinai įveskite naują slaptažodį"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Your name"
+msgid "GitLab application saved."
+msgstr "Jūsų vardas"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "GitLab application credentials removed."
+msgstr "Vertimų būsena"
+
+#, fuzzy
+#| msgid "Authentication has been cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Prisijungimas atšauktas."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Account removal"
+msgid "GitLab account removed."
+msgstr "Paskyros panaikinimas"
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Saugyklų būsena"
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "This GitLab connection already exists."
+msgstr "Vertimų būsena"
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Ši paskyra neaktyvi."
+
+#, fuzzy
+#| msgid "Add new association"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Pridėti naują asociaciją"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Recent changes"
+msgid "Repository list refreshed."
+msgstr "Paskiausi pakeitimai"
 
 #, fuzzy
 #| msgid "Status of repositories"
@@ -27193,6 +28118,9 @@ msgstr ""
 msgid "No validated SSH addresses available."
 msgstr "Neprieinama/-s"
 
+msgid "SSH host key scan timed out."
+msgstr ""
+
 #, fuzzy
 #| msgid "Status of repositories"
 msgid "Could not read stored host keys."
@@ -27212,6 +28140,11 @@ msgstr "Saugyklų būsena"
 msgid ""
 "Removed host key for %(host)s with fingerprint %(fingerprint)s (%(keytype)s)."
 msgstr ""
+
+#, fuzzy
+#| msgid "Status of repositories"
+msgid "Could not determine the effective SSH destination in time."
+msgstr "Saugyklų būsena"
 
 #, fuzzy, python-format
 #| msgid "Add new association"
@@ -27828,6 +28761,14 @@ msgstr ""
 msgid "Weblate status"
 msgstr "Weblate kalbos"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Sugeneruoti"
+
+msgid "Maintenance"
+msgstr ""
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -27955,6 +28896,11 @@ msgid "Workspace created."
 msgstr "Komponentų sąrašas"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Workspace name"
+msgstr "Kalbos, į kurias verčiate"
+
+#, fuzzy
 #| msgid "Weblate languages"
 msgid "Weblate workspaces"
 msgstr "Weblate kalbos"
@@ -27970,14 +28916,22 @@ msgid "The workspace name does not match the one marked for removal!"
 msgstr "Šis pažymėtojas nesutampa su pažymėtu pašalinimui!"
 
 #, fuzzy
+#| msgid "Translated languages"
+msgid "Name workspace automatically"
+msgstr "Kalbos, į kurias verčiate"
+
+msgid ""
+"Use the billing customer name or the name of the workspace’s sole project if "
+"it is public."
+msgstr ""
+
+msgid "In manual mode, leave blank to display the workspace UUID."
+msgstr ""
+
+#, fuzzy
 #| msgid "Project / Component"
 msgid "Inherited component defaults"
 msgstr "Projektas / komponentas"
-
-#, fuzzy
-#| msgid "Translated languages"
-msgid "Workspace name"
-msgstr "Kalbos, į kurias verčiate"
 
 #, fuzzy
 #| msgid "Translation notifications"
@@ -28025,6 +28979,11 @@ msgstr ""
 #| msgid "Translation status"
 msgid "The workspace has been removed."
 msgstr "Vertimų būsena"
+
+#, fuzzy
+#~| msgid "Translation notifications"
+#~ msgid "User not found."
+#~ msgstr "Pranešimai apie vertimus"
 
 #~ msgid "Delete entry"
 #~ msgstr "Ištrinti įrašą"
@@ -28296,9 +29255,6 @@ msgstr "Vertimų būsena"
 #~ msgid "Configure component"
 #~ msgstr "Projektas / komponentas"
 
-#~ msgid "Report issue"
-#~ msgstr "Pranešti apie nesklandumą"
-
 #, fuzzy
 #~| msgid "Recent changes"
 #~ msgid "Repository hook matched inexactly."
@@ -28402,11 +29358,6 @@ msgstr "Vertimų būsena"
 #~| msgid "You can not remove yourself!"
 #~ msgid "You cannot remove yourself."
 #~ msgstr "Jūs negalite pašalinti šio patys!"
-
-#, fuzzy
-#~| msgid "API access"
-#~ msgid "Revoke access"
-#~ msgstr "„API“ prieiga"
 
 #, fuzzy
 #~| msgid "Project / Component"
@@ -28708,11 +29659,6 @@ msgstr "Vertimų būsena"
 #~ msgstr "Pridėti naują asociaciją"
 
 #, fuzzy
-#~| msgid "Add new association"
-#~ msgid "Approved string"
-#~ msgstr "Pridėti naują asociaciją"
-
-#, fuzzy
 #~| msgctxt "Plural type"
 #~| msgid "Arabic languages"
 #~ msgid "New language"
@@ -28872,11 +29818,6 @@ msgstr "Vertimų būsena"
 #~ msgstr "Komponentų sąrašas"
 
 #, fuzzy
-#~| msgid "Account activity"
-#~ msgid "Daily activity"
-#~ msgstr "Paskyros aktyvumas"
-
-#, fuzzy
 #~| msgid "Component list"
 #~ msgid "Number of components"
 #~ msgstr "Komponentų sąrašas"
@@ -29028,11 +29969,6 @@ msgstr "Vertimų būsena"
 #~| msgid "Component list"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Komponentų sąrašas"
-
-#, fuzzy
-#~| msgid "Versions"
-#~ msgid "Project access control"
-#~ msgstr "Versijos"
 
 #, fuzzy
 #~| msgid "Translation status"
@@ -29506,9 +30442,6 @@ msgstr "Vertimų būsena"
 
 #~ msgid "Herero"
 #~ msgstr "hererų"
-
-#~ msgid "Interlingua"
-#~ msgstr "tarpinė"
 
 #~ msgid "Indonesian"
 #~ msgstr "indoneziečių"

@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
 
+from weblate.checks.parser import FlagLimitError
 from weblate.trans.forms import ContextForm, MatrixLanguageForm, UnitFlagsForm
 from weblate.trans.models import Component, Unit
 from weblate.trans.util import redirect_next, render
@@ -47,6 +48,20 @@ def check_context_permissions(user: User, unit: Unit, *, include_flags: bool) ->
         raise PermissionDenied
     if include_flags and not user.has_perm("meta:unit.flag", unit.translation):
         raise PermissionDenied
+
+
+def get_updated_flags(target: Unit, action: str, flag: str) -> tuple[str, str]:
+    """Return the updated flags and any error preventing the change."""
+    flags = target.get_unit_flags()
+    if action == "removeflag":
+        flags.remove(flag)
+    else:
+        flags.merge(flag)
+    try:
+        extra_flags = flags.format_for_storage()
+    except FlagLimitError:
+        return target.extra_flags, FlagLimitError.get_message()
+    return extra_flags, target.get_flag_action_error(action, flag, extra_flags)
 
 
 @require_POST
@@ -89,13 +104,8 @@ def edit_context(request: AuthenticatedHttpRequest, pk):
             for item in targets
         ):
             raise PermissionDenied
-        flags = target.get_unit_flags()
-        if action == "removeflag":
-            flags.remove(flag)
-        else:
-            flags.merge(flag)
-        extra_flags = flags.format()
-        if reason := target.get_flag_action_error(action, flag, extra_flags):
+        extra_flags, reason = get_updated_flags(target, action, flag)
+        if reason:
             messages.error(request, reason)
             return redirect_next(request.POST.get("next"), unit.get_absolute_url())
         target.update_extra_flags(extra_flags, request.user)
@@ -106,7 +116,7 @@ def edit_context(request: AuthenticatedHttpRequest, pk):
             unit.store_old_unit(unit)
             flags = unit.get_unit_flags()
             flags.remove(flag)
-            unit.update_extra_flags(flags.format(), request.user)
+            unit.update_extra_flags(flags.format_for_storage(), request.user)
     elif "edit_flags" in request.POST:
         if not any(
             request.user.has_perm("meta:unit.flag", item.translation)

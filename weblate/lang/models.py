@@ -76,6 +76,9 @@ validate_language_code = RegexValidator(
     regex=LANGUAGE_CODE_RE,
     message=gettext_lazy("Enter a valid language code."),
 )
+LANGUAGE_IN_USE_MESSAGE = gettext_lazy(
+    "Remove the language from components and settings before deleting it."
+)
 
 
 def get_plural_type(base_code: str, plural_formula: str) -> int:
@@ -1002,6 +1005,10 @@ class LanguageManager(models.Manager.from_queryset(LanguageQuerySet)):
             invitation.limit_languages.add(target)
             invitation.limit_languages.remove(source)
 
+        from weblate.machinery.models import move_target_language_limits  # ruff: ignore[import-outside-top-level]
+
+        move_target_language_limits(source.code, target.code, using=self.db)
+
         for setting in duplicate_settings:
             setting.delete()
         for setting in settings_to_move:
@@ -1303,6 +1310,8 @@ class Language(models.Model, CacheKeyMixin):
         # This can be expensive as it fetches all the objects from the database.
         collector = NestedObjects(self.__class__.objects.db)
         collector.collect([self])
+        if collector.protected:
+            return False
 
         for nodes in collector.edges.values():
             for node in nodes:

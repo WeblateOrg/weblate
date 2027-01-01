@@ -28,6 +28,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 from pyparsing import (
     CaselessKeyword,
+    OneOrMore,
     OpAssoc,
     Optional,
     ParseException,
@@ -121,6 +122,9 @@ MAX_PARSED_QUERY_CLAUSES = 64
 MAX_PARSED_QUERY_SIZE = 1024
 MAX_SEARCH_QUERY_LENGTH = 2048
 MAX_SEARCH_QUERY_TERMS = 128
+MAX_SEARCH_NESTING = 10
+MAX_SEARCH_GROUPS = 64
+MAX_SEARCH_NEGATIONS = 16
 
 
 @dataclass(slots=True)
@@ -240,7 +244,7 @@ class ParsedQuery:
         return ParsedQuery.from_query(~self.materialize(), size=self.size)
 
 
-def build_parser(term_expression: type[BaseTermExpr]) -> ParserElement:
+def build_parser(term_expression: type[BaseTermExpr] | None) -> ParserElement:
     """Build parsing grammar."""
     # The recursive infix grammar can backtrack exponentially without memoization.
     ParserElement.enable_packrat()
@@ -271,6 +275,13 @@ def build_parser(term_expression: type[BaseTermExpr]) -> ParserElement:
 
     # Single term, either field specific or not
     term = (field + operator + (date_range | string)) | string
+    if term_expression is None:
+        # Scan the same tokens without entering the recursive infix grammar.
+        # Parentheses inside quoted literals and words belong to their term.
+        term.set_parse_action(lambda: "term")
+        return Optional(
+            OneOrMore(op_not | op_and | CaselessKeyword("OR") | "(" | ")" | term)
+        )
     term.add_parse_action(term_expression)
 
     # Multi term with or without operator
@@ -1492,6 +1503,7 @@ PARSERS: dict[SearchParser, ParserElement] = {
     "superuser": build_parser(SuperuserUserTermExpr),
     "screenshot": build_parser(ScreenshotTermExpr),
 }
+STRUCTURE_PARSER = build_parser(None)
 PARSER_LOCK = threading.Lock()
 
 
@@ -1557,6 +1569,27 @@ def parser_annotations(
     return result
 
 
+def check_search_structure(text: str) -> None:
+    """Bound recursive work before entering the shared infix parser."""
+    depth = groups = negations = 0
+    for part in STRUCTURE_PARSER.parse_string(text, parse_all=True):
+        if part == "(":
+            depth += 1
+            groups += 1
+        elif part == ")":
+            depth = max(0, depth - 1)
+        elif part.upper() == "NOT":
+            negations += 1
+        else:
+            negations = 0
+        if (
+            depth > MAX_SEARCH_NESTING
+            or groups > MAX_SEARCH_GROUPS
+            or negations > MAX_SEARCH_NEGATIONS
+        ):
+            raise SearchQueryError(gettext("Search query is too complex."))
+
+
 def parse_string(text: str, parser: SearchParser) -> ParseResults:
     if len(text) > MAX_SEARCH_QUERY_LENGTH:
         raise SearchQueryError(gettext("Search query is too long."))
@@ -1564,7 +1597,10 @@ def parse_string(text: str, parser: SearchParser) -> ParseResults:
         raise SearchQueryError(gettext("Invalid character in the query string"))
     with PARSER_LOCK:
         try:
+            check_search_structure(text)
             parsed = PARSERS[parser].parse_string(text, parse_all=True)
+        except RecursionError as error:
+            raise SearchQueryError(gettext("Search query is too complex.")) from error
         except ParseException as error:
             raise SearchQueryError(
                 gettext("Failed to parse the query string: {}").format(error)

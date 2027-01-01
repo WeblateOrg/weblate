@@ -47,8 +47,8 @@ from weblate.trans.models import (
     Suggestion,
     Translation,
 )
+from weblate.trans.models.alert import filter_visible_alerts
 from weblate.utils.errors import report_error
-from weblate.utils.markdown import get_mention_users
 from weblate.utils.ratelimit import rate_limit_notify
 from weblate.utils.site import get_site_domain, get_site_url
 from weblate.utils.stats import iter_prefetch_stats, prefetch_stats
@@ -1282,11 +1282,7 @@ class MentionCommentNotificaton(Notification):
             project,
             component,
             translation,
-            list(
-                get_mention_users(cast("Comment", change.comment).comment).values_list(
-                    "id", flat=True
-                )
-            ),
+            list(cast("Comment", change.comment).mentions.values()),
         )
 
 
@@ -1497,6 +1493,16 @@ class NewAlertNotificaton(Notification):
     required_attr = "alert"
     wide_alert_deduplication_window = timedelta(minutes=5)
 
+    def missing_required_attrs(self, change: Change | None) -> bool:
+        # Every alert belongs to a component, but the digest loads the alert
+        # with the change. A concurrent deletion can remove the component
+        # before the separate prefetch query loads it.
+        return (
+            super().missing_required_attrs(change)
+            or change is None
+            or change.component is None
+        )
+
     def has_canonical_event(self, change: Change, component: Component) -> bool:
         return Change.objects.filter(
             action=change.action,
@@ -1521,8 +1527,10 @@ class NewAlertNotificaton(Notification):
                 continue
             target = cast("Component", change.component)
             user = subscription.user
-            if alert.severity >= AlertSeverity.WARNING and alert.obj.can_user_act(
-                user, target
+            if (
+                alert.severity >= AlertSeverity.WARNING
+                and alert.obj.can_user_act(user, target)
+                and filter_visible_alerts([alert], user)
             ):
                 yield subscription
 
@@ -1533,8 +1541,10 @@ class NewAlertNotificaton(Notification):
             # Alert was removed meanwhile
             return False
         component = cast("Component", change.component)
-        if alert.severity < AlertSeverity.WARNING or not alert.obj.can_user_act(
-            user, component
+        if (
+            alert.severity < AlertSeverity.WARNING
+            or not alert.obj.can_user_act(user, component)
+            or not filter_visible_alerts([alert], user)
         ):
             return True
         if alert.obj.link_wide:

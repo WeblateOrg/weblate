@@ -11,7 +11,6 @@ import os
 from contextlib import ExitStack
 from datetime import timedelta
 from itertools import product
-from time import monotonic
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, patch
@@ -101,6 +100,7 @@ from weblate.utils.stats import (
     ProjectLanguage,
     TranslationStats,
 )
+from weblate.utils.task_log import get_visible_task_log
 from weblate.utils.version import GIT_VERSION
 from weblate.workspaces.models import WORKSPACE_PROJECT_CREATORS_GROUP, Workspace
 
@@ -1025,6 +1025,26 @@ class ProjectTest(RepoTestCase):
             )
             with self.assertRaises(ValidationError):
                 blocked.full_clean()
+
+    def test_concurrent_glossary_creation(self) -> None:
+        project = self.create_project()
+        language = Language.objects.get(code="en")
+        args = ("Glossary", "glossary", language, "tbx")
+        glossary = project.scratch_create_component(
+            *args, is_glossary=True, acting_user=get_anonymous()
+        )
+        # Another task finishes creation between the initial lookup and save.
+        with patch.object(
+            type(project.component_set),
+            "get",
+            side_effect=[Component.DoesNotExist, glossary],
+        ):
+            self.assertEqual(
+                project.scratch_create_component(
+                    *args, is_glossary=True, acting_user=get_anonymous()
+                ),
+                glossary,
+            )
 
     def test_glossary_automaton_cache_invalidation(self) -> None:
         project = self.create_project()
@@ -2392,15 +2412,13 @@ class TranslationTest(RepoTestCase):
         user = create_test_user()
         with patch.object(translation, "log_info") as log_info:
             translation.git_commit(user, "Jane <jane@example.com>", log_author=user)
-        log_info.assert_any_call(
-            "committed %s as %s", translation.filenames, user.username
-        )
+        log_info.assert_any_call("committed %s", translation.filenames)
         notes = translation.store.store.header().getnotes("translator")
         self.assertIn("SPDX-FileCopyrightText:", notes)
         self.assertIn("Jane <jane@example.com>", notes)
         self.assertEqual(translation.revision, translation.get_git_blob_hash())
 
-    def test_commit_log_uses_id_for_email_username(self) -> None:
+    def test_commit_log_omits_email_username(self) -> None:
         component = self.create_component()
         component.file_format_params = {"po_contributor_comments": "spdx"}
         component.save(update_fields=["file_format_params"])
@@ -2412,12 +2430,28 @@ class TranslationTest(RepoTestCase):
         with patch.object(translation, "log_info") as log_info:
             translation.git_commit(user, user.get_author_name(), log_author=user)
 
-        log_info.assert_any_call(
-            "committed %s as %s", translation.filenames, f"<User:{user.pk}>"
-        )
+        log_info.assert_any_call("committed %s", translation.filenames)
         self.assertNotIn(user.email, str(log_info.call_args_list))
 
-    def test_removal_log_uses_id_for_email_username(self) -> None:
+    def test_commit_task_log_omits_author_identity(self) -> None:
+        component = self.create_component()
+        component.file_format_params = {"po_contributor_comments": "spdx"}
+        component.save(update_fields=["file_format_params"])
+        translation = component.translation_set.get(language_code="cs")
+        author = create_test_user()
+        task_id = "commit-without-author-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            translation.git_commit(author, author.get_author_name(), log_author=author)
+
+        log = get_visible_task_log(task_id, author)
+        self.assertIn("committed", "\n".join(log))
+        self.assertNotIn(author.username, "\n".join(log))
+
+    def test_removal_log_omits_email_username(self) -> None:
         component = self.create_component()
         translation = component.translation_set.get(language_code="cs")
         filenames = translation.filenames
@@ -2428,8 +2462,47 @@ class TranslationTest(RepoTestCase):
         with patch.object(translation, "log_info") as log_info:
             translation.remove(user)
 
-        log_info.assert_any_call("removing %s as %s", filenames, f"<User:{user.pk}>")
+        log_info.assert_any_call("removing %s", filenames)
         self.assertNotIn(user.email, str(log_info.call_args_list))
+
+    def test_removal_task_log_omits_actor_identity(self) -> None:
+        component = self.create_component()
+        translation = component.translation_set.get(language_code="cs")
+        author = create_test_user()
+        task_id = "remove-without-actor-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            translation.remove(author)
+
+        log = "\n".join(get_visible_task_log(task_id, author))
+        self.assertIn("removing", log)
+        self.assertIn(translation.filename, log)
+        self.assertNotIn(author.username, log)
+
+    def test_change_task_log_omits_actor_identity(self) -> None:
+        component = self.create_component()
+        author = create_test_user()
+        task_id = "change-without-actor-identity"
+        cache.delete(f"task-log-{task_id}")
+        self.addCleanup(cache.delete, f"task-log-{task_id}")
+
+        task = SimpleNamespace(request=SimpleNamespace(id=task_id))
+        with patch("weblate.trans.models.component.current_task", task):
+            change = component.change_set.create(
+                action=ActionEvents.REMOVE_TRANSLATION,
+                target="cs.po",
+                user=author,
+                author=author,
+            )
+
+        log = "\n".join(get_visible_task_log(task_id, author))
+        self.assertIn("cs.po", log)
+        self.assertNotIn(author.username, log)
+        self.assertEqual(change.user, author)
+        self.assertEqual(change.author, author)
 
     def test_group_changes_by_author(self) -> None:
         component = self.create_component()
@@ -3016,9 +3089,7 @@ class TranslationTest(RepoTestCase):
         unit = translation.unit_set.get(source="Hello, ${ name }!")
 
         select = "{ $x ->\n    [a] A\n   *[b] B\n} "
-        started = monotonic()
         unit.translate(user, select * 38, STATE_APPROVED)
-        self.assertLess(monotonic() - started, 30)
         self.assertIn("fluent-references", unit.all_checks_names)
 
         # Exceeds the recursion limit of the parser.

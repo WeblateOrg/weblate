@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import update_session_auth_hash
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Q
@@ -25,11 +24,18 @@ from django_otp import DEVICE_ID_SESSION_KEY
 from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from django_otp_webauthn.helpers import WebAuthnHelper
-from django_otp_webauthn.models import WebAuthnCredential
+from django_otp_webauthn.models import WebAuthnCredential, WebAuthnUserHandle
 from rest_framework.authtoken.models import Token
 from social_django.models import Code
 
-from weblate.accounts.models import AccountActivity, AuditLog, VerifiedEmail
+from weblate.accounts.models import (
+    AccountActivity,
+    AuditLog,
+    LegacySession,
+    Profile,
+    UserSession,
+    VerifiedEmail,
+)
 from weblate.auth.audit import audit_actor, lock_teams_for_audit
 from weblate.auth.models import (
     BOT_NOREPLY_EMAIL_SUFFIX,
@@ -107,6 +113,14 @@ def has_recent_sensitive_verification(request: AuthenticatedHttpRequest) -> bool
         return False
     if user.profile.has_2fa:
         return has_recent_second_factor(request)
+    return has_recent_first_factor_verification(request)
+
+
+def has_recent_first_factor_verification(
+    request: AuthenticatedHttpRequest, *, invitation: bool = False
+) -> bool:
+    """Check the account and lifetime of a first-factor verification."""
+    user = request.user
     grant = request.session.get(SESSION_SENSITIVE_FACTOR_GRANT)
     if not isinstance(grant, dict):
         return False
@@ -116,16 +130,21 @@ def has_recent_sensitive_verification(request: AuthenticatedHttpRequest) -> bool
         and not isinstance(timestamp, bool)
         and timestamp <= int(time.time())
         and timestamp + FIRST_FACTOR_VERIFY_SECONDS >= int(time.time())
+        and (not invitation or grant.get("invitation") is True)
         and grant.get("user") == user.pk
         and grant.get("hash") == user.get_session_auth_hash()
     )
 
 
 def grant_sensitive_verification(
-    request: AuthenticatedHttpRequest, *, user: User | None = None
+    request: AuthenticatedHttpRequest,
+    *,
+    user: User | None = None,
+    invitation: bool = False,
 ) -> None:
     user = user or request.user
     request.session[SESSION_SENSITIVE_FACTOR_GRANT] = {
+        "invitation": invitation,
         "user": user.pk,
         "hash": user.get_session_auth_hash(),
         "time": int(time.time()),
@@ -404,33 +423,43 @@ def _anonymize_user(
     ).delete_scope(scope_query, delete_legacy=False)
     Memory.objects.filter(legacy_user=user, scopes__isnull=True).delete()
 
-    # Clear subscriptions
+    # Anonymization retains the user, so these relations do not cascade.
     user.subscription_set.all().delete()
-    user.profile.watched.clear()
+    user.savedsearch_set.all().delete()
+    user.invitation_set.all().delete()
+    clear_private_profile(user)
 
-    # Cleanup profile
+    delete_api_tokens(user)
+    StaticDevice.objects.filter(user=user).delete()
+    TOTPDevice.objects.filter(user=user).delete()
+    WebAuthnCredential.objects.filter(user=user).delete()
+    WebAuthnUserHandle.objects.filter(user=user).delete()
+    UserSession.objects.filter(user=user).delete()
+    LegacySession.objects.filter(user=user).delete()
+    AccountActivity.objects.filter(user=user).delete()
+
+
+def clear_private_profile(user: User) -> None:
     try:
         profile = user.profile
     except ObjectDoesNotExist:
-        pass
-    else:
-        profile.website = ""
-        profile.contact = ""
-        profile.liberapay = ""
-        profile.fediverse = ""
-        profile.codesite = ""
-        profile.github = ""
-        profile.twitter = ""
-        profile.linkedin = ""
-        profile.location = ""
-        profile.company = ""
-        profile.public_email = ""
-        profile.commit_email = ""
-        profile.save()
+        return
 
-    # Delete API tokens
-    delete_api_tokens(user)
-    AccountActivity.objects.filter(user=user).delete()
+    profile.watched.clear()
+    profile.languages.clear()
+    profile.secondary_languages.clear()
+
+    # Retain contribution statistics and the profile linked to historical work.
+    defaults = Profile()
+    retained = {"user", "suggested", "translated", "uploaded", "commented"}
+    fields = [
+        field.attname
+        for field in Profile._meta.concrete_fields  # ruff: ignore[private-member-access]
+        if not field.primary_key and field.name not in retained
+    ]
+    for name in fields:
+        setattr(profile, name, getattr(defaults, name))
+    profile.save(update_fields=fields)
 
 
 def lock_user(
@@ -482,21 +511,6 @@ def invalidate_reset_codes(user=None, entries=None, emails=None) -> None:
         Code.objects.alias(normalized_email=email_key_expression("email")).filter(
             email_query
         ).delete()
-
-
-def cycle_session_keys(request: AuthenticatedHttpRequest, user: User) -> None:
-    """
-    Cycle session keys.
-
-    Updating the password logs out all other sessions for the user
-    except the current one and change key for current session.
-    """
-    # Change unusable password hash to be able to invalidate other sessions
-    if not user.has_usable_password():
-        user.set_unusable_password()
-        user.save(update_fields=["password"])
-    # Cycle session key
-    update_session_auth_hash(request, user)
 
 
 def get_session_expiry_refresh_seconds(expiry_age: int) -> int:
@@ -604,6 +618,7 @@ def adjust_session_expiry(
         request.session.set_expiry(timezone.now() + timedelta(seconds=expiry_age))
     else:
         request.session.set_expiry(expiry_age)
+    request.__dict__["weblate_expiry_changed"] = True
     request.session[SESSION_EXPIRY_SCOPE] = scope
     request.session[SESSION_EXPIRY_AGE] = expiry_age
     request.session[SESSION_EXPIRY_REFRESHED] = now

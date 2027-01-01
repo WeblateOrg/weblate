@@ -1685,7 +1685,7 @@ class WorkspaceLanguage(BaseURLMixin, TranslationChecklistMixin):
         self.language = language
 
     def __str__(self) -> str:
-        return f"{self.workspace} - {self.language}"
+        return f"{self.workspace.get_display_name()} - {self.language}"
 
     @cached_property
     def pk(self) -> str:

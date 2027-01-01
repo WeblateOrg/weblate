@@ -128,6 +128,10 @@ during add-on runs, according to its configured triggers. Regular quality check
 processing does not contact the evaluator or create new AI findings; it only
 retains existing findings or removes them when the source or translation changes.
 
+The :ref:`check-source-issue` check tracks unresolved :ref:`source issue reports <source-reviews>`.
+Dismissing the check keeps the comments open. A new report makes the check
+visible again.
+
 The :ref:`check-save-failed` check records errors encountered when writing a
 string to its translation file, including invalid syntax and missing strings.
 It retains the latest error until the string content changes or the pending edit

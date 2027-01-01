@@ -195,6 +195,7 @@ def schedule_contribution_cleanup(
 @transaction.atomic
 def set_groups(request: AuthenticatedHttpRequest, submission: Submission, obj: Project):
     """Change group assignment for a user."""
+    lock_project_teams(obj)
     form = check_user_form(
         request,
         obj,
@@ -206,7 +207,6 @@ def set_groups(request: AuthenticatedHttpRequest, submission: Submission, obj: P
     if form is None:
         return redirect_param("manage-access", "", project=obj.slug)
 
-    lock_project_teams(obj)
     user = form.cleaned_data["user"]
     desired_groups = {group.id for group in form.cleaned_data["groups"]}
     current_groups = set(

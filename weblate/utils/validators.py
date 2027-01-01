@@ -1094,9 +1094,12 @@ def resolve_repo_hostname(
         hostname,
         allow_private_targets=allow_private_targets,
     )
+    from weblate.vcs.validation import remaining_validation_timeout  # ruff: ignore[import-outside-top-level]
+
     return resolve_runtime_hostname(
         hostname,
         allow_private_targets=allow_private_targets,
+        timeout=remaining_validation_timeout(30),
     )
 
 

@@ -698,7 +698,10 @@ class BillingTest(BaseTestCase):
         self.assertIsNone(other.libre_cleanup_empty_since)
 
     def test_view_billing(self) -> None:
-        self.add_project()
+        project = Project.objects.create(
+            name="Public billing project", slug="public-billing"
+        )
+        self.billing.add_project(project)
         # Not authenticated
         response = self.client.get(reverse("billing"))
         self.assertEqual(302, response.status_code)
@@ -721,8 +724,31 @@ class BillingTest(BaseTestCase):
         self.user.save()
         response = self.client.get(reverse("billing"))
         self.assertContains(response, "Workspace")
+        self.assertContains(
+            response,
+            f'<a href="{self.billing.workspace.get_absolute_url()}">{project.name}</a>',
+        )
         response = self.client.get(self.billing.get_absolute_url())
         self.assertContains(response, "Audit log")
+
+    def test_used_progress_fixed_widths(self) -> None:
+        for context, expected_class in (
+            ({"total": 0, "used": 0, "max": 0}, "progress-bar-success"),
+            ({"total": 100, "used": 101, "max": 50}, "progress-bar-danger"),
+            ({"total": 100, "used": 101, "max": 200}, "progress-bar-warning"),
+        ):
+            with self.subTest(expected_class=expected_class):
+                content = render_to_string("billing/used.html", context)
+                document = html.fromstring(f"<table><tr>{content}</tr></table>")
+                bars = document.xpath(
+                    '//div[contains(concat(" ", normalize-space(@class), " "), '
+                    '" progress-bar ")]'
+                )
+                self.assertEqual(len(bars), 1)
+                classes = bars[0].get("class").split()
+                self.assertIn(expected_class, classes)
+                self.assertIn("w-100", classes)
+                self.assertIsNone(bars[0].get("style"))
 
     def test_payment_log_details_display(self) -> None:
         log = self.billing.billinglog_set.create(
@@ -748,6 +774,21 @@ class BillingTest(BaseTestCase):
         self.assertIn("yearly", display)
         self.assertIn("&lt;script&gt;", display)
         self.assertNotIn("<script>", display)
+
+    def test_admin_termination_recurring_actor(self) -> None:
+        self.billing.payment = {"recurring": "original"}
+        self.billing.save(update_fields=["payment"])
+        request = RequestFactory().post("/")
+        request.user = self.user
+        self.billing.state = Billing.STATE_TERMINATED
+
+        with acting_user_context(None):
+            BillingAdmin(Billing, admin.site).save_model(
+                request, self.billing, form=None, change=True
+            )
+
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, self.user)
 
     def test_admin_plan_change(self) -> None:
         new_plan = Plan.objects.create(
@@ -1119,6 +1160,8 @@ class BillingTest(BaseTestCase):
         workspace_editor.add_team(None, workspace_editors)
         self.billing.expiry = timezone.now()
         self.billing.removal = timezone.now() + timedelta(days=1)
+        self.billing.payment = {"all": ["original"], "recurring": "original"}
+        self.billing.inactive_recurring_disable = timezone.now()
         self.billing.save(skip_limits=True)
         self.client.login(username=workspace_editor.username, password="testpassword")
         billing_url = reverse("billing-detail", kwargs={"pk": self.billing.pk})
@@ -1132,6 +1175,83 @@ class BillingTest(BaseTestCase):
         self.assertIsNone(self.billing.removal)
         log = self.billing.billinglog_set.get(event=BillingEvent.TERMINATED)
         self.assertEqual(log.user, workspace_editor)
+
+        self.assertEqual(self.billing.payment, {"all": ["original"]})
+        self.assertIsNone(self.billing.inactive_recurring_disable)
+        disabled = self.billing.billinglog_set.get(
+            event=BillingEvent.DISABLED_RECURRING
+        )
+        self.assertEqual(disabled.user, workspace_editor)
+        response = self.client.get(billing_url)
+        self.assertNotContains(response, "Recurring payment")
+        self.assertNotContains(response, "Terminate recurring payment")
+
+    def test_terminated_recurring_state_save(self) -> None:
+        self.billing.payment = {"recurring": "original"}
+        self.billing.inactive_recurring_notification = timezone.now()
+        self.billing.save()
+        self.billing.state = Billing.STATE_TERMINATED
+        with acting_user_context(None):
+            self.billing.save(update_fields=["state"])
+        self.refresh_from_db()
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, InternalBot.ALERTS.get_user())
+        self.assertEqual(self.billing.payment, {})
+        self.assertIsNone(self.billing.inactive_recurring_notification)
+        self.billing.state = Billing.STATE_ACTIVE
+        self.billing.save(update_fields=["state"])
+        self.refresh_from_db()
+        self.assertNotIn("recurring", self.billing.payment)
+
+    def test_terminated_recurring_migration(self) -> None:
+        migration = importlib.import_module(
+            "weblate.billing.migrations.0019_disable_terminated_recurring"
+        )
+        bot = InternalBot.ALERTS.get_user()
+        history = {"all": ["original"], "other": "keep"}
+        payment = {**history, "recurring": "original"}
+        active = Billing.objects.create(
+            plan=self.plan, state=Billing.STATE_ACTIVE, payment=payment
+        )
+        trial = Billing.objects.create(
+            plan=self.plan, state=Billing.STATE_TRIAL, payment=payment
+        )
+        Billing.objects.filter(pk=self.billing.pk).update(
+            state=Billing.STATE_TERMINATED,
+            payment=payment,
+            inactive_recurring_disable=timezone.now(),
+        )
+        migration.disable_terminated_recurring(apps, None)
+        migration.disable_terminated_recurring(apps, None)
+        self.refresh_from_db()
+        self.assertEqual(self.billing.payment, history)
+        self.assertIsNone(self.billing.inactive_recurring_disable)
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, bot)
+        for billing in (active, trial):
+            billing.refresh_from_db()
+            self.assertEqual(billing.payment, payment)
+
+    def test_terminated_recurring_migration_creates_bot_only_when_needed(self) -> None:
+        migration = importlib.import_module(
+            "weblate.billing.migrations.0019_disable_terminated_recurring"
+        )
+        alerts = User.objects.filter(username="weblate:alerts")
+        alerts.update(username="previous-alerts-bot")
+        migration.disable_terminated_recurring(apps, None)
+        self.assertFalse(alerts.exists())
+
+        Billing.objects.filter(pk=self.billing.pk).update(
+            state=Billing.STATE_TERMINATED, payment={"recurring": "original"}
+        )
+        migration.disable_terminated_recurring(apps, None)
+
+        bot = alerts.get()
+        self.assertTrue(bot.is_bot)
+        self.assertFalse(bot.is_active)
+        self.assertFalse(bot.has_usable_password())
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, bot)
 
     def test_terminate_with_projects(self) -> None:
         self.add_project()
@@ -1656,6 +1776,48 @@ class BillingTest(BaseTestCase):
         self.refresh_from_db()
         self.assertEqual(self.billing.state, Billing.STATE_TERMINATED)
         self.assertEqual(self.billing.count_projects, 0)
+
+    def test_external_billing_hides_local_checkout(self) -> None:
+        self.add_project()
+        for state in (
+            Billing.STATE_ACTIVE,
+            Billing.STATE_TRIAL,
+            Billing.STATE_TERMINATED,
+        ):
+            with self.subTest(state=state):
+                self.billing.state = state
+                self.billing.payment_mode = Billing.PaymentMode.LOCAL
+                self.assertTrue(self.billing.can_be_paid)
+                self.billing.payment_mode = Billing.PaymentMode.EXTERNAL
+                self.assertFalse(self.billing.can_be_paid)
+
+    def test_external_removal_rechecks_deadline(self) -> None:
+        self.add_project()
+        self.billing.payment_mode = Billing.PaymentMode.EXTERNAL
+        now = timezone.now()
+        for state, deadline in (
+            (Billing.STATE_ACTIVE, None),
+            (Billing.STATE_ACTIVE, now + timedelta(days=1)),
+            (Billing.STATE_TERMINATED, now - timedelta(days=1)),
+        ):
+            with self.subTest(state=state, deadline=deadline):
+                self.billing.state = state
+                self.billing.removal = deadline
+                self.billing.save()
+                log_count = self.billing.billinglog_set.count()
+                with (
+                    patch("weblate.billing.tasks.send_notification_email") as notify,
+                    patch("weblate.billing.tasks.create_project_backup") as backup,
+                    patch("weblate.billing.tasks.project_removal.delay") as remove,
+                ):
+                    remove_single_billing(self.billing.pk)
+                notify.assert_not_called()
+                backup.assert_not_called()
+                remove.assert_not_called()
+                self.refresh_from_db()
+                self.assertEqual(self.billing.state, state)
+                self.assertEqual(self.billing.removal, deadline)
+                self.assertEqual(self.billing.billinglog_set.count(), log_count)
 
     def test_external_payment_renewal_cancels_removal(self) -> None:
         self.add_project()
@@ -2688,11 +2850,15 @@ class BillingTest(BaseTestCase):
         )
 
         # Final removal
+        self.billing.payment = {"recurring": "original"}
         self.billing.removal = timezone.now() - timedelta(days=30)
         self.billing.save(skip_limits=True)
         perform_removal()
         self.refresh_from_db()
         self.assertEqual(self.billing.state, Billing.STATE_TERMINATED)
+        self.assertNotIn("recurring", self.billing.payment)
+        log = self.billing.billinglog_set.get(event=BillingEvent.DISABLED_RECURRING)
+        self.assertEqual(log.user, InternalBot.ALERTS.get_user())
         self.assertFalse(self.billing.paid)
         self.assertEqual(self.billing.count_projects, 0)
         self.assertEqual(len(mail.outbox), 1)
@@ -3923,11 +4089,13 @@ class HostingTest(RepoTestCase):
 
         # Valid for libre
         self.assertTrue(billing.valid_libre)
-        response = self.client.post(
-            billing.get_absolute_url(),
-            {"request": "1", "message": "msg"},
-            follow=True,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                billing.get_absolute_url(),
+                {"request": "1", "message": "msg"},
+                follow=True,
+            )
+            self.assertEqual(len(mail.outbox), 0)
         self.assertContains(response, "Pending approval")
 
         # Verify message

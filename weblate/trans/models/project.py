@@ -453,7 +453,7 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
         blank=True,
         null=True,
         related_name="project_secondary_languages",
-        on_delete=models.deletion.CASCADE,
+        on_delete=models.deletion.PROTECT,
     )
     check_flags = models.TextField(
         verbose_name=gettext_lazy("Translation flags"),
@@ -1211,12 +1211,6 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
             should_track_field(self, "workspace", update_fields)
             and old.workspace_id != self.workspace_id
         ):
-            old_workspace_name = ""
-            if old.workspace is not None:
-                old_workspace_name = str(old.workspace)
-            workspace_name = ""
-            if self.workspace is not None:
-                workspace_name = str(self.workspace)
             self.change_set.create(
                 action=ActionEvents.MOVE_PROJECT,
                 old=str(old.workspace_id or ""),
@@ -1227,9 +1221,9 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
                     "old_workspace": (
                         str(old.workspace_id) if old.workspace_id else None
                     ),
-                    "old_workspace_name": old_workspace_name,
+                    "old_workspace_name": str(old.workspace_id or ""),
                     "workspace": str(self.workspace_id) if self.workspace_id else None,
-                    "workspace_name": workspace_name,
+                    "workspace_name": str(self.workspace_id or ""),
                 },
             )
         log_setting_changes(
@@ -1436,17 +1430,6 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
             repo_components=repo_components,
         )
 
-    def do_push(
-        self,
-        request: AuthenticatedHttpRequest | None = None,
-        *,
-        repo_components: Iterable[Component] | None = None,
-    ) -> bool:
-        """Push all Git repos."""
-        return self.on_repo_components(
-            True, "do_push", request, repo_components=repo_components
-        )
-
     def do_reset(
         self,
         request: AuthenticatedHttpRequest | None = None,
@@ -1461,39 +1444,6 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
             request,
             keep_changes=keep_changes,
             repo_components=repo_components,
-        )
-
-    def do_cleanup(
-        self,
-        request: AuthenticatedHttpRequest | None = None,
-        *,
-        repo_components: Iterable[Component] | None = None,
-    ) -> bool:
-        """Push all Git repos."""
-        return self.on_repo_components(
-            True, "do_cleanup", request, repo_components=repo_components
-        )
-
-    def do_file_sync(
-        self,
-        request: AuthenticatedHttpRequest | None = None,
-        *,
-        repo_components: Iterable[Component] | None = None,
-    ) -> bool:
-        """Force updating of all files."""
-        return self.on_repo_components(
-            True, "do_file_sync", request, repo_components=repo_components
-        )
-
-    def do_file_scan(
-        self,
-        request: AuthenticatedHttpRequest | None = None,
-        *,
-        repo_components: Iterable[Component] | None = None,
-    ) -> bool:
-        """Rescanls all VCS repos."""
-        return self.on_repo_components(
-            True, "do_file_scan", request, repo_components=repo_components
         )
 
     def has_push_configuration(
@@ -1775,7 +1725,7 @@ class Project(models.Model, PathMixin, CacheKeyMixin, LockMixin):
             try:
                 with transaction.atomic():
                     component.save(force_insert=True)
-            except IntegrityError:
+            except (IntegrityError, ValidationError):
                 if is_glossary:
                     try:
                         return self.component_set.get(name=name, slug=slug)

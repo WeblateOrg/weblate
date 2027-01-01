@@ -59,7 +59,6 @@ from weblate.trans.models import Project, Unit
 from weblate.utils.errors import report_error
 from weblate.utils.ratelimit import check_rate_limit
 from weblate.utils.views import get_paginator, parse_path
-from weblate.wladmin.views import MENU as MANAGE_MENU
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -420,8 +419,7 @@ class ListMachineryView(MachineryMixin, TemplateView):
         result["configured_services"] = self.configured_services
         result["available_services"] = self.available_services
         if not self.project and not self.workspace:
-            result["menu_items"] = MANAGE_MENU
-            result["menu_page"] = "machinery"
+            result["management_page"] = "manage-machinery"
         return result
 
 
@@ -548,6 +546,8 @@ class MachineryDetailView(MachineryMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         result = super().get_context_data(**kwargs)
+        if not self.project and not self.workspace:
+            result["management_page"] = "manage-machinery"
         result["machinery_id"] = self.machinery.get_identifier()
         result["machinery_name"] = self.machinery.name
         result["machinery_doc_anchor"] = self.machinery.get_doc_anchor()

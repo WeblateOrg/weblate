@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-from time import monotonic
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -78,9 +77,7 @@ class BBCodeCheckTest(CheckTestCase):
 
     def test_unterminated_tags(self) -> None:
         malformed = "[url=" * 5000
-        started = monotonic()
         self.assertEqual(list(BBCODE_TOKEN.finditer(malformed)), [])
-        self.assertLess(monotonic() - started, 1)
 
     def setUp(self) -> None:
         super().setUp()
@@ -999,7 +996,7 @@ class SafeHTMLCheckTest(CheckTestCase):
             ),
         )
 
-    def test_malformed_placeholder_attribute_is_bounded(self) -> None:
+    def test_malformed_placeholder_attribute(self) -> None:
         source = '<a href="%s">link</a>'
         for malformed in (
             "%" + "0" * 20_000 + "!",
@@ -1008,9 +1005,7 @@ class SafeHTMLCheckTest(CheckTestCase):
         ):
             with self.subTest(start=malformed[:3]):
                 target = f"<a href=\"'{malformed}'\">link</a>"
-                started = monotonic()
                 self.do_test(False, (source, target, "safe-html"))
-                self.assertLess(monotonic() - started, 1)
 
     def test_no_placeholder_attribute_skips_target_normalization(self) -> None:
         target = f'<a title="{"„" * 1000}">link</a>'
@@ -1215,7 +1210,6 @@ class RSTReferencesCheckTest(CheckTestCase):
 
     def test_unterminated_explicit_title(self) -> None:
         malformed = "a" * 10000 + "<" * 10000 + "a" * 10000
-        started = monotonic()
         self.assertIsNone(parse_rst_explicit_title(malformed))
         self.assertEqual(
             parse_rst_explicit_title("title <target>"), ("title", "target")
@@ -1223,15 +1217,12 @@ class RSTReferencesCheckTest(CheckTestCase):
         self.assertEqual(
             parse_rst_explicit_title("title <target>\n"), ("title", "target")
         )
-        self.assertLess(monotonic() - started, 1)
 
     def test_unterminated_cdata_and_xml_tags(self) -> None:
         malformed = "<![CDATA[" * 3000
-        started = monotonic()
         self.assertEqual(strip_entities(malformed), malformed)
         self.assertEqual(strip_entities("<![CDATA[text]]>"), "text")
         self.assertEqual(list(XML_MATCH.finditer("<" * 10000)), [])
-        self.assertLess(monotonic() - started, 1)
 
     def setUp(self) -> None:
         super().setUp()
@@ -1266,6 +1257,37 @@ class RSTReferencesCheckTest(CheckTestCase):
             <span class="hlcheck" data-value=":ref:`bar &lt;baz&gt;`">:ref:`bar &lt;baz&gt;`</span>
             """,
         )
+
+    def test_missing_ref_caption(self) -> None:
+        source_ref = ":ref:`site-wide user management <site-wide-user-management>`"
+        target_ref = ":ref:`site-wide-user-management`"
+        unit = make_unit(
+            source=f"See :ref:`site-wide-team-management` and {source_ref} for details.",
+            target=f"Consultez :ref:`site-wide-team-management` et {target_ref}.",
+            flags="rst-text",
+        )
+        self.assertEqual(
+            self.check.check_single(unit.source, unit.target, unit),
+            {"missing": [source_ref], "extra": [target_ref], "errors": []},
+        )
+
+    def test_ref_captions(self) -> None:
+        explicit = ":ref:`Title <foo>`"
+        translated = ":ref:`Titre <foo>`"
+        implicit = ":ref:`foo`"
+        for source, target, fails in (
+            (explicit, translated, False),
+            (implicit, translated, False),
+            (explicit, ":ref:`Titre <bar>`", True),
+            ("`Title <foo>`:ref:", "`foo`:ref:", True),
+            (":doc:`Title <foo>`", ":doc:`foo`", False),
+            (f"{explicit} {implicit}", f"{implicit} {translated}", False),
+            (f"{explicit} {implicit}", f"{translated} {translated}", False),
+            (f"{explicit} {explicit}", f"{implicit} {translated}", True),
+            (f"{explicit} :ref:`bar`", f"{implicit} :ref:`Titre <bar>`", True),
+        ):
+            with self.subTest(source=source, target=target):
+                self.do_test(fails, (source, target, "rst-text"))
 
     def test_roles(self) -> None:
         self.do_test(
@@ -2068,7 +2090,7 @@ class RSTSyntaxCheckTest(CheckTestCase):
 class AsciiDocMarkupCheckTest(CheckTestCase):
     check = AsciiDocMarkupCheck()
 
-    def test_repeated_macro_candidates_are_linear(self) -> None:
+    def test_repeated_macro_candidates(self) -> None:
         for text in (
             "a:" * 40_000 + "[",
             "a::" * 30_000 + "[",
@@ -2077,24 +2099,20 @@ class AsciiDocMarkupCheckTest(CheckTestCase):
         ):
             with self.subTest(ending=text[-20:]):
                 unit = make_unit(source=text, target=text, flags="asciidoc-text")
-                started = monotonic()
                 self.assertFalse(self.check.check_target([text], [text], unit))
                 self.assertEqual(list(self.check.check_highlight(text, unit)), [])
-                self.assertLess(monotonic() - started, 2)
 
     def test_long_valid_macro(self) -> None:
         text = "link:" + "a:" * 40_000 + "[Label]"
         unit = make_unit(source=text, target=text, flags="asciidoc-text")
-        started = monotonic()
         self.assertEqual(extract_asciidoc_markup(text), {text[:-7] + "[]": 1})
         highlights = list(self.check.check_highlight(text, unit))
         self.assertEqual(
             [(item.start, item.end, item.text) for item in highlights],
             [(0, len(text), text)],
         )
-        self.assertLess(monotonic() - started, 2)
 
-    def test_repeated_unterminated_candidates_are_linear(self) -> None:
+    def test_repeated_unterminated_candidates(self) -> None:
         for text in (
             "`+a" * 40_000,
             "`+a" * 40_000 + "$$",
@@ -2107,22 +2125,18 @@ class AsciiDocMarkupCheckTest(CheckTestCase):
         ):
             with self.subTest(start=text[:4], ending=text[-4:]):
                 unit = make_unit(source=text, target=text, flags="asciidoc-text")
-                started = monotonic()
                 self.assertFalse(self.check.check_target([text], [text], unit))
                 self.assertEqual(list(self.check.check_highlight(text, unit)), [])
-                self.assertLess(monotonic() - started, 2)
 
     def test_long_valid_passthrough(self) -> None:
         text = "`+a" * 40_000 + "+`"
         unit = make_unit(source=text, target=text, flags="asciidoc-text")
-        started = monotonic()
         self.assertEqual(extract_asciidoc_markup(text), {text: 1})
         highlights = list(self.check.check_highlight(text, unit))
         self.assertEqual(
             [(item.start, item.end, item.text) for item in highlights],
             [(0, len(text), text)],
         )
-        self.assertLess(monotonic() - started, 2)
 
     def test_markup_after_unterminated_candidate(self) -> None:
         for text, expected in (

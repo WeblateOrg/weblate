@@ -110,6 +110,7 @@ from weblate.utils.data import data_dir
 from weblate.utils.errors import log_handled_exception, report_error
 from weblate.utils.files import MANAGED_VCS_METADATA_DIRS, remove_tree
 from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.search import SearchQueryError
 from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.state import STATE_APPROVED, STATE_TRANSLATED
 from weblate.utils.stats import ProjectLanguage, prefetch_stats
@@ -1882,7 +1883,7 @@ def get_auto_translate_target(
 
 @app.task(trail=False, max_retries=None)
 @translation_task
-# ruff: ignore[too-many-arguments]
+# ruff: ignore[too-many-parameters]
 def auto_translate(
     *,
     user_id: int | None,
@@ -1971,14 +1972,24 @@ def auto_translate(
                     [source_component_id] if source_component_id is not None else None
                 ),
             )
-        except (PermissionDenied, SearchBudgetExceededError) as error:
+        except (
+            PermissionDenied,
+            SearchBudgetExceededError,
+            SearchQueryError,
+        ) as error:
+            errors = auto.get_errors()
+            if (
+                isinstance(error, (SearchBudgetExceededError, SearchQueryError))
+                and str(error) not in errors
+            ):
+                errors = [*errors, str(error)]
             result.update(
                 {
                     "message": auto.get_message() if auto.errors else str(error),
                     "_automatic_translation_failed": True,
                     "warnings": auto.get_warnings(),
                     "_warning_details": auto.get_warning_details(),
-                    "errors": auto.get_errors(),
+                    "errors": errors,
                     "_error_details": auto.get_error_details(),
                 }
             )
@@ -2119,16 +2130,18 @@ def update_checks(pk: int, update_token: str, update_state: bool = False) -> Non
     # final check pass so it sees changes made while processing targets.
     source_units = {unit.pk: unit for unit in source_translation.unit_set.all()}
     # Source translation as last
-    translations = (
+    translations: tuple[Translation, ...] = (
         *component.translation_set.exclude(pk=source_translation.pk).select_related(
             "language", "plural"
         ),
         source_translation,
     )
+    # Populate the existing Unit.all_checks cached property.
+    checks: Prefetch = Prefetch(
+        "check_set", queryset=Check.objects.order(), to_attr="all_checks"
+    )
     for translation in translations:
-        units = translation.unit_set.prefetch_related(
-            Prefetch("check_set", queryset=Check.objects.order(), to_attr="all_checks")
-        )
+        units = translation.unit_set.with_source_issues().prefetch_related(checks)
         if update_state:
             units = units.select_for_update()
         for unit in units:

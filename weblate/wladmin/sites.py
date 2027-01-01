@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.admin import AdminSite, sites
+from django.contrib.admin.views.autocomplete import AutocompleteJsonView
 from django.contrib.auth import REDIRECT_FIELD_NAME
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponseBase, HttpResponseRedirect
@@ -19,7 +20,18 @@ from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 
 if TYPE_CHECKING:
+    from django.http import HttpRequest
+
     from weblate.auth.models import AuthenticatedHttpRequest
+
+
+class WeblateAutocompleteJsonView(AutocompleteJsonView):
+    def serialize_result(self, obj, to_field_name: str):
+        from weblate.workspaces.models import Workspace  # ruff: ignore[import-outside-top-level]
+
+        if isinstance(obj, Workspace):
+            return {"id": str(getattr(obj, to_field_name)), "text": obj.display_name}
+        return super().serialize_result(obj, to_field_name)
 
 
 class WeblateAdminSite(AdminSite):
@@ -50,12 +62,24 @@ class WeblateAdminSite(AdminSite):
         # Django's wrapper checks staff permission and CSRF before this view.
         return super().admin_view(verified_view, cacheable=cacheable)
 
+    def autocomplete_view(self, request):
+        return WeblateAutocompleteJsonView.as_view(admin_site=self)(request)
+
     @property
     def login_form(self):  # type: ignore[override]
         # ruff: ignore[import-outside-top-level]
         from weblate.accounts.forms import AdminLoginForm
 
         return AdminLoginForm
+
+    def password_change(
+        self, request: HttpRequest, extra_context: dict[str, object] | None = None
+    ):
+        # ruff: ignore[import-outside-top-level]
+        from weblate.accounts.sessions import retain_password_session
+
+        with retain_password_session(request):
+            return super().password_change(request, extra_context)
 
     def logout(self, request, extra_context=None):
         # ruff: ignore[import-outside-top-level]

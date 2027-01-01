@@ -47,6 +47,7 @@ from weblate.trans.repository import (
     store_repository_operation_tracking,
 )
 from weblate.trans.tasks import perform_repository_operation
+from weblate.trans.templatetags.translations import component_alerts
 from weblate.trans.tests.test_views import ViewTestCase
 from weblate.trans.tests.utils import get_optional_path
 from weblate.utils.celery import (
@@ -234,15 +235,39 @@ class GitNoChangeProjectTest(ViewTestCase):
         self.assertContains(response, "Supported Git checkouts can be rebuilt")
         self.assertContains(
             response,
-            f'data-href="{self.get_test_url("reset")}"',
+            f'<form action="{self.get_test_url("reset")}" method="post">',
             count=2,
+        )
+        self.assertContains(
+            response,
+            '<input type="hidden" name="keep_changes" value="1">',
+            count=1,
         )
         for action in ("file_sync", "file_scan", "cleanup"):
             with self.subTest(action=action):
                 self.assertContains(
                     response,
-                    f'data-href="{self.get_test_url(action)}"',
+                    f'<form action="{self.get_test_url(action)}" method="post">',
                 )
+
+    def test_status_danger_zone_requires_confirmation(self) -> None:
+        response = self.client.get(self.get_test_url("git_status"))
+        for action in ("reset", "file_sync", "file_scan", "cleanup"):
+            with self.subTest(action=action):
+                # Danger zone buttons only open the confirmation dialog
+                self.assertNotContains(
+                    response, f'data-href="{self.get_test_url(action)}"'
+                )
+        for modal_id in (
+            "repository-confirm-reset",
+            "repository-confirm-reset-keep",
+            "repository-confirm-file-sync",
+            "repository-confirm-file-scan",
+            "repository-confirm-cleanup",
+        ):
+            with self.subTest(modal_id=modal_id):
+                self.assertContains(response, f'data-bs-target="#{modal_id}"')
+                self.assertContains(response, f'id="{modal_id}"')
 
     def test_status_push_configuration(self) -> None:
         for push, needs_push_url, can_push in (
@@ -370,6 +395,11 @@ class RepositoryPermissionScopeTest(ViewTestCase):
                 response = self.client.get(linked.get_absolute_url())
                 self.assertContains(response, linked.name)
                 self.assertNotContains(response, "Source code repository")
+                listing = self.client.get(public_project.get_absolute_url())
+                self.assertContains(listing, "This component uses a linked repository.")
+                self.assertNotContains(
+                    listing, f"linked to the {self.component} repository"
+                )
                 self.assertNotContains(response, "Last remote commit")
                 self.assertNotContains(response, "Linked component")
                 self.assertNotContains(
@@ -393,6 +423,11 @@ class RepositoryPermissionScopeTest(ViewTestCase):
 
         self.grant_permission("vcs.view", component=linked)
         self.assertTrue(self.user.has_perm("meta:vcs.view", linked))
+        with self.assertNumQueries(0):
+            self.assertIn(
+                str(self.component),
+                str(next(iter(component_alerts(linked, self.user)))[1]),
+            )
         response = self.client.get(linked.get_absolute_url())
         self.assertContains(response, "Source code repository")
         self.assertContains(response, "Repository branch")

@@ -401,12 +401,13 @@ class ComponentListAdmin(SensitiveModelAdmin, TeamScopeDeletionAdmin):
 
 @admin.register(ContributorAgreement)
 class ContributorAgreementAdmin(WeblateModelAdmin):
+    workspace_display_field = "workspace"
     list_display = (
         "user",
         "component",
         "project",
         "category",
-        "workspace",
+        "workspace_label",
         "timestamp",
     )
     date_hierarchy = "timestamp"

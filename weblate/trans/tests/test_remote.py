@@ -54,6 +54,7 @@ from weblate.utils.state import (
     STATE_TRANSLATED,
 )
 from weblate.utils.tests import http_mock
+from weblate.utils.tests.network import mock_dns
 from weblate.vcs.base import RepositoryError
 from weblate.vcs.git import GitRepository
 from weblate.vcs.models import VCS_REGISTRY
@@ -1128,6 +1129,7 @@ class MultiRepoTest(ReusableViewTestCase):
 class GitHubPullRequestSyncTest(ComponentTestCase):
     def create_component(self) -> Component:
         self.enterContext(github_fixture_repositories())
+        self.enterContext(mock_dns("api.github.com"))
         with self.fixture_actor_context():
             return Component.objects.create(
                 name="Test",

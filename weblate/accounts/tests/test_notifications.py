@@ -33,6 +33,7 @@ from weblate.accounts.notifications import (
     ChangedStringNotificaton,
     LastAuthorCommentNotificaton,
     MergeFailureNotification,
+    NewAlertNotificaton,
     NewComponentNotificaton,
     Notification,
     NotificationFrequency,
@@ -61,6 +62,7 @@ from weblate.lang.models import Language
 from weblate.screenshots.models import Screenshot
 from weblate.screenshots.tasks import check_unused_screenshots
 from weblate.trans.actions import ActionEvents
+from weblate.trans.alerts.base import AlertSeverity
 from weblate.trans.models import (
     Announcement,
     Category,
@@ -71,6 +73,7 @@ from weblate.trans.models import (
     Suggestion,
     Translation,
 )
+from weblate.trans.models.alert import Alert, filter_visible_alerts
 from weblate.trans.tests.test_views import (
     FixtureComponentTestCase,
     RegistrationTestMixin,
@@ -121,11 +124,16 @@ class LazyLanguageChange:
     unit = None
     screenshot = None
     language_id = 1
+    project_id = 1
+    category_id = 1
+    workspace_id = 1
 
     def __init__(self) -> None:
         self.translation = LazyTranslation()
-        self.component = SimpleNamespace(project=None, category=None)
-        self.project = SimpleNamespace(workspace=None)
+        self.component = SimpleNamespace(
+            project=None, project_id=1, category=None, category_id=1
+        )
+        self.project = SimpleNamespace(workspace=None, workspace_id=1)
         self.workspace = SimpleNamespace()
         self.category = object()
         self.language = SimpleNamespace()
@@ -846,6 +854,25 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
             2, f"Hello @{self.anotheruser.username} and @invalid"
         )
 
+    def test_notify_mention_after_rename(self) -> None:
+        unit = self.get_unit(language="en")
+        username = self.anotheruser.username
+        comment = Comment.objects.create(unit=unit, comment=f"Hello @{username}")
+        self.anotheruser.username = "renamed-recipient"
+        self.anotheruser.save()
+        User.objects.create_user(username, "replacement@example.org")
+        with self.captureOnCommitCallbacks(execute=True):
+            unit.change_set.create(
+                comment=comment, user=self.thirduser, action=ActionEvents.COMMENT
+            )
+        self.validate_notifications(2)
+        recipients = {address for message in mail.outbox for address in message.to}
+        self.assertIn(self.anotheruser.email, recipients)
+        for message in mail.outbox:
+            html = get_html_content(message)
+            self.assertIn(self.anotheruser.get_absolute_url(), html)
+            self.assertIn(f"@{username}</a>", html)
+
     def test_notify_new_comment_render_error(self) -> None:
         render_template = Notification.render_template
 
@@ -1188,6 +1215,105 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
         # User removed
         self.component.project.remove_user(self.user)
         trigger_alert(0)
+
+    def create_alert_change(self, frequency: NotificationFrequency) -> Change:
+        self.project.add_user(self.user, "Administration")
+        self.user.subscription_set.filter(
+            notification=NewAlertNotificaton.get_name()
+        ).delete()
+        self.user.subscription_set.create(
+            scope=NotificationScope.SCOPE_PROJECT,
+            project=self.project,
+            notification=NewAlertNotificaton.get_name(),
+            frequency=frequency,
+        )
+        self.component.add_alert("RepositoryOutdated")
+        return self.component.change_set.get(
+            action=ActionEvents.ALERT, alert__name="RepositoryOutdated"
+        )
+
+    def test_notify_alert_without_component(self) -> None:
+        change = self.create_alert_change(NotificationFrequency.FREQ_INSTANT)
+        change.component = None
+        notification = NewAlertNotificaton([])
+
+        notification.notify_immediate(change)
+
+        self.assertEqual(notification.outgoing, [])
+
+    def test_hidden_repository_conflict_is_not_notified(self) -> None:
+        self.project.add_user(self.user, "Administration")
+        self.user.subscription_set.filter(
+            notification=NewAlertNotificaton.get_name()
+        ).delete()
+        subscription = self.user.subscription_set.create(
+            scope=NotificationScope.SCOPE_PROJECT,
+            project=self.project,
+            notification=NewAlertNotificaton.get_name(),
+            frequency=NotificationFrequency.FREQ_INSTANT,
+        )
+        hidden = self.create_po(
+            project=self.create_project(
+                name="Hidden conflict",
+                slug="hidden-conflict",
+                access_control=Project.ACCESS_PRIVATE,
+            ),
+            name="Hidden peer",
+        )
+        alert = Alert.objects.create(
+            component=self.component,
+            name="ConflictingRepositorySetup",
+            details={"component_ids": [hidden.pk]},
+            severity=AlertSeverity.ERROR,
+        )
+        change = self.component.change_set.get(action=ActionEvents.ALERT, alert=alert)
+        notification = NewAlertNotificaton([])
+
+        notification.notify_immediate(change)
+        self.assertEqual(notification.outgoing, [])
+        self.assertNotIn(
+            subscription,
+            list(
+                notification.get_subscriptions(
+                    change, self.project, self.component, None, None
+                )
+            ),
+        )
+
+        alert.details = {"component_ids": [self.component.pk]}
+        alert.save(update_fields=["details"])
+        change.alert = alert
+        notification = NewAlertNotificaton([])
+        self.assertTrue(filter_visible_alerts([alert], self.user))
+        self.assertTrue(alert.obj.can_user_act(self.user, self.component))
+        self.assertIn(
+            subscription,
+            list(
+                notification.get_subscriptions(
+                    change, self.project, self.component, None, None
+                )
+            ),
+        )
+        self.assertFalse(notification.should_skip(self.user, change))
+
+    def test_digest_skips_alert_without_component(self) -> None:
+        valid = self.create_alert_change(NotificationFrequency.FREQ_DAILY)
+        incomplete = Change.objects.create(
+            action=ActionEvents.ALERT_REOPENED,
+            user=self.automation_user,
+            project=self.project,
+            alert=valid.alert,
+        )
+        changes = Change.objects.filter(
+            pk__in=[valid.pk, incomplete.pk]
+        ).prefetch_for_render()
+        notification = NewAlertNotificaton([])
+
+        with patch.object(notification, "send_digest") as send_digest:
+            notification.notify_digest(NotificationFrequency.FREQ_DAILY, changes)
+
+        send_digest.assert_called_once()
+        self.assertEqual(send_digest.call_args.kwargs["changes"], [valid])
 
     def test_notify_actionable_alerts_only(self) -> None:
         with self.captureOnCommitCallbacks(execute=True):
@@ -2037,7 +2163,7 @@ class NotificationTest(ReusableViewTestCase, RegistrationTestMixin):
                 TranslationActivitySummaryNotification,
                 "get_activity_change_rows",
                 return_value=SimpleNamespace(
-                    # ruff: ignore[unused-lambda-argument]
+                    # ruff: ignore[unused-lambda-parameter]
                     iterator=lambda chunk_size: iter(rows)
                 ),
             ),

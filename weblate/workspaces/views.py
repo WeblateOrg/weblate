@@ -40,6 +40,7 @@ from weblate.utils import messages
 from weblate.utils.stats import WorkspaceLanguage, prefetch_stats
 from weblate.utils.views import get_paginator, show_form_errors
 from weblate.vcs.github import GitHubInstallation, remove_github_installation
+from weblate.vcs.gitlab import GitLabInstallation
 from weblate.vcs.permissions import user_can_migrate_to_github_app
 from weblate.workspaces.forms import WorkspaceDeleteForm, WorkspaceSearchForm
 from weblate.workspaces.models import Workspace
@@ -227,6 +228,13 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
         "meta:billing.view", billing
     )
     can_edit_workspace = request.user.has_perm("workspace.edit", workspace)
+    can_offer_removal = (
+        can_edit_workspace and not workspace_has_projects and billing is None
+    )
+    gitlab_blocks_removal = (
+        can_offer_removal
+        and GitLabInstallation.objects.filter(workspace=workspace).exists()
+    )
     can_edit_units = (
         Unit.objects.filter(translation__component__project__workspace=workspace)
         .filter_access(request.user)
@@ -294,8 +302,9 @@ def detail(request: AuthenticatedHttpRequest, pk) -> HttpResponse:
             else None,
             "create_project_url": get_create_project_url(request, workspace, billing),
             "delete_form": WorkspaceDeleteForm(workspace)
-            if can_edit_workspace and not workspace_has_projects and billing is None
+            if can_offer_removal and not gitlab_blocks_removal
             else None,
+            "gitlab_blocks_removal": gitlab_blocks_removal,
             "last_changes": Change.objects.last_changes(
                 request.user, workspace=workspace
             ).recent(),
@@ -353,6 +362,13 @@ def submit_remove_workspace(
             gettext("A workspace associated with billing cannot be removed."),
         )
         return redirect(f"{workspace.get_absolute_url()}#organize")
+
+    if GitLabInstallation.objects.filter(workspace=workspace).exists():
+        messages.error(
+            request,
+            gettext("Remove connected GitLab accounts before removing this workspace."),
+        )
+        return redirect("workspace-integrations", workspace.pk)
 
     form = WorkspaceDeleteForm(workspace, submission.data)
     if not form.is_valid():
@@ -420,7 +436,7 @@ def show_workspace_language(
             "path_object": obj,
             "workspace": obj.workspace,
             "language": obj.language,
-            "title": str(obj),
+            "title": f"{obj.workspace.get_display_name()} - {obj.language}",
             "translations": translations,
             "show_review_columns": obj.enable_review,
             "search_form": SearchForm(

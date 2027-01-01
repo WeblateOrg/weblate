@@ -192,7 +192,7 @@ class SelectOperation(AutomationOperation):
     @classmethod
     def settings_form(
         cls,
-        obj: Component | Project | None,  # ruff: ignore[unused-class-method-argument]
+        obj: Component | Project | None,  # ruff: ignore[unused-class-method-parameter]
     ) -> forms.Form:
         return build_settings_form(q=QueryField(required=True))
 
@@ -200,7 +200,7 @@ class SelectOperation(AutomationOperation):
     def normalize(
         cls,
         settings: dict[str, Any],
-        obj: Component | Project | None,  # ruff: ignore[unused-class-method-argument]
+        obj: Component | Project | None,  # ruff: ignore[unused-class-method-parameter]
         *,
         scope: str = "component",
     ) -> dict[str, Any]:
@@ -247,6 +247,12 @@ class SelectOperation(AutomationOperation):
                         for unit_id, snapshot in selection.unit_snapshots.items()
                         if unit_id in selected_ids
                     }
+                if selection.event_fingerprints is not None:
+                    affected.event_fingerprints = {
+                        unit_id: fingerprint
+                        for unit_id, fingerprint in selection.event_fingerprints.items()
+                        if unit_id in selected_ids
+                    }
         else:
             selected = selection.count(component)
             if affected is not None:
@@ -260,6 +266,11 @@ class SelectOperation(AutomationOperation):
                 affected.unit_snapshots = (
                     selection.unit_snapshots.copy()
                     if selection.unit_snapshots is not None
+                    else None
+                )
+                affected.event_fingerprints = (
+                    selection.event_fingerprints.copy()
+                    if selection.event_fingerprints is not None
                     else None
                 )
         return {"component": component.pk, "selected": selected}
@@ -328,7 +339,7 @@ class AutomaticTranslationOperation(AutomationOperation):
         *,
         scope: str = "component",
     ) -> dict[str, Any]:
-        data = {
+        data: dict[str, Any] = {
             "mode": "suggest",
             "q": "state:<translated" if scope == "component" else "",
             "auto_source": "others",
@@ -420,7 +431,7 @@ class AIQualityOperation(AutomationOperation):
         settings: dict[str, Any],
         obj: Component | Project | None,
         *,
-        scope: str = "component",  # ruff: ignore[unused-class-method-argument]
+        scope: str = "component",  # ruff: ignore[unused-class-method-parameter]
     ) -> dict[str, Any]:
         query = QueryField().clean(settings.get("q", ""))
         service = settings.get("service")

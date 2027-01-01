@@ -107,7 +107,9 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertEqual(
             [
                 heading.name
-                for heading in document.select(".main-content :is(h2, h3, h4, h5)")
+                for heading in document.select(
+                    ".main-content :is(h2, h3, h4, h5):not(#management-menu *)"
+                )
             ],
             headings,
         )
@@ -153,7 +155,7 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         accessible_ids: tuple[str, ...] = ("12345",),
         managed_installation_ids: tuple[str, ...] | None = None,
         installations: list[dict] | None = None,
-        token: str = "ghu_user",  # ruff: ignore[hardcoded-password-default]
+        token: str = "ghu_user",  # ruff: ignore[hardcoded-password-parameter-default]
     ) -> None:
         """Mock the install-time user-authorization (OAuth) verification."""
         oauth_base = (
@@ -1697,10 +1699,12 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         )
 
         self.assert_workspace_breadcrumbs(response)
+        self.assertContains(response, 'id="management-menu"')
         connections = self.client.get(
             reverse("workspace-integrations", args=[self.workspace.pk])
         )
         self.assert_workspace_breadcrumbs(connections, connections_page=True)
+        self.assertNotContains(connections, 'id="management-menu"')
         import_path = _import_url(installation, repo)
         self.assertContains(response, import_path)
         response = self.client.get(import_path)
@@ -2784,6 +2788,22 @@ class GitHubInstallationViewTest(ReusableViewTestCase):
         self.assertContains(
             self.client.get(reverse("manage-github-connections")), "stale-account"
         )
+
+    def test_connection_list_uses_automatic_workspace_name(self) -> None:
+        workspace = Workspace.objects.create()
+        project = Project.objects.create(
+            name="Public integration project",
+            slug="public-integration",
+            workspace=workspace,
+        )
+        GitHubInstallation.objects.create(
+            workspace=workspace,
+            installation_id="12345",
+            target_login="public-integration",
+        )
+        url = reverse("workspace-integrations", args=[workspace.pk])
+        response = self.client.get(reverse("manage-github-connections"))
+        self.assertContains(response, f'<a href="{url}">{project.name}</a>')
 
     def test_repository_pagination_preserves_category_target(self) -> None:
         category = Category.objects.create(

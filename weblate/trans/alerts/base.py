@@ -52,15 +52,15 @@ class BaseAlert:
         self.instance = instance
 
     @classmethod
-    def get_description(cls, component) -> StrOrPromise:  # ruff: ignore[unused-class-method-argument]
+    def get_description(cls, component) -> StrOrPromise:  # ruff: ignore[unused-class-method-parameter]
         return cls.verbose
 
     @classmethod
-    def get_url(cls, component) -> str:  # ruff: ignore[unused-class-method-argument]
+    def get_url(cls, component) -> str:  # ruff: ignore[unused-class-method-parameter]
         return ""
 
     @classmethod
-    def get_doc_url(cls, component, user: User | None = None) -> str:  # ruff: ignore[unused-class-method-argument]
+    def get_doc_url(cls, component, user: User | None = None) -> str:  # ruff: ignore[unused-class-method-parameter]
         return ""
 
     @classmethod
@@ -74,7 +74,7 @@ class BaseAlert:
         return self.get_documentation_url(self.instance.component, user)
 
     @classmethod
-    def is_relevant(cls, component) -> bool:  # ruff: ignore[unused-class-method-argument]
+    def is_relevant(cls, component) -> bool:  # ruff: ignore[unused-class-method-parameter]
         return True
 
     @classmethod
@@ -127,7 +127,7 @@ class BaseAlert:
         return self.can_user_act_for(user, component, self.instance.details)
 
     @staticmethod
-    def check_component(component) -> bool | dict | None:  # ruff: ignore[unused-static-method-argument]
+    def check_component(component) -> bool | dict | None:  # ruff: ignore[unused-static-method-parameter]
         return None
 
 
