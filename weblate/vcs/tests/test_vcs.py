@@ -635,9 +635,12 @@ class RepositoryTest(TestCase):
         def verify_deadline(**_kwargs: object) -> None:
             self.assertEqual(remaining_validation_timeout(3600), 55)
 
-        component = SimpleNamespace(_clean_repo_with_deadline=verify_deadline)
-        with patch("weblate.vcs.validation.monotonic", side_effect=[0, 5]):
-            Component.clean_repo(component)  # type: ignore[arg-type]
+        component = Component()
+        with (
+            patch.object(component, "_clean_repo_with_deadline", verify_deadline),
+            patch("weblate.vcs.validation.monotonic", side_effect=[0, 5]),
+        ):
+            component.clean_repo()
         self.assertEqual(remaining_validation_timeout(3600), 3600)
 
     def test_popen_retry_does_not_duplicate_command(self) -> None:

@@ -17,7 +17,7 @@ from zipfile import BadZipfile
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db import IntegrityError, models, transaction
+from django.db import IntegrityError, models, router, transaction
 from django.db.models import Model, Q, TextChoices
 from django.utils.translation import gettext_lazy
 from drf_spectacular.extensions import (
@@ -2690,7 +2690,12 @@ class ComponentSerializer(RemovableSerializer[Component]):
             raise serializers.ValidationError(
                 {"slug": "Repository path for this component is not valid."}
             ) from error
-        with repository.lock.hold_before_recovery():
+        # Match the order in Component.clean_repo(), including during cleanup.
+        using = router.db_for_write(Component, instance=component)
+        with (
+            Category.category_tree_lock(component.project_id, using=using),
+            repository.lock.hold_before_recovery(),
+        ):
             existed = os.path.lexists(path) or self.repository_path_is_owned(component)
             try:
                 yield
