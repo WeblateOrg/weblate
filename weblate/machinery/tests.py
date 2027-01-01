@@ -54,6 +54,7 @@ from weblate.lang.models import Language
 from weblate.machinery.alibaba import AlibabaTranslation
 from weblate.machinery.anthropic import AnthropicTranslation
 from weblate.machinery.apertium import ApertiumAPYTranslation
+from weblate.machinery.argos import ArgosTranslation
 from weblate.machinery.aws import AWSTranslation
 from weblate.machinery.baidu import BAIDU_API, BaiduTranslation
 from weblate.machinery.base import (
@@ -11336,6 +11337,105 @@ class WeblateTranslationTest(FixtureComponentTestCase):
         adjust_threshold.assert_called_once_with(0.98)
 
 
+class FakeArgosLanguage:
+    """Argos Translate language with translations to chosen languages."""
+
+    def __init__(self, code: str, translations: dict[str, str]) -> None:
+        self.code = code
+        self.translations = translations
+
+    def get_translation(self, to: FakeArgosLanguage) -> Mock | None:
+        # The library always provides identity translation
+        if to.code == self.code:
+            return Mock(translate=lambda text: text)
+        if to.code not in self.translations:
+            return None
+        return Mock(translate=Mock(return_value=self.translations[to.code]))
+
+
+class ArgosTranslationTest(BaseMachineTranslationTest):
+    MACHINE_CLS = ArgosTranslation
+    EXPECTED_LEN = 1
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.mock_languages(
+            FakeArgosLanguage("en", {"cs": "Ahoj světe!", "pb": "Olá", "zt": "你好"}),
+            FakeArgosLanguage("cs", {}),
+            FakeArgosLanguage("pb", {}),
+            FakeArgosLanguage("zt", {}),
+        )
+
+    def mock_languages(self, *languages: FakeArgosLanguage) -> None:
+        # The library is not installed in the tests because of its size
+        module = Mock(get_installed_languages=Mock(return_value=list(languages)))
+        self.enterContext(
+            patch.dict(
+                "sys.modules",
+                {
+                    "argostranslate": Mock(translate=module),
+                    "argostranslate.translate": module,
+                },
+            )
+        )
+
+    def mock_empty(self) -> None:
+        self.mock_languages(
+            FakeArgosLanguage("en", {"cs": ""}), FakeArgosLanguage("cs", {})
+        )
+
+    def mock_error(self) -> None:
+        language = FakeArgosLanguage("en", {})
+        broken = Mock(translate=Mock(side_effect=RuntimeError("Broken model")))
+        self.enterContext(patch.object(language, "get_translation", lambda _to: broken))
+        self.mock_languages(language, FakeArgosLanguage("cs", {}))
+
+    def test_direction(self) -> None:
+        machine = self.get_machine()
+        self.assertTrue(machine.is_supported("en", "cs"))
+        # Both languages are installed, but not in this direction
+        self.assertFalse(machine.is_supported("cs", "en"))
+        self.assertFalse(machine.is_supported("en", "en"))
+
+    def test_language_codes(self) -> None:
+        for code, expected in (("pt_BR", "Olá"), ("zh_Hant", "你好")):
+            with self.subTest(code=code):
+                translation = self.assert_translate(code, self.SOURCE_TRANSLATED, 1)
+                self.assertEqual(translation[0][0]["text"], expected)
+
+    def test_new_package(self) -> None:
+        machine = self.get_machine()
+        self.assertFalse(machine.is_supported("en", "de"))
+        self.mock_languages(
+            FakeArgosLanguage("en", {"de": "Hallo"}), FakeArgosLanguage("de", {})
+        )
+        self.assertTrue(ArgosTranslation({}).is_supported("en", "de"))
+
+    def test_validate_no_packages(self) -> None:
+        self.mock_languages()
+        with self.assertRaisesMessage(
+            ValidationError, "no Argos Translate language packages installed"
+        ):
+            self.get_machine().validate_settings()
+
+    def test_missing_library(self) -> None:
+        self.enterContext(
+            patch.dict(
+                "sys.modules",
+                {"argostranslate": None, "argostranslate.translate": None},
+            )
+        )
+        machine = self.get_machine()
+        with self.assertRaisesMessage(
+            ValidationError, "Could not load Argos Translate"
+        ):
+            machine.validate_settings()
+        with self.assertRaisesMessage(
+            MachineTranslationError, "Could not load Argos Translate"
+        ):
+            self.assert_translate(self.SUPPORTED, self.SOURCE_TRANSLATED, 0)
+
+
 class CyrTranslitTranslationTest(ViewTestCase, BaseMachineTranslationTest):
     ENGLISH = "sr@latin"
     MACHINE_CLS = CyrTranslitTranslation
@@ -13093,6 +13193,7 @@ class MachineryValidationTest(TestCase):
             AzureOpenAITranslation,
         )
         local_services = (
+            ArgosTranslation,
             CyrTranslitTranslation,
             DummyGlossaryTranslation,
             DummyTranslation,

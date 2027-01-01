@@ -6,6 +6,7 @@ from __future__ import annotations
 
 DEFAULT_WEBLATE_MACHINERY: tuple[str, ...] = (
     "weblate.machinery.apertium.ApertiumAPYTranslation",
+    "weblate.machinery.argos.ArgosTranslation",
     "weblate.machinery.aws.AWSTranslation",
     "weblate.machinery.alibaba.AlibabaTranslation",
     "weblate.machinery.anthropic.AnthropicTranslation",

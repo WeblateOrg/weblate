@@ -214,6 +214,10 @@ Django REST Framework
          | :pypi:`django-ses`
        - :ref:`mt-aws`, AWS SES e-mail backend
 
+     * - ``argos``
+       - | :pypi:`argostranslate`
+       - :ref:`mt-argos-translate`
+
      * - ``asgi``
        - | :pypi:`granian`
        - ASGI server for Weblate
