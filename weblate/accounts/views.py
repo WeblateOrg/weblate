@@ -3104,7 +3104,7 @@ def first_factor_redirect(request: AuthenticatedHttpRequest, target: str):
 
 
 @login_required
-@session_ratelimit_post("confirm", logout_user=False)
+@session_ratelimit_post("confirm")
 @never_cache
 @sensitive_post_parameters()
 def first_factor_verify(request: AuthenticatedHttpRequest):

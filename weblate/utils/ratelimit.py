@@ -54,7 +54,7 @@ def revert_rate_limit(scope, request: AuthenticatedHttpRequest) -> None:
 
     This can be used when rate limiting POST, but ignoring some events.
     """
-    if request.user.is_superuser:
+    if request.user.is_superuser and scope != "confirm":
         return
     limiter = RateLimitHttpRequest(scope, request)
     limiter.revert()
@@ -64,7 +64,7 @@ def check_rate_limit(
     scope: str, request: AuthenticatedHttpRequest, *, user: User | None = None
 ) -> bool:
     """Check authentication rate limit."""
-    if request.user.is_superuser:
+    if request.user.is_superuser and scope != "confirm":
         return True
 
     limiter = RateLimitHttpRequest(scope, request, user=user)
