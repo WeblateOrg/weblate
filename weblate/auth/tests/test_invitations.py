@@ -228,6 +228,21 @@ class TeamAdminInvitationTest(TestCase):
         self.assertNotIn(str(invitation.uuid), logged)
         self.assertIn(str(invitation.uuid), queue.call_args.args[0][0]["body"])
 
+    def test_notification_log_omits_full_name(self) -> None:
+        self.user.full_name = "someone@example.invalid"
+        self.user.save(update_fields=["full_name"])
+        invitation = self.create_invitation()
+
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            patch("weblate.accounts.notifications.queue_mails"),
+        ):
+            invitation.send_email()
+
+        logged = "\n".join(logs.output)
+        self.assertIn("invitation for existing user to Invited", logged)
+        self.assertNotIn("someone@example.invalid", logged)
+
 
 @social_core_override_settings(
     AUTHENTICATION_BACKENDS=("weblate.accounts.auth.WeblateUserBackend",),

@@ -2993,8 +2993,8 @@ class Invitation(models.Model):
             None,
             [email],
             "invite",
-            # The address is logged as a checksum only
-            info=f"invitation for {self.user or 'new user'} to {self.group}",
+            # The full name can be an e-mail address, so neither is logged
+            info=f"invitation for {'existing' if self.user else 'new'} user to {self.group}",
             context={
                 "invitation": self,
                 "validity": settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
