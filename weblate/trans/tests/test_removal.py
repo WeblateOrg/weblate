@@ -49,6 +49,20 @@ class RemovalAlertTest(RepoTestCase):
             name="Linked",
         )
 
+    def set_propagation(self, *components: Component) -> None:
+        # Propagation defaults on (DEFAULT_TRANSLATION_PROPAGATION), so
+        # every fixture component propagates unless disabled. Enable it
+        # only on the components a test means to exercise; otherwise
+        # fixture components in other projects queue rebuilds of their
+        # own, or anchor a boundary the test means to reach another way.
+        pks = [component.pk for component in components]
+        Component.objects.exclude(pk__in=pks).update(
+            allow_translation_propagation=False
+        )
+        Component.objects.filter(pk__in=pks).update(
+            allow_translation_propagation=True
+        )
+
     def assert_removal_defers_alerts(self, kind: str) -> None:
         Screenshot.objects.bulk_create(
             [
@@ -237,17 +251,11 @@ class RemovalAlertTest(RepoTestCase):
         # components, these genuinely survive removing self.component.
         other = self.create_po(name="Other", project=self.project)
         third = self.create_po(name="Third", project=self.project)
-        Component.objects.filter(
-            pk__in=[
-                self.component.pk,
-                other.pk,
-                third.pk,
-                # self.linked lives in the survivor project and is deleted
-                # with self.component, so that boundary loses a member too.
-                self.survivor.pk,
-                self.linked.pk,
-            ]
-        ).update(allow_translation_propagation=True)
+        # self.linked lives in the survivor project and is deleted with
+        # self.component, so that boundary loses a member too.
+        self.set_propagation(
+            self.component, other, third, self.survivor, self.linked
+        )
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
@@ -288,9 +296,7 @@ class RemovalAlertTest(RepoTestCase):
             name="Second", project=self.project, category=self.category
         )
         remaining = self.create_po(name="Remaining", project=self.project)
-        Component.objects.filter(
-            pk__in=[self.component.pk, second.pk, remaining.pk]
-        ).update(allow_translation_propagation=True)
+        self.set_propagation(self.component, second, remaining)
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
@@ -327,9 +333,7 @@ class RemovalAlertTest(RepoTestCase):
         Project.objects.filter(
             pk__in=[self.project.pk, self.survivor.project.pk]
         ).update(workspace=workspace)
-        Component.objects.filter(pk__in=[self.component.pk, self.survivor.pk]).update(
-            allow_translation_propagation=True
-        )
+        self.set_propagation(self.component, self.survivor)
         with (
             patch("weblate.checks.tasks.finalize_component_checks.delay") as schedule,
             patch.object(
@@ -364,9 +368,7 @@ class RemovalAlertTest(RepoTestCase):
 
         other = self.create_po(name="Other", project=self.project)
         third = self.create_po(name="Third", project=self.project)
-        Component.objects.filter(pk__in=[self.component.pk, other.pk, third.pk]).update(
-            allow_translation_propagation=True
-        )
+        self.set_propagation(self.component, other, third)
         custom = CustomCheck()
         with (
             patch.dict(CHECKS.data, {custom.check_id: custom}),
