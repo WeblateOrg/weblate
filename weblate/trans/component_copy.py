@@ -218,7 +218,7 @@ def seed_component_from_source(
         return False
     normalize_local_copy_branch(component)
 
-    component.create_translations(force=True)
+    component.create_translations(force=True, preserve_pending_units=True)
     auto_translate_component_copy(component, source_component)
     component.run_batched_checks()
     return True
