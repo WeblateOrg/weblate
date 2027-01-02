@@ -38,14 +38,19 @@ from django.utils.translation import gettext, gettext_lazy, pgettext
 
 from weblate.auth.data import (
     ACL_GROUPS,
+    ANONYMOUS_USER,
     GLOBAL_PERM_NAMES,
+    INTERNAL_BOT,
     PERMISSION_NAMES,
+    PROJECT_BOT,
+    REGULAR_USER,
     ROLES,
     SELECTION_ALL,
     SELECTION_ALL_PROTECTED,
     SELECTION_ALL_PUBLIC,
     SELECTION_COMPONENT_LIST,
     SELECTION_MANUAL,
+    SITE_BOT,
     WORKSPACE_SCOPED_PERM_NAMES,
 )
 from weblate.auth.permissions import (
@@ -893,6 +898,22 @@ SITE_BOT_USERNAME_PREFIX = "sitebot-"
 validate_internal_bot_email = DjangoEmailValidator()
 
 
+def kind_for_account(*, username: str, email: str | None, is_bot: bool) -> int:
+    """Classify an account using the same heuristics as the kind backfill."""
+    if username == settings.ANONYMOUS_USER_NAME:
+        return ANONYMOUS_USER
+    email_lower = (email or "").lower()
+    if is_bot and email_lower.endswith(BOT_NOREPLY_EMAIL_SUFFIX.lower()):
+        username_lower = username.lower()
+        if username_lower.startswith(PROJECT_BOT_USERNAME_PREFIX):
+            return PROJECT_BOT
+        if username_lower.startswith(SITE_BOT_USERNAME_PREFIX):
+            return SITE_BOT
+    if is_bot and ":" in username:
+        return INTERNAL_BOT
+    return REGULAR_USER
+
+
 def format_internal_bot_email(scope: str, name: str) -> str:
     """Generate and validate internal bot e-mail address."""
     username = f"{scope}:{name}"
@@ -917,7 +938,7 @@ def sync_internal_bot_emails(sender, **kwargs) -> None:
     if using is not None and not router.allow_migrate_model(using, User):
         return
 
-    queryset = User.objects.filter(is_bot=True, username__contains=":").order_by("pk")
+    queryset = User.objects.filter(is_bot=True, kind=INTERNAL_BOT).order_by("pk")
     if using is not None:
         queryset = queryset.using(using)
 
@@ -977,6 +998,7 @@ class UserManager(BaseUserManager["User"]):
                     "email": format_internal_bot_email(scope, name),
                     "is_active": False,
                     "password": make_password(None),
+                    "kind": INTERNAL_BOT,
                 },
             )[0]
             cached[username] = user
@@ -1029,7 +1051,11 @@ class UserQuerySet(models.QuerySet["User", "User"]):
         """Hide bot accounts from unprivileged user listings and searches."""
         if user.has_perm("user.view") or user.has_perm("user.edit"):
             return self
-        return self.filter(Q(is_bot=False) | Q(pk=user.pk))
+        # Deleted bots keep is_bot=True after kind is reset to regular.
+        return self.filter(
+            (Q(kind=REGULAR_USER) & (Q(is_bot=False) | Q(is_active=True)))
+            | Q(pk=user.pk)
+        )
 
     def search(
         self,
@@ -1275,6 +1301,21 @@ class User(AbstractBaseUser):
             "The user is granted all permissions included in membership of these teams."
         ),
     )
+    kind = models.IntegerField(
+        gettext_lazy("Account kind"),
+        default=REGULAR_USER,
+        choices=(
+            (REGULAR_USER, gettext_lazy("Regular user")),
+            (ANONYMOUS_USER, gettext_lazy("Anonymous user")),
+            (INTERNAL_BOT, gettext_lazy("Internal bot")),
+            (PROJECT_BOT, gettext_lazy("Project bot")),
+            (SITE_BOT, gettext_lazy("Site bot")),
+        ),
+        help_text=gettext_lazy(
+            "Whether this is a regular account, the anonymous user, "
+            "or a Weblate-managed bot."
+        ),
+    )
 
     objects = UserManager.from_queryset(UserQuerySet)()
     _audit_state: AuditState | None = None
@@ -1298,6 +1339,10 @@ class User(AbstractBaseUser):
             UniqueConstraint(
                 email_key_expression("email"), name="weblate_auth_user_email_ci"
             ),
+        ]
+        # ruff: ignore[mutable-class-default]
+        indexes = [
+            models.Index(fields=["kind"], name="weblate_auth_user_kind_idx"),
         ]
 
     def __str__(self) -> str:
@@ -1367,8 +1412,7 @@ class User(AbstractBaseUser):
                 if email_changed:
                     activity_fields = {
                         "last_activity": timezone.now(),
-                        "removal_at": None,
-                        "reminded": False,
+                        **AccountActivity.cleared_schedule(),
                     }
                     activity_states = AccountActivity.objects.using(using)
                     if account_expiry_days():
@@ -1487,11 +1531,19 @@ class User(AbstractBaseUser):
 
     @cached_property
     def is_anonymous(self):
-        return self.username == settings.ANONYMOUS_USER_NAME
+        return self.kind == ANONYMOUS_USER
 
     @cached_property
     def is_internal(self):
-        return self.is_anonymous or (self.is_bot and ":" in self.username)
+        return self.is_anonymous or self.kind == INTERNAL_BOT
+
+    @property
+    def is_site_api_token_bot(self) -> bool:
+        return self.kind == SITE_BOT
+
+    @property
+    def is_project_api_token_bot(self) -> bool:
+        return self.kind == PROJECT_BOT
 
     @property
     def is_anonymized(self) -> bool:
@@ -1506,22 +1558,9 @@ class User(AbstractBaseUser):
         """Protect internal and anonymized accounts and prevent bot self-edits."""
         return self.is_internal or self.is_anonymized or (self.is_bot and self == actor)
 
-    def _has_generated_token_identity(self, username_prefix: str) -> bool:
-        return (
-            self.is_bot
-            and self.username.lower().startswith(username_prefix)
-            and (self.email or "").lower().endswith(BOT_NOREPLY_EMAIL_SUFFIX.lower())
-        )
-
-    @property
-    def is_site_api_token_bot(self) -> bool:
-        return self._has_generated_token_identity(SITE_BOT_USERNAME_PREFIX)
-
     @property
     def protected_account_fields(self) -> tuple[str, ...]:
-        if self.is_site_api_token_bot or self._has_generated_token_identity(
-            PROJECT_BOT_USERNAME_PREFIX
-        ):
+        if self.is_site_api_token_bot or self.is_project_api_token_bot:
             return ("username", "email", "is_bot")
         return ()
 
@@ -1795,9 +1834,10 @@ class User(AbstractBaseUser):
             .values_list("pk", flat=True)
         )
 
-    @cached_property
-    def administered_group_ids(self):
-        return set(self.administered_group_set.values_list("id", flat=True))
+    def effective_administered_groups(self):
+        """Suspend legacy conflicting grants until a manager resolves them."""
+        limited = self.team_memberships.filter(limit_languages__isnull=False)
+        return self.administered_group_set.exclude(pk__in=limited.values("group_id"))
 
     @cached_property
     def cached_memberships(self) -> list[CachedPermissionMembership]:
@@ -2882,7 +2922,7 @@ class InvitationUserMismatchError(InvitationError):
 
 
 class InvitationBlockedAdminError(InvitationError):
-    """Invitation would grant project administration to a blocked user."""
+    """Invitation would grant incompatible administrative permissions."""
 
 
 class InvitationRemovedError(InvitationError):
@@ -3030,7 +3070,8 @@ class Invitation(models.Model):
             None,
             [email],
             "invite",
-            info=f"{self}",
+            # The full name can be an e-mail address, so neither is logged
+            info=f"invitation for {'existing' if self.user else 'new'} user to {self.group}",
             context={
                 "invitation": self,
                 "validity": settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
@@ -3115,11 +3156,11 @@ class Invitation(models.Model):
             validate_admin_team_assignment(
                 user,
                 current.group,
-                team_admin=current.team_admin,
+                team_admin=current.team_admin or None,
                 limit_languages=limit_languages,
             )
         except ValidationError as error:
-            raise InvitationBlockedAdminError from error
+            raise InvitationBlockedAdminError(error.messages[0]) from error
 
         if current.is_superuser:
             user.store_audit_state()

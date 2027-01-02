@@ -72,7 +72,7 @@ from weblate.accounts.views import (
     log_handled_auth_failure,
     team_search,
 )
-from weblate.auth.data import SELECTION_ALL
+from weblate.auth.data import INTERNAL_BOT, PROJECT_BOT, SELECTION_ALL
 from weblate.auth.models import Group, Permission, Role, User, UserBlock
 from weblate.billing.defines import TRIAL_PLAN_SLUG
 from weblate.billing.models import Billing, Plan
@@ -309,6 +309,16 @@ class ViewTest(RepoTestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].subject, "[Weblate] Message from dark side")
         self.assertEqual(mail.outbox[0].to, ["noreply@example.com"])
+
+    @override_settings(
+        REGISTRATION_CAPTCHA=False, ADMINS_CONTACT=["noreply@example.com"]
+    )
+    def test_contact_log_omits_address(self) -> None:
+        data = {**CONTACT_DATA, "email": "someone@example.invalid"}
+        with self.assertLogs("weblate", "INFO") as logs:
+            response = self.client.post(reverse("contact"), data)
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("someone@example.invalid", "\n".join(logs.output))
 
     @override_settings(
         REGISTRATION_CAPTCHA=False,
@@ -589,7 +599,9 @@ class ViewTest(RepoTestCase):
         bot = User.objects.create(
             username="bot-confidential-project-ui-token",
             full_name="Confidential UI token",
+            email="bot-confidential-project-ui-token@bots.noreply.weblate.org",
             is_bot=True,
+            kind=PROJECT_BOT,
         )
         self.client.login(username=user.username, password="testpassword")
 
@@ -658,6 +670,7 @@ class ViewTest(RepoTestCase):
             email="addon-test@example.org",
             is_bot=True,
             is_active=False,
+            kind=INTERNAL_BOT,
         )
 
         self.client.login(username=admin.username, password="testpassword")
@@ -3254,6 +3267,24 @@ class EditUserTest(FixtureTestCase):
             },
         )
         self.assertEqual(response.status_code, 403)
+
+    def test_cannot_limit_existing_team_admin(self) -> None:
+        target = User.objects.create_user(
+            username="team-target", password="testpassword"
+        )
+        group = Group.objects.create(name="Translate", defining_project=self.project)
+        target.groups.add(group)
+        group.admins.add(target)
+        response = self.client.post(
+            target.get_absolute_url(),
+            {"add_group": group.pk, "limit_languages": ["cs"]},
+        )
+        self.assertContains(
+            response, "Team administrators cannot have a per-member language limit."
+        )
+        self.assertFalse(
+            target.team_memberships.get(group=group).limit_languages.exists()
+        )
 
     def test_add_team_with_language_limit(self) -> None:
         target = User.objects.create_user(

@@ -19,11 +19,13 @@ from django.utils.translation import gettext
 from social_core.backends.utils import load_backends
 
 from weblate.auth.data import (
+    ANONYMOUS_USER,
     GLOBAL_PERM_NAMES,
     GLOBAL_PERMISSIONS,
     GROUPS,
     PERMISSION_NAMES,
     PERMISSIONS,
+    REGULAR_USER,
     ROLES,
     SELECTION_ALL,
     SELECTION_ALL_PROTECTED,
@@ -101,27 +103,36 @@ def has_project_admin_grant(user: User, project: Project) -> bool:
     ):
         return True
     return any(
-        team_covers_project(team, project) for team in user.administered_group_set.all()
+        team_covers_project(team, project)
+        for team in user.effective_administered_groups()
     )
+
+
+def validate_team_admin_limit(*, team_admin: bool, limited: bool) -> None:
+    if team_admin and limited:
+        raise ValidationError(
+            gettext("Team administrators cannot have a per-member language limit.")
+        )
 
 
 def validate_admin_team_assignment(
     user: User,
     team: Group,
     *,
-    team_admin: bool = False,
+    team_admin: bool | None = None,
     limit_languages: Iterable[Language] | None = None,
 ) -> None:
-    """Reject direct administrative grants across an active project block."""
-    # An omitted limit preserves an existing membership. An explicit empty
-    # collection clears it and restores project-wide permissions.
-    if not team_admin:
-        if limit_languages is None:
-            membership = user.team_memberships.filter(group=team).first()
-            if membership is not None and membership.limit_languages.exists():
-                return
-        elif any(limit_languages):
-            return
+    """Validate the resulting membership, preserving omitted attributes."""
+    limited = (
+        user.team_memberships.filter(group=team, limit_languages__isnull=False).exists()
+        if limit_languages is None
+        else any(limit_languages)
+    )
+    if team_admin is None:
+        team_admin = team.admins.filter(pk=user.pk).exists()
+    validate_team_admin_limit(team_admin=team_admin, limited=limited)
+    if limited:
+        return
     if not team_admin and (
         team.defining_workspace_id
         or team.components.exists()
@@ -346,6 +357,7 @@ def create_anonymous(model, group_model, update=True) -> None:
                 "email": "noreply@weblate.org",
                 "is_active": False,
                 "password": make_password(None),
+                "kind": ANONYMOUS_USER,
             },
         )
     except IntegrityError as error:
@@ -362,6 +374,12 @@ def create_anonymous(model, group_model, update=True) -> None:
         )
         raise ValueError(msg)
 
+    # Kind identifies the anonymous account even when group updates are skipped.
+    if user.kind != ANONYMOUS_USER:
+        user.kind = ANONYMOUS_USER
+        user.set_unusable_password()
+        user.save(update_fields=["kind", "password"])
+
     if created or update:
         user.set_unusable_password()
         user.save()
@@ -373,6 +391,9 @@ def create_anonymous(model, group_model, update=True) -> None:
                 defining_workspace=None,
             ),
             clear=True,
+        )
+        model.objects.filter(kind=ANONYMOUS_USER).exclude(pk=user.pk).update(
+            kind=REGULAR_USER
         )
 
 

@@ -437,7 +437,8 @@ def glossary_source_records(
 
 def prepare_glossary_alternatives(unit):
     """Prepare a single concept row with independently selectable alternatives."""
-    sources = glossary_source_records(unit)
+    source_records = glossary_source_records(unit)
+    sources = source_records
     matched = getattr(unit, "matched_sources", None)
     if matched is not None:
         sources = [record for record in sources if record["text"].lower() in matched]
@@ -455,9 +456,7 @@ def prepare_glossary_alternatives(unit):
     )
     common_notes = {unit.glossary_note, unit.explanation, unit.source_unit.explanation}
     for side in ("source", "target"):
-        records = (
-            glossary_source_records(unit) if side == "source" else term_records(unit)
-        )
+        records = source_records if side == "source" else term_records(unit)
         for record in records:
             for note in record.get("notes", []):
                 scope = note.get("scope", "term")
@@ -475,8 +474,9 @@ def prepare_glossary_alternatives(unit):
         unit.effective_source_language if untranslatable else unit.translation.language
     )
     targets = sources if untranslatable else term_records(unit)
+    # Matching one forbidden alias does not forbid the whole concept.
     forbidden = "forbidden" in unit.all_flags or all(
-        term_forbidden(record) for record in sources
+        map(term_forbidden, source_records)
     )
     unit.glossary_targets = [
         dict(record, forbidden=forbidden or term_forbidden(record))
@@ -486,12 +486,14 @@ def prepare_glossary_alternatives(unit):
 
 
 def iter_glossary_alternatives(
-    units, *, allow_readonly_aliases: bool = False, effective_source: bool = False
+    units, *, for_glossary_check: bool = False, effective_source: bool = False
 ):
     """
     Expand concepts into source/target pairs, preserving DNT text.
 
     With effective_source, read text and rules from the workflow parent together.
+    The glossary check accepts the same targets as the editor. Automatic
+    suggestions and exports must also exclude forbidden source aliases.
     Yielded units represent individual pairs: consumers must use source and target,
     rather than resolving their effective source again.
     """
@@ -547,15 +549,17 @@ def iter_glossary_alternatives(
             ]
         untranslatable = unit.untranslatable
         targets = source_records if untranslatable else term_records(unit)
+        all_forbidden = for_glossary_check and all(map(term_forbidden, source_records))
         for source in sources:
+            forbidden = all_forbidden if for_glossary_check else term_forbidden(source)
             for target in (
-                [source] if untranslatable and not allow_readonly_aliases else targets
+                [source] if untranslatable and not for_glossary_check else targets
             ):
                 item = copy(unit)
                 item.source = source["text"]
                 item.target = target["text"]
                 item.all_flags = Flags(unit.all_flags)
-                if term_forbidden(source) or term_forbidden(target):
+                if forbidden or term_forbidden(target):
                     item.all_flags.merge("forbidden")
                 records = [source] if untranslatable else [source, target]
                 notes = [

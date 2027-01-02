@@ -1263,6 +1263,10 @@ empty or their ``X-Hub-Signature-256`` does not match. Ordinary repository
 webhooks are unaffected. GitHub Apps registered through Weblate use their
 per-App webhook URLs and do not use this setting.
 
+Weblate processes only ``push`` events from the legacy App. A verified legacy
+push can update existing components. Other verified legacy App events are
+acknowledged with HTTP 201 and ignored.
+
 .. code-block:: python
 
    GITHUB_LEGACY_APP_WEBHOOK_SECRET = "your-webhook-secret"
@@ -1464,7 +1468,9 @@ final notice after anonymization. The notice periods start when Weblate queues
 each message. Delivery is best effort. Signing in or using an authenticated
 browser session or Weblate API token, including for Git exports, cancels
 pending removal. Changing the account's primary e-mail address also counts
-as activity and cancels pending removal.
+as activity and cancels pending removal. Confirming a password reset also
+cancels removal, even if the user leaves before setting a new password.
+Requesting a reset alone has no effect on the schedule.
 
 Weblate records authenticated account use at most once per hour per account,
 including read-only browser and API requests, even when this policy is disabled.
@@ -1496,8 +1502,8 @@ It can contain ``{scope}``, ``{name}``, ``{username}``, ``{site_title}``, and
 Use ``{scope}`` and ``{name}`` when generating the e-mail local part. The
 ``{username}`` value contains the internal ``scope:name`` username.
 
-Existing internal bot accounts are updated when :wladmin:`migrate` is run.
-Project API token accounts are not affected.
+Existing internal service bot accounts are updated when :wladmin:`migrate` is
+run. Project and site :ref:`API token <api-tokens>` accounts are not affected.
 
 .. setting:: IP_BEHIND_REVERSE_PROXY
 
@@ -3557,6 +3563,7 @@ example:
         "weblate.addons.cleanup.CleanupAddon",
         "weblate.addons.consistency.LanguageConsistencyAddon",
         "weblate.addons.discovery.DiscoveryAddon",
+        "weblate.addons.discovery.BranchDiscoveryAddon",
         "weblate.addons.flags.SourceEditAddon",
         "weblate.addons.flags.TargetEditAddon",
         "weblate.addons.flags.SameEditAddon",

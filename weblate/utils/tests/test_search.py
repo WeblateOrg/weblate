@@ -16,6 +16,8 @@ from django.urls import reverse
 from django.utils.timezone import get_current_timezone
 from pyparsing import ParserElement
 
+from weblate.accounts.models import AuditLog
+from weblate.accounts.utils import remove_user
 from weblate.auth.models import User
 from weblate.checks.models import Check
 from weblate.lang.models import Language
@@ -152,6 +154,19 @@ class BooleanOperatorParserTest(TestCase):
             parse_string("x" * (MAX_SEARCH_QUERY_LENGTH + 1), "unit")
         lock.__enter__.assert_not_called()
 
+    def test_parser_complexity_limits(self) -> None:
+        for query in ("(" * 20 + "word" + ")" * 20, "NOT " * 40 + "word", "(x) " * 129):
+            with (
+                self.subTest(query=query),
+                self.assertRaisesMessage(
+                    SearchQueryError, "Search query is too complex"
+                ),
+            ):
+                parse_string(query, "unit")
+        parse_string("source:" + "f(" * 12 + "value", "unit")
+        parse_string('source:"' + "(" * 100 + '"', "unit")
+        parse_string('source:r"' + "(x)" * 20 + '"', "unit")
+
     def test_term_limit_counts_quoted_text_once(self) -> None:
         terms = [f"word{index}" for index in range(MAX_SEARCH_QUERY_TERMS)]
         parse_query(" ".join(terms))
@@ -171,11 +186,10 @@ class BooleanOperatorParserTest(TestCase):
         enable_packrat.assert_called_once_with()
 
     def test_boolean_operators_are_case_insensitive(self) -> None:
-        parsers: tuple[Literal["unit", "screenshot", "user", "superuser"], ...] = (
+        parsers: tuple[Literal["unit", "screenshot", "user"], ...] = (
             "unit",
             "screenshot",
             "user",
-            "superuser",
         )
         for parser in parsers:
             with self.subTest(parser=parser):
@@ -1169,27 +1183,55 @@ class SuperuserQueryParserTest(UserQueryParserTest):
     object_class: ClassVar[type[Unit | User | Screenshot]] = User
     parser: ClassVar[Literal["unit", "user", "superuser", "screenshot"]] = "superuser"
 
+    def test_boolean_operators_are_case_insensitive(self) -> None:
+        # Management searches contain independent subqueries. Compare their results.
+        former = User.objects.create_user("alpha", "old@example.org")
+        remove_user(former, None, actor=former, skip_notify=True)
+        current = User.objects.create_user("beta", "current@example.org")
+        both = User.objects.create_user("alpha-beta", "both@example.org")
+        for query in ("alpha and not beta", "alpha AND NOT beta"):
+            self.assertCountEqual(
+                User.objects.search(query, parser="superuser"), [former]
+            )
+        for query in ("alpha Or beta", "alpha OR beta"):
+            self.assertCountEqual(
+                User.objects.search(query, parser="superuser"), [former, current, both]
+            )
+
     def test_simple(self) -> None:
-        self.assert_query(
-            "hello",
-            (
-                Q(username__icontains="hello")
-                | Q(full_name__icontains="hello")
-                | Q(email__iexact="hello")
-                | Q(social_auth__verifiedemail__email__iexact="hello")
-            ),
+        current = User.objects.create_user("current", "hello@example.org")
+        former = User.objects.create_user("hello", "old@example.org")
+        remove_user(former, None, actor=former, skip_notify=True)
+        self.assertCountEqual(
+            User.objects.search("hello", parser="superuser"), [former]
+        )
+        self.assertCountEqual(
+            User.objects.search("hello@example.org", parser="superuser"), [current]
+        )
+        self.assertFalse(User.objects.search("hello", parser="user").exists())
+
+    def test_fields(self) -> None:
+        self.assert_query("full_name:hello", Q(full_name__icontains="hello"))
+        current = User.objects.create_user("hello-world", "current@example.org")
+        former = User.objects.create_user("hello", "old@example.org")
+        remove_user(former, None, actor=former, skip_notify=True)
+        self.assertCountEqual(
+            User.objects.search("username:hello", parser="superuser"), [current, former]
+        )
+        self.assertCountEqual(
+            User.objects.search("username:hell", parser="superuser"), [current]
         )
 
     def test_email(self) -> None:
-        self.assert_query(
-            "email:hello",
-            Q(email__icontains="hello")
-            | Q(social_auth__verifiedemail__email__icontains="hello"),
+        former = User.objects.create_user("former", "hello@example.org")
+        remove_user(former, None, actor=former, skip_notify=True)
+        current = User.objects.create_user("current", "hello@example.org")
+        self.assertCountEqual(
+            User.objects.search("email:hello", parser="superuser"), [current]
         )
-        self.assert_query(
-            "email:=hello@example.org",
-            Q(email__exact="hello@example.org")
-            | Q(social_auth__verifiedemail__email__exact="hello@example.org"),
+        self.assertCountEqual(
+            User.objects.search("email:=hello@example.org", parser="superuser"),
+            [current, former],
         )
 
     def test_ip(self) -> None:
@@ -1199,13 +1241,11 @@ class SuperuserQueryParserTest(UserQueryParserTest):
             self.assert_query("ip:not-an-ip", Q(auditlog__address="not-an-ip"))
 
     def test_plain_ip(self) -> None:
-        self.assert_query(
-            "192.0.2.1",
-            Q(username__icontains="192.0.2.1")
-            | Q(full_name__icontains="192.0.2.1")
-            | Q(email__iexact="192.0.2.1")
-            | Q(social_auth__verifiedemail__email__iexact="192.0.2.1")
-            | Q(auditlog__address="192.0.2.1"),
+        user = User.objects.create_user("target", "target@example.org")
+        audit = AuditLog.objects.create(user, None, "failed-auth")
+        AuditLog.objects.filter(pk=audit.pk).update(address="192.0.2.1")
+        self.assertCountEqual(
+            User.objects.search("192.0.2.1", parser="superuser"), [user]
         )
 
     def test_is(self) -> None:

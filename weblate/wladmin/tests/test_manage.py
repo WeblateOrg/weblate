@@ -48,6 +48,7 @@ from weblate.accounts.models import AccountActivity, AuditLog
 from weblate.accounts.utils import (
     SESSION_SECOND_FACTOR_TIMESTAMP,
     SESSION_SENSITIVE_FACTOR_GRANT,
+    remove_user,
 )
 from weblate.auth.models import Group, Invitation, Permission, Role, User
 from weblate.memory.models import Memory, MemoryScope, MemoryScopeMigrationState
@@ -881,6 +882,29 @@ class ManagementAccessControlTest(ViewTestCase):
                 response = self.client.get(url, {"q": query})
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(list(response.context["object_list"]), [target])
+
+    def test_delegated_user_search_includes_removed_identities(self) -> None:
+        self.grant_global_permissions("management.use", "user.view")
+        target = User.objects.create_user("former-owner", "former@example.org")
+        remove_user(target, None, actor=self.user, skip_notify=True)
+        for query in ("former-owner", "former@example.org", "is:removed"):
+            response = self.client.get(reverse("manage-users"), {"q": query})
+            self.assertIn(target, response.context["object_list"])
+            self.assertContains(response, "former@example.org")
+            self.assertContains(response, "former-owner")
+        response = self.client.get(target.get_absolute_url())
+        self.assertNotContains(response, "Account inactivity and removal")
+
+    def test_delegated_user_editor_can_review_removal(self) -> None:
+        self.grant_global_permissions("management.use", "user.edit")
+        target = User.objects.create_user("former-owner", "former@example.org")
+        remove_user(target, None, actor=self.user, skip_notify=True)
+        response = self.client.get(
+            reverse("manage-users-check"), {"q": "former-owner"}, follow=True
+        )
+        self.assertRedirects(response, target.get_absolute_url())
+        self.assertContains(response, "Account inactivity and removal")
+        self.assertContains(response, "former@example.org")
 
     def test_user_list_filters_pending_removal(self) -> None:
         self.grant_global_permissions("management.use", "user.view")
@@ -2519,6 +2543,116 @@ class AdminTest(ReusableViewTestCase):
             reverse("manage-users-check"), {"email": "nonexisting"}, follow=True
         )
         self.assertRedirects(response, f"{reverse('manage-users')}?q=nonexisting")
+
+    def test_manage_users_search_removed(self) -> None:
+        target = User.objects.create_user("former-owner", "former@example.org")
+        remove_user(target, None, actor=self.user, skip_notify=True)
+        url = reverse("manage-users")
+        for query in (
+            "former-owner",
+            "FORMER@example.org",
+            "username:FORMER-OWNER",
+            "email:former@example.org",
+            "is:removed",
+        ):
+            with self.subTest(query=query):
+                response = self.client.get(url, {"q": query})
+                self.assertIn(target, response.context["object_list"])
+                self.assertContains(response, "Removed account")
+                self.assertContains(response, target.get_absolute_url())
+        self.assertRedirects(
+            self.client.get(reverse("manage-users-check"), {"q": "former@example.org"}),
+            target.get_absolute_url(),
+        )
+        for query in ("username:former", "email:former@", "is:active"):
+            response = self.client.get(url, {"q": query})
+            self.assertNotIn(target, response.context["object_list"])
+        current = User.objects.create_user("former-owner", "former@example.org")
+        response = self.client.get(url, {"q": "former@example.org"})
+        self.assertCountEqual(response.context["object_list"], [current, target])
+        response = self.client.get(target.get_absolute_url())
+        self.assertContains(response, "Administrator action")
+        self.assertContains(response, "former@example.org")
+        session = self.client.session
+        session.pop(SESSION_SENSITIVE_FACTOR_GRANT)
+        session.save()
+        self.assertNotContains(
+            self.client.get(target.get_absolute_url()), "former@example.org"
+        )
+
+    def test_owner_removal_identity(self) -> None:
+        user = User.objects.create_user("former-owner", "former@example.org")
+        remove_user(user, None, actor=user, skip_notify=True)
+        response = self.client.get(user.get_absolute_url())
+        self.assertContains(response, "Account owner request")
+        self.assertContains(response, "former-owner")
+
+    def test_removed_user_legacy_and_expiry(self) -> None:
+        user = User.objects.create_user("old-owner", "old@example.org")
+        remove_user(user, None, actor=self.user, skip_notify=True)
+        audit = user.auditlog_set.get(activity="removed")
+        audit.params.pop("former_username")
+        AuditLog.objects.filter(pk=audit.pk).update(params=audit.params)
+        url = reverse("manage-users")
+        response = self.client.get(url, {"q": "old@example.org"})
+        self.assertIn(user, response.context["object_list"])
+        self.assertContains(self.client.get(user.get_absolute_url()), "old@example.org")
+        response = self.client.get(url, {"q": "old-owner"})
+        self.assertNotIn(user, response.context["object_list"])
+        AuditLog.objects.filter(pk=audit.pk).update(
+            timestamp=timezone.now() - timedelta(days=settings.AUDITLOG_EXPIRY + 1)
+        )
+        response = self.client.get(url, {"q": "old@example.org"})
+        self.assertNotIn(user, response.context["object_list"])
+        self.assertNotContains(
+            self.client.get(user.get_absolute_url()), "old@example.org"
+        )
+
+    def test_removal_list_queries(self) -> None:
+        for index in range(4):
+            user = User.objects.create_user(
+                f"former-{index}", f"former-{index}@example.org"
+            )
+            remove_user(user, None, actor=self.user, skip_notify=True)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(reverse("manage-users"), {"q": "is:removed"})
+        self.assertContains(response, "Removed account", count=4)
+        # Pagination count, results and one prefetch for all removal details.
+        self.assertEqual(
+            sum('FROM "accounts_auditlog"' in query["sql"] for query in queries), 3
+        )
+
+    @override_settings(INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_removal_timeline(self) -> None:
+        user = User.objects.create_user("stale-owner", "stale@example.org")
+        timestamp = timezone.now()
+        AccountActivity.objects.create(
+            user=user,
+            removal_at=timestamp,
+            warning_queued_at=timestamp - timedelta(days=30),
+        )
+        response = self.client.get(user.get_absolute_url())
+        self.assertContains(response, "Inactivity warning queued.")
+        self.assertContains(response, "Scheduled removal")
+        remove_user(
+            user,
+            None,
+            skip_notify=True,
+            inactivity={
+                "expiry_days": 365,
+                "cutoff": (timestamp - timedelta(days=365)).isoformat(),
+                "removal_at": timestamp.isoformat(),
+                "warning_queued_at": (timestamp - timedelta(days=30)).isoformat(),
+                "reminder_queued_at": (timestamp - timedelta(days=5)).isoformat(),
+                "final_queued": False,
+                "final_attempt_at": timestamp.isoformat(),
+            },
+        )
+        response = self.client.get(user.get_absolute_url())
+        self.assertContains(response, "Inactivity cutoff")
+        self.assertContains(response, "Removal reminder queued.")
+        self.assertContains(response, "Failed to queue removal confirmation.")
+        self.assertContains(response, "stale@example.org")
 
     def test_manage_users_search_by_audit_ip(self) -> None:
         request = self.factory.get("/", REMOTE_ADDR="192.0.2.24")

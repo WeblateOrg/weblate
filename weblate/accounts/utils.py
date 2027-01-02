@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import time
+from dataclasses import dataclass
 from datetime import timedelta
 from functools import wraps
 from typing import TYPE_CHECKING, Final, Literal
@@ -37,12 +38,8 @@ from weblate.accounts.models import (
     VerifiedEmail,
 )
 from weblate.auth.audit import audit_actor, lock_teams_for_audit
-from weblate.auth.models import (
-    BOT_NOREPLY_EMAIL_SUFFIX,
-    SITE_BOT_USERNAME_PREFIX,
-    Group,
-    User,
-)
+from weblate.auth.data import REGULAR_USER, SITE_BOT
+from weblate.auth.models import Group, User
 from weblate.memory.models import Memory, MemoryScope
 from weblate.trans.defines import USERNAME_LENGTH
 from weblate.trans.models import commit_pending_for_user
@@ -269,7 +266,7 @@ def create_api_token(user: User) -> Token:
     """
     if user.is_site_api_token_bot:
         prefix = "wls"
-    elif user.is_bot:
+    elif user.is_project_api_token_bot:
         prefix = "wlp"
     else:
         prefix = "wlu"
@@ -289,11 +286,13 @@ def reset_api_token(user: User) -> Token:
 
 def get_site_api_tokens() -> QuerySet[User]:
     """Return site-wide API token bots."""
-    return User.objects.filter(
-        is_bot=True,
-        username__startswith=SITE_BOT_USERNAME_PREFIX,
-        email__endswith=BOT_NOREPLY_EMAIL_SUFFIX,
-    )
+    return User.objects.filter(kind=SITE_BOT)
+
+
+@dataclass
+class RemovalConfirmation:
+    evidence: dict[str, object]
+    publish_notice: Callable[[AuditLog], None]
 
 
 class RemovalScopeChangedError(Exception):
@@ -313,7 +312,7 @@ def remove_user(
     activity: str = "removed",
     actor: User | None = None,
     membership_actor: User | None = None,
-    can_remove: Callable[[User], bool] | None = None,
+    can_remove: Callable[[User], RemovalConfirmation | None] | None = None,
     **params,
 ) -> None:
     """Remove user account."""
@@ -345,7 +344,7 @@ def _anonymize_user(
     request: AuthenticatedHttpRequest | None,
     activity: str,
     actor: User | None,
-    can_remove: Callable[[User], bool] | None,
+    can_remove: Callable[[User], RemovalConfirmation | None] | None,
     *,
     membership_actor: User | None,
     **params,
@@ -373,8 +372,12 @@ def _anonymize_user(
         raise RemovalScopeChangedError
     if user.is_anonymized:
         return
-    if can_remove is not None and not can_remove(user):
-        return
+    confirmation = None
+    if can_remove is not None:
+        confirmation = can_remove(user)
+        if confirmation is None:
+            return
+        params["inactivity"] = confirmation.evidence
 
     # Revoke provider credentials in the same transaction as anonymization.
     user_pre_delete.send(instance=user, sender=user.__class__)
@@ -382,7 +385,12 @@ def _anonymize_user(
     # Store activity log and notify
     if activity == "removed":
         params["email"] = user.email
-    AuditLog.objects.create(user, request, activity, actor=actor, **params)
+        params["former_username"] = user.username
+        if actor == user:
+            params["owner_request"] = True
+    audit = AuditLog.objects.create(user, request, activity, actor=actor, **params)
+    if confirmation is not None:
+        transaction.on_commit(lambda: confirmation.publish_notice(audit), robust=True)
 
     # Preserve the original identity and actor in each scope's membership log.
     # Acquire the audit locks before changing the account or its memberships.
@@ -395,6 +403,8 @@ def _anonymize_user(
     # Change username
     user.username = f"deleted-{user.pk}"
     user.email = f"noreply+{user.pk}@weblate.org"
+    # drop token kind on deleted token so they are not listed by get_site_api_tokens
+    user.kind = REGULAR_USER
     while User.objects.filter(username=user.username).exists():
         user.username = f"deleted-{user.pk}-{os.urandom(5).hex()}"
     while User.objects.filter(email=user.email).exists():

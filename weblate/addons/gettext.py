@@ -1026,7 +1026,10 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
                 continue
 
             for entry in current.iterdir():
-                if ignore_patterns or excluded_directories:
+                # A directory exclusion must never exempt a file link from
+                # validation. Template preprocessing can also touch siblings
+                # that are not themselves selected for extraction.
+                if (ignore_patterns or excluded_directories) and not entry.is_symlink():
                     entry_path = os.path.relpath(entry, component.full_path).replace(
                         os.sep, "/"
                     )
@@ -1039,7 +1042,9 @@ class ExtractPotBaseAddon(UpdateBaseAddon, GettextBaseAddon):
                 except ValueError:
                     component.log_error("refused to read out of repository: %s", entry)
                     return False
-                if entry.is_dir():
+                # Django does not follow directory links. Traversing one here
+                # could mark its real tree as seen with different exclusions.
+                if entry.is_dir() and not (ignore_patterns and entry.is_symlink()):
                     pending.append(entry)
         return True
 

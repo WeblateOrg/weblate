@@ -23,7 +23,6 @@ from django.core import signing
 from django.core.exceptions import NON_FIELD_ERRORS, PermissionDenied, ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db.models import Count, Q
-from django.forms import model_to_dict
 from django.forms.utils import from_current_timezone
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -39,6 +38,7 @@ from translation_finder import DiscoveryResult, discover
 from weblate.accounts.forms import BaseTokenCreateForm, UserManageForm
 from weblate.accounts.models import AuditLog
 from weblate.accounts.visibility import can_view_profile
+from weblate.auth.data import PROJECT_BOT
 from weblate.auth.models import PROJECT_BOT_USERNAME_PREFIX, Group, TeamMembership, User
 from weblate.auth.utils import (
     validate_admin_team_assignment,
@@ -61,6 +61,7 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.backups import ProjectBackup, format_backup_error
 from weblate.trans.bulk import BulkReplacement
 from weblate.trans.component_creation import (
+    build_branch_component,
     changes_component_sensitive_access,
     get_accessible_repository_link,
     get_component_branches,
@@ -175,6 +176,8 @@ REPOSITORY_REDIRECT_PROOF_SALT = "weblate.component.repository-redirect"
 REPOSITORY_REDIRECT_PROOF_MAX_AGE = 86400
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from django.db.models import QuerySet
     from django.http import QueryDict
 
@@ -3391,14 +3394,13 @@ class ComponentBranchForm(ComponentSelectForm):
         component = data.get("component")
         if not component or any(field not in data for field in form_fields):
             return
-        kwargs = model_to_dict(component, exclude=["id", "links"])
-        # We need an object, not integer here
-        kwargs["source_language"] = component.source_language
-        kwargs["project"] = component.project
-        kwargs["category"] = component.category
-        for field in form_fields:
-            kwargs[field] = data[field]
-        self.instance = Component(**kwargs)
+        self.instance = build_branch_component(
+            component,
+            branch=data["branch"],
+            name=data["name"],
+            slug=data["slug"],
+            locked=component.locked,
+        )
         try:
             self.instance.full_clean()
         except ValidationError as error:
@@ -5346,6 +5348,34 @@ class ChangesForm(forms.Form):
         required=False,
     )
 
+    def __init__(
+        self,
+        user: User,
+        get_author_changes: Callable[[], QuerySet[Change]],
+        *args,
+        **kwargs,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.viewer = user
+        self.get_author_changes = get_author_changes
+
+    def clean_known_user(self, field: str) -> User | None:
+        user = self.cleaned_data[field]
+        if (
+            user is not None
+            and not can_view_profile(self.viewer, user)
+            # Names of authors shown in the history are not hidden
+            and not self.get_author_changes().filter(user=user).exists()
+        ):
+            raise ValidationError(gettext("Could not find any such user."))
+        return user
+
+    def clean_user(self) -> User | None:
+        return self.clean_known_user("user")
+
+    def clean_exclude_user(self) -> User | None:
+        return self.clean_known_user("exclude_user")
+
     def items(self):
         items = []
         for param in sorted(self.cleaned_data):
@@ -5475,6 +5505,8 @@ class SavedSearchForm(forms.ModelForm):
 
 
 class ProjectTokenCreateForm(BaseTokenCreateForm):
+    bot_kind = PROJECT_BOT
+
     def __init__(self, project, *args, **kwargs) -> None:
         self.project = project
         super().__init__(*args, **kwargs)

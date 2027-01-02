@@ -13,14 +13,15 @@ import os
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock, PropertyMock, patch
 
 from django.conf import settings
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
-from django.test import SimpleTestCase, override_settings
+from django.test import Client, SimpleTestCase, override_settings
 from django.urls import reverse
+from lxml import html
 
 from weblate.auth.models import Group, Permission, Role, User, get_anonymous
 from weblate.auth.permissions import check_permission
@@ -45,6 +46,9 @@ from weblate.trans.uploads import (
 from weblate.utils.celery import get_task_metadata
 from weblate.utils.change_origin import change_origin_context
 from weblate.utils.files import remove_tree
+
+if TYPE_CHECKING:
+    from django.test.client import _MonkeyPatchedWSGIResponse as ClientResponse
 
 
 class UploadNotFoundLogTest(SimpleTestCase):
@@ -434,22 +438,137 @@ class BackgroundUploadTest(ImportBaseTest):
         handle.assert_not_called()
         self.assertFalse(upload_directory(upload_id).exists())
 
-    @override_settings(CELERY_TASK_ALWAYS_EAGER=False)
-    def test_browser_queues_and_shows_progress(self) -> None:
-        with patch.object(
-            translation_upload, "apply_async", return_value=Mock(id="upload-task")
-        ):
-            response = self.do_import(follow=True)
-        self.assertContains(response, "Translation upload in progress.")
-        self.assertContains(response, 'data-task="/api/tasks/upload-task/"')
+    def test_browser_uploads_in_separate_tabs(self) -> None:
+        other = self.create_po(project=self.project, name="Other")
+        second = other.translation_set.get(language__code="cs")
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
 
-    def test_browser_rate_limit_prevents_staging(self) -> None:
+        def get_token(translation: Translation) -> str:
+            response = client.get(translation.get_absolute_url())
+            self.assertEqual(response.status_code, 200)
+            return html.fromstring(response.content).xpath(
+                '//form[@data-persist="upload-translation"]'
+                '//input[@name="csrfmiddlewaretoken"]/@value'
+            )[0]
+
+        def submit(translation: Translation, token: str) -> ClientResponse:
+            with open(TEST_PO, "rb") as handle:
+                return client.post(
+                    reverse("upload", kwargs={"path": translation.get_url_path()}),
+                    {
+                        "file": handle,
+                        "method": "suggest",
+                        "csrfmiddlewaretoken": token,
+                        "author_name": self.user.full_name,
+                        "author_email": self.user.email,
+                    },
+                )
+
+        first_token = get_token(self.translation)
+        second_token = get_token(second)
         with (
-            patch("weblate.trans.views.files.check_rate_limit", return_value=False),
-            patch("weblate.trans.views.files.queue_translation_upload") as queue,
+            override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+            patch.object(
+                translation_upload,
+                "apply_async",
+                side_effect=lambda task_id, **_kwargs: Mock(id=task_id),
+            ),
         ):
-            response = self.do_import(follow=True)
-        self.assertContains(response, "Too many uploads")
+            first = submit(self.translation, first_token)
+            first_id = cache.get(browser_upload_key(self.user.pk))
+            self.assertRedirects(
+                first,
+                f"{self.translation.get_absolute_url()}?upload={first_id}",
+                fetch_redirect_response=False,
+            )
+            # Another tab can load a page before the first redirect is followed.
+            self.assertNotContains(client.get(second.get_absolute_url()), "data-task=")
+            response = client.get(first["Location"])
+            self.assertContains(response, "Translation upload in progress.")
+            self.assertContains(
+                response, f'data-task="/api/tasks/{first_id}/"', count=1
+            )
+
+            busy = submit(second, second_token)
+            self.assertRedirects(
+                busy, second.get_absolute_url(), fetch_redirect_response=False
+            )
+            response = client.get(busy["Location"])
+            self.assertContains(
+                response, "A translation upload is already in progress."
+            )
+            self.assertNotContains(response, "data-task=")
+            self.assertEqual(cache.get(browser_upload_key(self.user.pk)), first_id)
+
+            translation_upload.run(upload_id=first_id)
+            queued = submit(second, second_token)
+            second_id = cache.get(browser_upload_key(self.user.pk))
+            self.assertNotEqual(first_id, second_id)
+            response = client.get(queued["Location"])
+            self.assertContains(
+                response, f'data-task="/api/tasks/{second_id}/"', count=1
+            )
+            self.assertNotContains(response, first_id)
+
+    def test_browser_progress_is_private(self) -> None:
+        upload_id = self.stage(browser=True)
+        translation_upload.run(upload_id=upload_id)
+        url = self.translation.get_absolute_url()
+        self.assertContains(
+            self.client.get(url, {"upload": upload_id}), f"/api/tasks/{upload_id}/"
+        )
+        for task_id in ("invalid", "x" * 36, self.stage()):
+            with self.subTest(task_id=task_id):
+                self.assertNotContains(
+                    self.client.get(url, {"upload": task_id}), "data-task="
+                )
+        self.assertNotContains(
+            self.client.get(
+                self.get_translation("en").get_absolute_url(), {"upload": upload_id}
+            ),
+            "data-task=",
+        )
+        self.client.force_login(self.anotheruser)
+        self.assertNotContains(
+            self.client.get(url, {"upload": upload_id}), "data-task="
+        )
+        self.assertEqual(self.client.get(f"/api/tasks/{upload_id}/").status_code, 404)
+
+    def test_stale_browser_upload_token_is_rejected(self) -> None:
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.user)
+        response = self.client.get(self.translation.get_absolute_url())
+        token = response.context["csrf_token"]
+        self.client.logout()
+        self.client.force_login(self.user)
+        response = self.do_import(csrfmiddlewaretoken=str(token))
+        self.assertEqual(response.status_code, 403)
+        self.assertIsNone(cache.get(browser_upload_key(self.user.pk)))
+
+    @override_settings(RATELIMIT_UPLOAD_ATTEMPTS=1, CELERY_TASK_ALWAYS_EAGER=False)
+    def test_browser_rate_limit_preserves_csrf_token_and_prevents_staging(self) -> None:
+        self.user.is_superuser = False
+        self.user.save(update_fields=["is_superuser"])
+        self.project.add_user(self.user, "Administration")
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.user)
+        response = self.client.get(self.translation.get_absolute_url())
+        token = str(response.context["csrf_token"])
+        with patch.object(
+            translation_upload,
+            "apply_async",
+            side_effect=lambda task_id, **_kwargs: Mock(id=task_id),
+        ):
+            response = self.do_import(follow=True, csrfmiddlewaretoken=token)
+        self.assertContains(response, "Translation upload in progress.")
+
+        with patch("weblate.trans.views.files.queue_translation_upload") as queue:
+            # Reuse the original form after the first rejection to catch rotation.
+            for attempt in (2, 3):
+                with self.subTest(attempt=attempt):
+                    response = self.do_import(follow=True, csrfmiddlewaretoken=token)
+                    self.assertContains(response, "Too many uploads")
         queue.assert_not_called()
 
 

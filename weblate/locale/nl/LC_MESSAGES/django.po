@@ -7,7 +7,7 @@
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2025, 2026.
 # Miniontoby <tobias.gaarenstroom@gmail.com>, 2025.
 # ojppe <ojppe@users.noreply.hosted.weblate.org>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # Feike Donia <feikedonia@proton.me>, 2026.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # Watchman89 <rplatte@hotmail.nl>, 2026.
@@ -20,9 +20,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-29 21:54+0000\n"
-"Last-Translator: Watchman89 <watchman89@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:03+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/weblate/"
 "application/nl/>\n"
 "Language: nl\n"
@@ -498,6 +499,14 @@ msgstr "Wachtwoordherstel is bevestigd; het wachtwoord is uitgeschakeld."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Inlogmethode {method} ({name}) ingesteld."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1585,6 +1594,16 @@ msgstr "Sommige instellingen konden niet worden geïmporteerd: %s"
 msgid "Your settings have been imported."
 msgstr "Uw instellingen zijn geïmporteerd."
 
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Alle opslagruimten zijn opgeruimd."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "De vertaling is verwijderd."
+
 msgid "Could not remove user identity"
 msgstr "Kan de gebruikersidentiteit niet verwijderen"
 
@@ -2503,8 +2522,8 @@ msgid ""
 "{{ path }}."
 msgstr ""
 "In reguliere uitdrukking-modus voegt u {{ onderdeel }} toe. In "
-"bestandsindeling-modus gebruikt u {{ onderdeel }}, {{ bestandsnaam }}, {{ "
-"stam }}, {{ map }} of {{ pad }}."
+"bestandsindeling-modus gebruikt u {{ onderdeel }}, {{ bestandsnaam }}, "
+"{{ stam }}, {{ map }} of {{ pad }}."
 
 msgid "Define the monolingual base filename"
 msgstr "Enkeltalige basisbestandsnaam opgeven"
@@ -4082,7 +4101,8 @@ msgid "Local password setup requires superuser status."
 msgstr "Instellen van lokale wachtwoorden vereist superuser-status."
 
 msgid "Local password setup is only available for new accounts."
-msgstr "Lokaal wachtwoord instellen is alleen beschikbaar voor nieuwe accounts."
+msgstr ""
+"Lokaal wachtwoord instellen is alleen beschikbaar voor nieuwe accounts."
 
 msgid "E-mail addresses"
 msgstr "E-mailadressen"
@@ -6891,6 +6911,9 @@ msgstr "Geen beperking in taal"
 msgid "Enter a valid language code."
 msgstr "Voer een geldige taalcode in."
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Taalnaam"
 
@@ -7979,6 +8002,11 @@ msgstr "Projectbestand"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Persoonlijk bestand"
+
+#, fuzzy, python-format
+#| msgid "Translation file exceeds the maximum allowed size of %d bytes."
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr "Vertaalbestand overschrijd de maximale toegestane maat van %d bytes."
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9174,6 +9202,48 @@ msgstr "Nog geen verbonden aanmeldaccounts."
 msgid "Add sign-in method"
 msgstr "Methode voor aanmelden toevoegen"
 
+#, fuzzy
+#| msgid "Active entries"
+msgid "Active sessions"
+msgstr "Actieve items"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Verkennen"
+
+msgid "IP address"
+msgstr "IP-adres"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Inloggen"
+
+#, fuzzy
+#| msgid "Daily activity"
+msgid "Last activity"
+msgstr "Dagelijkse activiteit"
+
+msgid "Unknown"
+msgstr "Onbekend"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "Contactformulier openen"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "Huidige links"
+
+msgid "Sign out"
+msgstr "Uitloggen"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "API-toegang"
 
@@ -9251,9 +9321,6 @@ msgstr "Auditlog"
 
 msgid "When"
 msgstr "Wanneer"
-
-msgid "IP address"
-msgstr "IP-adres"
 
 msgid "User agent"
 msgstr "Gebruikersagent"
@@ -10519,9 +10586,6 @@ msgstr "Facturatie-overzicht"
 
 msgid "Translation memory"
 msgstr "Vertaalgeheugen"
-
-msgid "Sign out"
-msgstr "Uitloggen"
 
 msgid "Help"
 msgstr "Help"
@@ -13522,6 +13586,21 @@ msgstr "Privésleutel downloaden"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "De privésleutel is nodig om de back-upopslagruimte te bereiken."
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "Beheerde naam"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Beheren"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Navigatie wisselen"
+
 msgid "SSH keys"
 msgstr "SSH-sleutels"
 
@@ -15380,6 +15459,11 @@ msgstr "‘%(project)s’ volgen"
 msgid "Watch component %(component)s"
 msgstr "Onderdeel ‘%(component)s’ volgen"
 
+#, fuzzy
+#| msgid "Continue to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Doorgaan naar Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -15924,6 +16008,22 @@ msgstr ""
 "Dit onderdeel kan de Weblate GitHub App gebruiken voor toegang tot "
 "opslagruimten en pullrequests."
 
+#, fuzzy
+#| msgid "Back to connections"
+msgid "Manage GitLab connections"
+msgstr "Terug naar verbindingen"
+
+#, fuzzy
+#| msgid ""
+#| "Ask your project administrator to coordinate access with the repository "
+#| "owner."
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+"Vraag uw projectbeheerder om toegang te coördineren met de opslagruimte-"
+"eigenaar."
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16340,6 +16440,11 @@ msgid "Start from scratch"
 msgstr "Start vanaf het begin"
 
 msgid "From GitHub"
+msgstr "Van GitHub"
+
+#, fuzzy
+#| msgid "From GitHub"
+msgid "From GitLab"
 msgstr "Van GitHub"
 
 msgid "Create component"
@@ -17352,6 +17457,11 @@ msgstr "Terug naar verbindingen"
 msgid "Connected accounts"
 msgstr "Verbonden accounts"
 
+#, fuzzy
+#| msgid "GitHub host"
+msgid "GitLab host"
+msgstr "GitHub-host"
+
 msgid "Provider ID"
 msgstr "Aanbieder-ID"
 
@@ -17360,6 +17470,11 @@ msgstr "Opslagruimtes"
 
 msgid "No connected accounts yet."
 msgstr "Nog geen verbonden accounts."
+
+#, fuzzy
+#| msgid "Create a workspace before connecting a GitHub account."
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Maak een werkruimte aan vóór het verbinden met een GitHub-account."
 
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "Maak een werkruimte aan vóór het verbinden met een GitHub-account."
@@ -17370,6 +17485,11 @@ msgid ""
 msgstr ""
 "Een sitebeheerder moet een GitHub App voor deze host registreren voordat een "
 "account verbonden kan worden."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Vraag een werkruimte-eigenaar om een GitHub-account te verbinden."
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17442,6 +17562,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Installeren op %(hostname)s"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub account: %(login)s"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Verbonden GitHub-account: %(login)s"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr "Verbonden GitHub-account: %(login)s"
@@ -17463,6 +17588,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "GitHub-installatie-ID"
 
+msgid "Access"
+msgstr "Toegang"
+
 msgid "Repositories updated"
 msgstr "Opslagruimten bijgewerkt"
 
@@ -17472,8 +17600,16 @@ msgstr "Beschikbare repository's"
 msgid "Visibility"
 msgstr "Zichtbaarheid"
 
-msgid "Import"
-msgstr "Importeren"
+#, fuzzy
+#| msgid ""
+#| "No repositories found. Click 'Refresh repositories' to fetch the list "
+#| "from GitHub."
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
+"Geen repository's gevonden. Klik op ‘Repository's vernieuwen’ om de "
+"informatie opnieuw bij GitHub op te vragen."
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17485,10 +17621,15 @@ msgstr ""
 msgid "Weblate GitHub Apps"
 msgstr "Weblate GitHub-apps"
 
+#, fuzzy
+#| msgid ""
+#| "No code-hosting app is registered yet. Use the button above to create one "
+#| "with the right permissions and webhook URL already filled in — Weblate "
+#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 "Er is nog geen app voor codehosten geregistreerd. Gebruik de knop hierboven "
 "om er een te maken met de juiste rechten en de URL voor de webhook al "
@@ -17504,92 +17645,36 @@ msgstr ""
 "praten met providers voor code hosten. Verbind met een account voor elke app "
 "om opslagruimten voor dat account te importeren."
 
-msgid "No code-hosting app is registered yet."
+#, fuzzy
+#| msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Nog geen app voor code hosten is geregistreerd."
-
-msgid "Remove app"
-msgstr "App verwijderen"
-
-msgid "Remove connected accounts first."
-msgstr "Eerst de verbonden accounts verwijderen."
-
-msgid "App ID"
-msgstr "App-ID"
-
-msgid "Remove Weblate GitHub App?"
-msgstr "Weblate-GitHub-App verwijderen?"
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-"Dit verwijdert de opgeslagen inloggegevens voor de <code>%(slug)s</code> app "
-"op <code>%(host)s</code>."
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-"De app zelf blijft geïnstalleerd op GitHub. Verwijder het afzonderlijk van "
-"GitHub als u het niet meer nodig hebt."
-
-#, python-format
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Één verbonden account"
-msgstr[1] "%(count)s verbonden accounts"
-
-msgid "View connections"
-msgstr "Bekijk verbindingen"
 
 msgid "View all connections"
 msgstr "Alle verbindingen bekijken"
 
-msgid "From connected account"
-msgstr "Van verbonden account"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "GitLab applications"
+msgstr "Toepassing authorizeren"
 
-msgid "Import from connected account"
-msgstr "Importeren vanuit verbonden account"
+#, fuzzy
+#| msgid "Authorize application"
+msgid "Register GitLab application"
+msgstr "Toepassing authorizeren"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
-"Selecteer een project met een werkruimte voordat u met een account verbindt. "
-"Accounts voor codehosten zijn verbonden met werkruimten."
 
-msgid "Refresh"
-msgstr "Verversen"
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Nog geen app voor authenticatie geregistreerd."
 
-msgid "Repositories from these accounts"
-msgstr "Opslagruimten van deze accounts"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-"Selecteer een opslagruimte om te importeren. Dit zal het formulier voor het "
-"maken van het onderdeel vooraf invullen met de URL en branch voor de "
-"opslagruimte."
-
-msgid "No repositories available from connected accounts."
-msgstr "Geen opslagruimten beschikbaar vanuit de verbonden accounts."
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-"Installeer de Weblate GitHub-app om te verbinden met een account van een "
-"organisatie of ene gebruiker."
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr "Vraag een werkruimte-eigenaar om een GitHub-account te verbinden."
-
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "De Weblate-GitHub-app is niet geregistreerd op deze …."
-
-msgid "Try refreshing the repository list."
-msgstr "Probeer de lijst met repository's te vernieuwen."
+#, fuzzy
+#| msgid "View all connections"
+msgid "View all GitLab connections"
+msgstr "Alle verbindingen bekijken"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -17656,25 +17741,136 @@ msgstr "Geen enkele verbonden werkruimte komt overeen met uw zoekterm."
 msgid "Migrate all eligible components across workspaces"
 msgstr "Migreer alle geschikte onderdelen tussen werkruimtes"
 
+#, fuzzy
+#| msgid "Connect GitHub account"
+msgid "Connect GitLab account"
+msgstr "Met GitHub-account verbinden"
+
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace_name)s"
+msgid "Connect GitLab to %(name)s"
+msgstr "Verbind een GitHub-account aan %(workspace_name)s"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Labelnaam"
+
+#, fuzzy
+#| msgid "Choose cleanup actions"
+msgid "Choose a namespace"
+msgstr "Acties voor opruimen kiezen"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Verbindingen"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Connect or update GitHub account"
+msgid "Register or update GitLab application"
+msgstr "Verbind of update GitHub account"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Kies een werkruimte voor verbindingen voor codehosten"
 
-msgid "Remove connected account?"
-msgstr "Verbonden account verwijderen?"
+msgid "From connected account"
+msgstr "Van verbonden account"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
-msgstr ""
-"Dit verwijdert het verbonden account <code>%(login)s</code> vanuit Weblate."
+msgid "Import from connected account"
+msgstr "Importeren vanuit verbonden account"
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
 msgstr ""
-"Als geen andere Weblate-werkruimte deze verbinding gebruikt zal de Weblate "
-"GitHub App gedeïnstalleerd worden vanuit GitHub. Herverbinden vereist dan "
-"het herinstalleren van de app op GitHub."
+"Selecteer een project met een werkruimte voordat u met een account verbindt. "
+"Accounts voor codehosten zijn verbonden met werkruimten."
+
+msgid "Repositories from these accounts"
+msgstr "Opslagruimten van deze accounts"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
+msgstr ""
+"Selecteer een opslagruimte om te importeren. Dit zal het formulier voor het "
+"maken van het onderdeel vooraf invullen met de URL en branch voor de "
+"opslagruimte."
+
+msgid ""
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr "Geen opslagruimten beschikbaar vanuit de verbonden accounts."
+
+#, fuzzy
+#| msgid "A site administrator needs to register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr "Een sitebeheerder moet eerst een app voor codehosten registreren."
+
+#, fuzzy
+#| msgid ""
+#| "Connect or update the GitHub App to grant access to the remaining "
+#| "repositories."
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+"Verbind of update de GitHub App of toegang te krijgen tot de overgebleven "
+"opslagruimtes."
+
+#, fuzzy
+#| msgid "Ask a workspace owner to connect a GitHub account."
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr "Vraag een werkruimte-eigenaar om een GitHub-account te verbinden."
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+"Installeer de Weblate GitHub-app om te verbinden met een account van een "
+"organisatie of ene gebruiker."
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Vraag een werkruimte-eigenaar om een GitHub-account te verbinden."
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "De Weblate-GitHub-app is niet geregistreerd op deze …."
+
+msgid "Try refreshing the repository list."
+msgstr "Probeer de lijst met repository's te vernieuwen."
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Verbinding verbreken"
+
+msgid "Refresh"
+msgstr "Verversen"
 
 #, python-format
 msgid "The following component will lose access to its repository:"
@@ -17691,6 +17887,106 @@ msgid_plural "and %(counter)s more components"
 msgstr[0] "en nog %(counter)s onderdeel"
 msgstr[1] "en nog %(counter)s onderdelen"
 
+msgid "Remove connected account?"
+msgstr "Verbonden account verwijderen?"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+"Dit verwijdert het verbonden account <code>%(login)s</code> vanuit Weblate."
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+"Als geen andere Weblate-werkruimte deze verbinding gebruikt zal de Weblate "
+"GitHub App gedeïnstalleerd worden vanuit GitHub. Herverbinden vereist dan "
+"het herinstalleren van de app op GitHub."
+
+msgid "Remove app"
+msgstr "App verwijderen"
+
+msgid "Remove connected accounts first."
+msgstr "Eerst de verbonden accounts verwijderen."
+
+msgid "App ID"
+msgstr "App-ID"
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Verwijderde vertaling"
+
+msgid "Remove Weblate GitHub App?"
+msgstr "Weblate-GitHub-App verwijderen?"
+
+#, fuzzy, python-format
+#| msgid ""
+#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
+#| "<code>%(host)s</code>."
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+"Dit verwijdert de opgeslagen inloggegevens voor de <code>%(slug)s</code> app "
+"op <code>%(host)s</code>."
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+"Dit verwijdert de opgeslagen inloggegevens voor de <code>%(slug)s</code> app "
+"op <code>%(host)s</code>."
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+"De app zelf blijft geïnstalleerd op GitHub. Verwijder het afzonderlijk van "
+"GitHub als u het niet meer nodig hebt."
+
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Één verbonden account"
+msgstr[1] "%(count)s verbonden accounts"
+
+msgid "View connections"
+msgstr "Bekijk verbindingen"
+
+#, fuzzy
+#| msgid "TLS credentials"
+msgid "Update credentials"
+msgstr "TLS-Aanmeldgegevens"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Interlingua"
+
+msgid "Import"
+msgstr "Importeren"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "Webhook registered"
+msgstr "Niet geregistreerd"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "No webhook registered"
+msgstr "Niet geregistreerd"
+
 msgid "Find a workspace"
 msgstr "Vind een werkruimte"
 
@@ -17700,15 +17996,28 @@ msgstr "Er komt geen werkruimte overeen met uw zoekterm."
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr "Een sitebeheerder moet eerst een app voor codehosten registreren."
 
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 "Gebruik verbonden accounts om opslagruimten te importeren en bestaande "
 "onderdelen te migreren."
 
 msgid "Migrate all eligible components"
 msgstr "Migreer alle geschikte onderdelen"
+
+#, fuzzy
+#| msgid ""
+#| "Use connected accounts to import repositories and migrate existing "
+#| "components."
+msgid "Use a connected GitLab account to import repositories."
+msgstr ""
+"Gebruik verbonden accounts om opslagruimten te importeren en bestaande "
+"onderdelen te migreren."
 
 msgid "Code-hosting app"
 msgstr "Codehosten-app"
@@ -17726,6 +18035,12 @@ msgstr ""
 "%(hostname)s. Bestaande verbonden accounts kunnen worden verwijderd, maar "
 "nieuwe accounts kunnen niet worden verbonden totdat een administrator de app "
 "opnieuw registreert."
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
+msgstr ""
 
 msgid "Invitations"
 msgstr "Uitnodigingen"
@@ -17831,6 +18146,15 @@ msgid "A workspace associated with billing cannot be removed."
 msgstr ""
 "Een werkruimte die is geassocieerd met facturatie kan niet worden verwijderd."
 
+#, fuzzy
+#| msgid ""
+#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
+#| "credentials."
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr ""
+"Verbonden GitHub-accounts op %(hostname)s verwijderen voor het verwijderen "
+"van de inloggegevens voor de app."
+
 msgid "I understand the consequences, delete this workspace"
 msgstr "Ik begrijp de gevolgen - verwijder deze werkruimte"
 
@@ -17839,9 +18163,9 @@ msgid ""
 "This action cannot be undone. This will permanently delete the "
 "%(workspace_label)s workspace and all related workspace data."
 msgstr ""
-"Deze actie kan niet ongedaan worden gemaakt. Dit zal de werkruimte %"
-"(workspace_label)s en alle gerelateerde gegevens van de werkruimte permanent "
-"verwijderen."
+"Deze actie kan niet ongedaan worden gemaakt. Dit zal de werkruimte "
+"%(workspace_label)s en alle gerelateerde gegevens van de werkruimte "
+"permanent verwijderen."
 
 msgid ""
 "This includes workspace access-control teams, translation memory, and code-"
@@ -18663,6 +18987,11 @@ msgstr "Geen bestandsmaskerovereenkomsten."
 msgid "Inexistent files."
 msgstr "Niet-bestaande bestanden."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Deze vertaling moet bewerkt worden."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 "Dit onderdeel kan gemigreerd worden naar de Weblate GitHub App-integratie."
@@ -18900,8 +19229,8 @@ msgstr "Meerdere bestanden verwijzen naar de brontaal %(language)s."
 msgid ""
 "Cannot determine which file the component will scan first for %(language)s."
 msgstr ""
-"Kan niet vaststellen welk bestand het onderdeel eerst zal scannen voor %"
-"(language)s."
+"Kan niet vaststellen welk bestand het onderdeel eerst zal scannen voor "
+"%(language)s."
 
 #, python-format
 msgid ""
@@ -18912,10 +19241,11 @@ msgid ""
 "%(pending)d, screenshots: %(screenshots)d)."
 msgstr ""
 "%(component)s: %(kept_code)s (%(kept_filename)s) en %(code)s (%(filename)s) "
-"verwijzen naar %(language)s. Het behouden van %(kept_filename)s laat %"
-"(filename)s weg uit Weblate (eenheden: %(units)d, opmerkingen: %(comments)d, "
-"suggesties: %(suggestions)d, stemmen: %(votes)d, controles: %(checks)d, "
-"openstaande bewerkingen: %(pending)d, schermafbeeldingen: %(screenshots)d)."
+"verwijzen naar %(language)s. Het behouden van %(kept_filename)s laat "
+"%(filename)s weg uit Weblate (eenheden: %(units)d, opmerkingen: "
+"%(comments)d, suggesties: %(suggestions)d, stemmen: %(votes)d, controles: "
+"%(checks)d, openstaande bewerkingen: %(pending)d, schermafbeeldingen: "
+"%(screenshots)d)."
 
 msgid "Referenced component does not exist."
 msgstr "Onderdeel, waarnaar wordt verwezen, bestaat niet."
@@ -19031,8 +19361,8 @@ msgid ""
 "No compatible plural rule for language %(language)s and plural source "
 "%(source)s."
 msgstr ""
-"Geen geschikte meervoudsregel voor talen %(language)s en meervoudsbron %"
-"(source)s."
+"Geen geschikte meervoudsregel voor talen %(language)s en meervoudsbron "
+"%(source)s."
 
 msgid "A glossary proposal references an invalid target language."
 msgstr "Een woordenlijstvoorstel refereert aan een ongeldige doeltaal."
@@ -19046,6 +19376,12 @@ msgid ""
 msgstr ""
 "Volgorde van de opslagruimtescan matcht de dubbele vertalingen niet in de "
 "voorbeeldweergave."
+
+#, fuzzy
+#| msgid "You cannot use GitHub App installations in this workspace."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr ""
+"U kunt geen Weblate GitHub-App installaties gebruiken in deze werkruimte."
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
@@ -19263,6 +19599,15 @@ msgstr "Configuratie voor verkennen"
 #, python-format
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Kon %(setting)s sjabloon niet renderen: %(error)s"
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because the repository contains too many "
+#| "paths."
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
+"Onderdelenverkenning is gestopt omdat de opslagruimte te veel paden bevat."
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20264,9 +20609,6 @@ msgstr ""
 "goedgekeurde commits. Kies een ander beleid voordat u nakijken van "
 "vertalingen uitschakelt."
 
-msgid "Access"
-msgstr "Toegang"
-
 msgid ""
 "Uses and contributes to the pool of shared translations between projects. "
 "Enabling this publishes source strings, translations, and project and "
@@ -20384,6 +20726,13 @@ msgid ""
 msgstr ""
 "Selecteer deze optie als de zin zou moeten blijven zoals hij is in de "
 "brontaal, zonder wijziging."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
+"Een woordenlijstitem kan niet zowel onvertaalbaar en verboden zijn in "
+"dezelfde taal."
 
 msgid "Invalid string selection!"
 msgstr "Ongeldige selectie tekenreeks!"
@@ -22245,13 +22594,6 @@ msgstr ""
 "%(current)s terwijl u aan het bewerken was. Herlaad de editor en beoordeel "
 "uw wijzigingen voordat u opslaat."
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-"Een woordenlijstitem kan niet zowel onvertaalbaar en verboden zijn in "
-"dezelfde taal."
-
 msgid "Unmark as untranslatable for all languages"
 msgstr "Demarkeren als onvertaalbaar voor alle talen"
 
@@ -22869,9 +23211,6 @@ msgstr "De taalaanvraag is verstuurd naar de projectbeheerders."
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
 "Alle talen zijn toegevoegd, bijwerken van vertalingen wordt uitgevoerd."
-
-msgid "User not found."
-msgstr "Gebruiker niet gevonden."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "U bent niet bevoegd om suggesties te aanvaarden."
@@ -24318,6 +24657,11 @@ msgstr ""
 "Klantenservice heeft dit e-mailadres geweigerd. Controleer het of voer een "
 "ander adres in."
 
+#, fuzzy
+#| msgid "The ZIP file contains too much uncompressed data."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Het ZIP-bestand bevat teveel niet gecomprimeerde gegevens."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "ZIP-bestand bevat ongeldig pad: {path}"
@@ -24556,7 +24900,8 @@ msgstr ""
 "ze voordat u update: %(paths)s"
 
 msgid "Resolve the interrupted Git update before creating a project backup."
-msgstr "Los de onderbroken Git-update op voordat u een projectback-up aanmaakt."
+msgstr ""
+"Los de onderbroken Git-update op voordat u een projectback-up aanmaakt."
 
 #, python-format
 msgid "Could not recover interrupted Git %(operation)s operation."
@@ -24760,6 +25105,20 @@ msgstr ""
 "Publiek betekent hier alleen dat de app niet is beperkt tot zijn eigenaar; "
 "het vermeldt de app niet op de GitHub Marketplace."
 
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "Application ID"
+msgstr "Naam toepassing"
+
+msgid "Secret"
+msgstr "Geheim"
+
+#, fuzzy
+#| msgid "Enter a valid GitHub host."
+msgid "Enter a valid GitLab host."
+msgstr "Voer een geldige host voor GitHub in."
+
 msgid "This will force push changes to the upstream repository."
 msgstr ""
 "Hiermee worden aanpassingen gedwongen doorgevoerd naar de bovenstroomse "
@@ -24892,6 +25251,105 @@ msgid ""
 msgstr ""
 "Opslagruimte is niet beschikbaar vanuit een verbonden account van GitHub "
 "voor deze werkruimte."
+
+#, fuzzy
+#| msgid "Project access control"
+msgid "Group access token"
+msgstr "Project toegangsbeheer"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Persoonlijke API-sleutel"
+
+#, fuzzy
+#| msgid "Authorization code"
+msgid "Reauthorization required"
+msgstr "Authorizatiecode"
+
+msgid "Revoked"
+msgstr "Teruggeroepen"
+
+#, fuzzy
+#| msgid "GitHub (via Weblate GitHub app)"
+msgid "GitLab (via Weblate integration)"
+msgstr "GitHub (via Weblate GitHub-app)"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "GitLab application saved."
+msgstr "Naam toepassing"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "Een vertaalonderdeel werd verwijderd."
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Verificatie afgebroken."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+#, fuzzy
+#| msgid "This filter requires a list, tuple, or string."
+msgid "This integration requires GitLab 19.1 or later."
+msgstr "Dit filter vereist een lijst, tuple, of tekenreeks."
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Accountverwijdering bevestigen"
+
+#, fuzzy
+#| msgid "Could not detect translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Kon vertaalbestanden niet detecteren in de opslagruimte."
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Deze tekenreeks lijkt reeds aanwezig."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Dit account is inactief."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Kon de URL voor het domein niet oplossen."
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Opslagruimte heropgebouwd"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr ""
@@ -25671,6 +26129,14 @@ msgstr "Verslagen"
 msgid "Weblate status"
 msgstr "Weblate-status"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Genereren"
+
+msgid "Maintenance"
+msgstr "Onderhoud"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -25853,6 +26319,9 @@ msgstr ""
 
 msgid "The workspace has been removed."
 msgstr "De werkruimte is verwijderd."
+
+#~ msgid "User not found."
+#~ msgstr "Gebruiker niet gevonden."
 
 #~ msgid ""
 #~ "Use Django template syntax. This template must include {{ component }}."
@@ -26581,9 +27050,6 @@ msgstr "De werkruimte is verwijderd."
 #~ "Toegankelijke opslagruimten zijn opnieuw ingesteld, bijwerken van "
 #~ "vertalingen wordt uitgevoerd."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Alle opslagruimten zijn opgeruimd."
-
 #~ msgid "Accessible repositories have been cleaned up."
 #~ msgstr "Toegankelijke opslagruimten zijn opgeruimd."
 
@@ -26900,9 +27366,6 @@ msgstr "De werkruimte is verwijderd."
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "Gebruiker %s was verwijderd als facturatie-eigenaar."
 
-#~ msgid "Revoke access"
-#~ msgstr "Toegang intrekken"
-
 #~ msgid "Add admin"
 #~ msgstr "Beheerder toevoegen"
 
@@ -26942,9 +27405,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "Add team"
 #~ msgstr "Team toevoegen"
-
-#~ msgid "The ZIP file contains too much uncompressed data."
-#~ msgstr "Het ZIP-bestand bevat teveel niet gecomprimeerde gegevens."
 
 #~ msgid "Verification failed. Try again later."
 #~ msgstr "Verificatie mislukt. Probeer het later opnieuw."
@@ -27161,9 +27621,6 @@ msgstr "De werkruimte is verwijderd."
 #~ msgid_plural "%(count)s hours from now"
 #~ msgstr[0] "over %(count)s uur"
 #~ msgstr[1] "over %(count)s uur"
-
-#~ msgid "Secret"
-#~ msgstr "Geheim"
 
 #~ msgid "A Base64 encoded string"
 #~ msgstr "Een Base64-gecodeerde tekenreeks"
@@ -27648,9 +28105,6 @@ msgstr "De werkruimte is verwijderd."
 #~ msgid "Parse error"
 #~ msgstr "Verwerkingsfout"
 
-#~ msgid "Removed translation"
-#~ msgstr "Verwijderde vertaling"
-
 #~ msgid "Changed visibility"
 #~ msgstr "Zichtbaarheid gewijzigd"
 
@@ -27892,9 +28346,6 @@ msgstr "De werkruimte is verwijderd."
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr ""
 #~ "Wijzigingen van de externe opslagruimte ophalen zonder vooruit te spoelen"
-
-#~ msgid "Maintenance"
-#~ msgstr "Onderhoud"
 
 #~ msgid ""
 #~ "No projects in this billing. You might have other billings with projects "
@@ -28313,9 +28764,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Er zijn foutmeldingen"
-
-#~ msgid "Daily activity"
-#~ msgstr "Dagelijkse activiteit"
 
 #~ msgid "Weekly activity"
 #~ msgstr "Wekelijkse activiteit"
@@ -28818,9 +29266,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Nieuw aankondigingsbericht bij %(project)s"
-
-#~ msgid "Project access control"
-#~ msgstr "Project toegangsbeheer"
 
 #~ msgid "Import existing translations"
 #~ msgstr "Bestaande vertalingen importeren"
@@ -30635,9 +31080,6 @@ msgstr "De werkruimte is verwijderd."
 
 #~ msgid "Herero"
 #~ msgstr "Herero"
-
-#~ msgid "Interlingua"
-#~ msgstr "Interlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "Indonesisch"

@@ -3,6 +3,10 @@
 {% load crispy_forms_tags i18n metrics permissions translations user_display %}
 
 {% block nav_pills %}
+  {% if upload_task %}
+    {% translate "Translation upload in progress." as upload_message %}
+    {% show_message "success task:"|add:upload_task upload_message %}
+  {% endif %}
   {% contributor_access object as can_download_original %}
   {% perm 'meta:vcs.maintenance' object as user_can_see_repository_status %}
   {% perm 'upload.overwrite' object as user_can_overwrite_translation %}
