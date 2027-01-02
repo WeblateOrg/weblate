@@ -327,6 +327,10 @@ def get_other_units(user: User, unit: Unit):
                 propagation
                 and not item.translation_parent_blocked
                 and item.translation.component.allow_translation_propagation
+                and (
+                    not component.restricted
+                    or item.translation.component_id == component.pk
+                )
                 and item.translation.plural_id == translation.plural_id
                 and same_source
                 and item.context == unit.context

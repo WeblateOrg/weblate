@@ -635,9 +635,12 @@ class RepositoryTest(TestCase):
         def verify_deadline(**_kwargs: object) -> None:
             self.assertEqual(remaining_validation_timeout(3600), 55)
 
-        component = SimpleNamespace(_clean_repo_with_deadline=verify_deadline)
-        with patch("weblate.vcs.validation.monotonic", side_effect=[0, 5]):
-            Component.clean_repo(component)  # type: ignore[arg-type]
+        component = Component()
+        with (
+            patch.object(component, "_clean_repo_with_deadline", verify_deadline),
+            patch("weblate.vcs.validation.monotonic", side_effect=[0, 5]),
+        ):
+            component.clean_repo()
         self.assertEqual(remaining_validation_timeout(3600), 3600)
 
     def test_popen_retry_does_not_duplicate_command(self) -> None:
@@ -2287,6 +2290,32 @@ class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
 
 
 class GitBranchValidationTest(SimpleTestCase):
+    def test_exact_remote_branch(self) -> None:
+        repo = GitRepository(".", local=True)
+        ref = "refs/heads/release/v1"
+        with (
+            patch.object(repo, "get_auth_environment", return_value={}),
+            patch.object(
+                repo,
+                "execute",
+                side_effect=[f"abc\t{ref}\n", f"abc\trefs/heads/other/{ref}\n", ""],
+            ) as execute,
+        ):
+            self.assertTrue(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/*", timeout=15))
+        self.assertEqual(execute.call_count, 3)
+        execute.assert_called_with(
+            ["ls-remote", "--heads", "origin", ref],
+            remote_op="pull",
+            needs_lock=False,
+            environment={},
+            merge_err=False,
+            timeout=15,
+            log_status=False,
+        )
+
     def test_remote_branch_lookup_timeout(self) -> None:
         repo = GitRepository(".", local=True)
         with (

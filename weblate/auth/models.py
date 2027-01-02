@@ -1367,8 +1367,7 @@ class User(AbstractBaseUser):
                 if email_changed:
                     activity_fields = {
                         "last_activity": timezone.now(),
-                        "removal_at": None,
-                        "reminded": False,
+                        **AccountActivity.cleared_schedule(),
                     }
                     activity_states = AccountActivity.objects.using(using)
                     if account_expiry_days():
@@ -3031,7 +3030,8 @@ class Invitation(models.Model):
             None,
             [email],
             "invite",
-            info=f"{self}",
+            # The full name can be an e-mail address, so neither is logged
+            info=f"invitation for {'existing' if self.user else 'new'} user to {self.group}",
             context={
                 "invitation": self,
                 "validity": settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,

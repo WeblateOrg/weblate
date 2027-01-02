@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import time
+from dataclasses import dataclass
 from datetime import timedelta
 from functools import wraps
 from typing import TYPE_CHECKING, Final, Literal
@@ -296,6 +297,12 @@ def get_site_api_tokens() -> QuerySet[User]:
     )
 
 
+@dataclass
+class RemovalConfirmation:
+    evidence: dict[str, object]
+    publish_notice: Callable[[AuditLog], None]
+
+
 class RemovalScopeChangedError(Exception):
     """The account acquired a team outside the locked removal scope."""
 
@@ -313,7 +320,7 @@ def remove_user(
     activity: str = "removed",
     actor: User | None = None,
     membership_actor: User | None = None,
-    can_remove: Callable[[User], bool] | None = None,
+    can_remove: Callable[[User], RemovalConfirmation | None] | None = None,
     **params,
 ) -> None:
     """Remove user account."""
@@ -345,7 +352,7 @@ def _anonymize_user(
     request: AuthenticatedHttpRequest | None,
     activity: str,
     actor: User | None,
-    can_remove: Callable[[User], bool] | None,
+    can_remove: Callable[[User], RemovalConfirmation | None] | None,
     *,
     membership_actor: User | None,
     **params,
@@ -373,8 +380,12 @@ def _anonymize_user(
         raise RemovalScopeChangedError
     if user.is_anonymized:
         return
-    if can_remove is not None and not can_remove(user):
-        return
+    confirmation = None
+    if can_remove is not None:
+        confirmation = can_remove(user)
+        if confirmation is None:
+            return
+        params["inactivity"] = confirmation.evidence
 
     # Revoke provider credentials in the same transaction as anonymization.
     user_pre_delete.send(instance=user, sender=user.__class__)
@@ -382,7 +393,12 @@ def _anonymize_user(
     # Store activity log and notify
     if activity == "removed":
         params["email"] = user.email
-    AuditLog.objects.create(user, request, activity, actor=actor, **params)
+        params["former_username"] = user.username
+        if actor == user:
+            params["owner_request"] = True
+    audit = AuditLog.objects.create(user, request, activity, actor=actor, **params)
+    if confirmation is not None:
+        transaction.on_commit(lambda: confirmation.publish_notice(audit), robust=True)
 
     # Preserve the original identity and actor in each scope's membership log.
     # Acquire the audit locks before changing the account or its memberships.

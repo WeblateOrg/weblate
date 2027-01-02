@@ -93,6 +93,7 @@ class InactiveAccountTest(TestCase):
     def test_removal(self) -> None:
         self.user.savedsearch_set.create(name="Private", query="state:empty")
         original_email = self.user.email
+        original_username = self.user.username
         team = Group.objects.create(name="Account removal team")
         self.user.add_team(None, team)
         change = self.add_change(self.user, 399)
@@ -153,6 +154,24 @@ class InactiveAccountTest(TestCase):
         self.assertIn("removed due to inactivity", mail.outbox[2].body)
         audit = self.user.auditlog_set.get(activity="removed")
         self.assertEqual(audit.params["email"], original_email)
+        self.assertEqual(audit.params["former_username"], original_username)
+        evidence = audit.params["inactivity"]
+        self.assertEqual(evidence["warning_queued_at"], self.timestamp.isoformat())
+        self.assertEqual(
+            evidence["reminder_queued_at"],
+            (self.timestamp + timedelta(days=25)).isoformat(),
+        )
+        self.assertEqual(evidence["expiry_days"], 365)
+        self.assertEqual(
+            evidence["cutoff"],
+            (self.timestamp - timedelta(days=335, hours=1)).isoformat(),
+        )
+        self.assertEqual(
+            evidence["removal_at"], (self.timestamp + timedelta(days=30)).isoformat()
+        )
+        self.assertEqual(evidence["last_activity"], change.timestamp.isoformat())
+        self.assertEqual(evidence["last_change"], change.timestamp.isoformat())
+        self.assertTrue(evidence["final_queued"])
         actor = InternalBot.ACCOUNT_CLEANUP.get_user()
         self.assertEqual(audit.params["username"], actor.username)
         membership_audit = self.user.auditlog_set.get(
@@ -198,11 +217,13 @@ class InactiveAccountTest(TestCase):
             self.run_check(30)
         state = AccountActivity.objects.get(user=self.user)
         self.assertIsNone(state.removal_at)
+        self.assertIsNone(state.warning_queued_at)
         self.run_check(30)
         with override_settings(INACTIVE_ACCOUNT_EXPIRY=0):
             self.run_check(100)
         state.refresh_from_db()
         self.assertIsNone(state.removal_at)
+        self.assertIsNone(state.warning_queued_at)
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_active)
 
@@ -242,6 +263,8 @@ class InactiveAccountTest(TestCase):
         self.assertEqual(state.last_activity, timestamp)
         self.assertIsNone(state.removal_at)
         self.assertFalse(state.reminded)
+        self.assertIsNone(state.warning_queued_at)
+        self.assertIsNone(state.reminder_queued_at)
         self.run_check(30)
         self.user.refresh_from_db()
         self.assertTrue(self.user.is_active)
@@ -301,7 +324,9 @@ class InactiveAccountTest(TestCase):
         self.run_check()
         with patch("weblate.accounts.inactivity.queue_mails", side_effect=OSError):
             self.run_check(25)
-        self.assertFalse(AccountActivity.objects.get(user=self.user).reminded)
+        state = AccountActivity.objects.get(user=self.user)
+        self.assertFalse(state.reminded)
+        self.assertIsNone(state.reminder_queued_at)
         self.run_check(30)
         self.assertEqual(
             AccountActivity.objects.get(user=self.user).removal_at,
@@ -800,4 +825,5 @@ class InactiveAccountConcurrencyTest(TransactionTestCase):
         ):
             cleanup_inactive_accounts()
         self.assertEqual(attempts, [(False, False, original_email)])
-        self.assertTrue(self.user.auditlog_set.filter(activity="removed").exists())
+        audit = self.user.auditlog_set.get(activity="removed")
+        self.assertFalse(audit.params["inactivity"]["final_queued"])

@@ -237,6 +237,21 @@ class TeamAdminInvitationTest(TestCase):
         self.assertNotIn(str(invitation.uuid), logged)
         self.assertIn(str(invitation.uuid), queue.call_args.args[0][0]["body"])
 
+    def test_notification_log_omits_full_name(self) -> None:
+        self.user.full_name = "someone@example.invalid"
+        self.user.save(update_fields=["full_name"])
+        invitation = self.create_invitation()
+
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            patch("weblate.accounts.notifications.queue_mails"),
+        ):
+            invitation.send_email()
+
+        logged = "\n".join(logs.output)
+        self.assertIn("invitation for existing user to Invited", logged)
+        self.assertNotIn("someone@example.invalid", logged)
+
 
 @social_core_override_settings(
     AUTHENTICATION_BACKENDS=("weblate.accounts.auth.WeblateUserBackend",),
@@ -285,6 +300,21 @@ class LocalPasswordInvitationTest(TestCase):
             self.setup_url,
             fetch_redirect_response=False,
         )
+
+    def test_notification_log_omits_address(self) -> None:
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            patch("weblate.accounts.notifications.queue_mails") as queue,
+        ):
+            self.invitation.send_email()
+
+        logged = "\n".join(logs.output)
+        self.assertIn(
+            "sending notification invite on invitation for new user to Deployment team",
+            logged,
+        )
+        self.assertNotIn(self.email, logged)
+        self.assertEqual(queue.call_args.args[0][0]["address"], self.email)
 
     def test_create_and_sign_in_without_email_auth(self) -> None:
         self.assertNotIn("email", get_auth_keys())

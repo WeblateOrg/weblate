@@ -71,6 +71,7 @@ from weblate.accounts.tests.visibility import VisibilityPermissions
 from weblate.accounts.utils import (
     FIRST_FACTOR_VERIFY_SECONDS,
     SESSION_SENSITIVE_FACTOR_GRANT,
+    remove_user,
 )
 from weblate.addons.autotranslate import AutoTranslateAddon
 from weblate.addons.base import build_addon_change_details
@@ -1380,6 +1381,20 @@ class UserAPITest(APIBaseTest):
             reverse("api:user-list"), {"username": settings.ANONYMOUS_USER_NAME}
         )
         self.assert_paginated_count(response, 1)
+
+    def test_removed_identity_is_private_to_management_search(self) -> None:
+        self.authenticate(True)
+        target = User.objects.create_user("former-owner", "former@example.org")
+        remove_user(target, None, actor=self.user, skip_notify=True)
+        for filters in ({"email": "former@example.org"}, {"q": "former-owner"}):
+            response = self.client.get(reverse("api:user-list"), filters)
+            self.assert_paginated_count(response, 0)
+        response = self.client.get(
+            reverse("api:user-detail", kwargs={"username": target.username})
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "former@example.org")
+        self.assertNotContains(response, "former-owner")
 
     def test_filter_email(self) -> None:
         """Filtering by email address."""
