@@ -38,7 +38,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
 "POT-Creation-Date: 2026-12-31 18:43-0600\n"
-"PO-Revision-Date: 2027-01-01 11:05+0000\n"
+"PO-Revision-Date: 2027-01-02 06:51+0000\n"
 "Last-Translator: Hosted Weblate user 54392 "
 "<hamburger2048@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
@@ -478,11 +478,11 @@ msgstr "已配置使用 {method}（{name}）登录。"
 
 #. Translators: Audit log entry
 msgid "Signed out another session."
-msgstr ""
+msgstr "已退出另一个会话的登录。"
 
 #. Translators: Audit log entry
 msgid "Signed out all other sessions."
-msgstr ""
+msgstr "已退出所有其他会话的登录。"
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -6396,7 +6396,7 @@ msgid "Enter a valid language code."
 msgstr "输入有效的语言代码。"
 
 msgid "Remove the language from components and settings before deleting it."
-msgstr ""
+msgstr "删除该语言前先从部件和设置中删除它。"
 
 msgid "Language name"
 msgstr "语言名称"
@@ -8527,16 +8527,14 @@ msgstr "未知"
 msgid "OpenID Connect only"
 msgstr "仅 OpenID Connect"
 
-#, fuzzy
-#| msgid "Current links"
 msgid "Current session"
-msgstr "当前链接"
+msgstr "当前会话"
 
 msgid "Sign out"
 msgstr "退出登录"
 
 msgid "Sign out all other sessions"
-msgstr ""
+msgstr "退出所有其他会话登录"
 
 msgid "API access"
 msgstr "API 访问"
@@ -12486,20 +12484,15 @@ msgstr "下载私钥"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "需要私钥才能访问远程备份仓库。"
 
-#, fuzzy
-#| msgid "Managed name"
 msgid "Management menu"
-msgstr "管理的名称"
+msgstr "管理菜单"
 
-#, fuzzy
-#| msgid "Manage"
 msgid "Management"
 msgstr "管理"
 
-#, fuzzy, python-format
-#| msgid "Toggle navigation"
+#, python-format
 msgid "Toggle %(label)s navigation"
-msgstr "展开/收起导航栏"
+msgstr "切换 %(label)s 导航"
 
 msgid "SSH keys"
 msgstr "SSH 密钥"
@@ -14216,10 +14209,8 @@ msgstr "关注 %(project)s 项目"
 msgid "Watch component %(component)s"
 msgstr "关注 %(component)s 部件"
 
-#, fuzzy
-#| msgid "Continue to Weblate"
 msgid "Sign in to Weblate"
-msgstr "继续前往 Weblate"
+msgstr "登录 Weblate"
 
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
@@ -14664,19 +14655,13 @@ msgid ""
 "requests."
 msgstr "这个部件可以使用 Weblate GitHub 应用进行仓库访问和拉取请求。"
 
-#, fuzzy
-#| msgid "Back to connections"
 msgid "Manage GitLab connections"
-msgstr "返回连接"
+msgstr "管理 GitLab 连接"
 
-#, fuzzy
-#| msgid ""
-#| "Ask your project administrator to coordinate access with the repository "
-#| "owner."
 msgid ""
 "Ask a workspace administrator to check the GitLab connection, renew access, "
 "and refresh the repository list."
-msgstr "请求项目管理员和仓库所有者协调访问权限事宜。"
+msgstr "请求工作区管理员检查 GitLab 连接，延续权限并刷新仓库列表。"
 
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
@@ -15032,10 +15017,8 @@ msgstr "从头开始"
 msgid "From GitHub"
 msgstr "来自 GitHub"
 
-#, fuzzy
-#| msgid "From GitHub"
 msgid "From GitLab"
-msgstr "来自 GitHub"
+msgstr "来自 GitLab"
 
 msgid "Create component"
 msgstr "创建部件"
@@ -15937,10 +15920,8 @@ msgstr "返回连接"
 msgid "Connected accounts"
 msgstr "连接的账户"
 
-#, fuzzy
-#| msgid "GitHub host"
 msgid "GitLab host"
-msgstr "GitHub 主机"
+msgstr "GitLab 主机"
 
 msgid "Provider ID"
 msgstr "提供商ID"
@@ -15951,10 +15932,8 @@ msgstr "仓库"
 msgid "No connected accounts yet."
 msgstr "还没有已连接的账户。"
 
-#, fuzzy
-#| msgid "Create a workspace before connecting a GitHub account."
 msgid "Create a workspace before connecting a GitLab account."
-msgstr "连接 GitHub 账户前创建一个工作区。"
+msgstr "连接 GitLab 账户前创建一个工作区。"
 
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "连接 GitHub 账户前创建一个工作区。"
@@ -15964,10 +15943,8 @@ msgid ""
 "account can be connected."
 msgstr "站点管理员需要为这个主机注册一个 GitHub 应用后才能连接账户。"
 
-#, fuzzy
-#| msgid "Ask a workspace owner to connect a GitHub account."
 msgid "Choose a workspace to connect a GitLab account"
-msgstr "请求工作区所有者连接一个 GitHub 账户。"
+msgstr "选择连接 GitLab 账户的工作区"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -16030,10 +16007,9 @@ msgstr "选择你想连接 Weblate GitHub 应用的 GitHub 或 GitHub 企业实�
 msgid "Install on %(hostname)s"
 msgstr "在 %(hostname)s 上安装"
 
-#, fuzzy, python-format
-#| msgid "Connected GitHub account: %(login)s"
+#, python-format
 msgid "Connected GitLab account: %(login)s"
-msgstr "已连接的 GitHub 账户：%(login)s"
+msgstr "已连接的 GitLab 账户：%(login)s"
 
 #, python-format
 msgid "Connected GitHub account: %(login)s"
@@ -16066,14 +16042,10 @@ msgstr "可用仓库"
 msgid "Visibility"
 msgstr "可见性"
 
-#, fuzzy
-#| msgid ""
-#| "No repositories found. Click 'Refresh repositories' to fetch the list "
-#| "from GitHub."
 msgid ""
 "No repositories found. Refresh the repository list to fetch projects from "
 "GitLab."
-msgstr "未找到仓库。单击“刷新仓库”从 GitHub 获取列表。"
+msgstr "未找到仓库。刷新仓库列表从 GitLab 获取项目。"
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -16083,17 +16055,12 @@ msgstr "未找到仓库。单击“刷新仓库”从 GitHub 获取列表。"
 msgid "Weblate GitHub Apps"
 msgstr "Weblate GitHub 应用"
 
-#, fuzzy
-#| msgid ""
-#| "No code-hosting app is registered yet. Use the button above to create one "
-#| "with the right permissions and webhook URL already filled in — Weblate "
-#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
 "No GitHub app is registered yet. Use the button above to create one with the "
 "right permissions and webhook URL already filled in — Weblate will store the "
 "credentials automatically once GitHub redirects back."
 msgstr ""
-"尚未注册代码托管应用。使用上方按钮创建一个权限正确，填好 webhook URL的 "
+"尚未注册 GitHub 应用。使用上方按钮创建一个权限正确，填好 webhook URL的 "
 "Weblate GitHub 应用 − GitHub 重定向回来后 Weblate 会自动存储凭证。"
 
 msgid ""
@@ -16104,36 +16071,26 @@ msgstr ""
 "下方的应用提供 Weblate 用来和代码托管商通信的凭证。每个应用都连接一个账户来从"
 "那个账户导入仓库。"
 
-#, fuzzy
-#| msgid "No code-hosting app is registered yet."
 msgid "No GitHub app is registered yet."
-msgstr "尚未注册代码托管应用。"
+msgstr "尚未注册 GitHub 应用。"
 
 msgid "View all connections"
 msgstr "查看所有连接"
 
-#, fuzzy
-#| msgid "Authorize application"
 msgid "GitLab applications"
-msgstr "应用程序授权"
+msgstr "GitLab 应用程序"
 
-#, fuzzy
-#| msgid "Authorize application"
 msgid "Register GitLab application"
-msgstr "应用程序授权"
+msgstr "注册 GitLab 应用"
 
 msgid "Connect a group or personal account to import repositories from GitLab."
-msgstr ""
+msgstr "连接组或个人账户来从 GitLab 导入仓库。"
 
-#, fuzzy
-#| msgid "No authenticator apps registered yet."
 msgid "No GitLab application is registered yet."
-msgstr "尚未注册身份验证器应用。"
+msgstr "还没有 GitLab 应用已注册。"
 
-#, fuzzy
-#| msgid "View all connections"
 msgid "View all GitLab connections"
-msgstr "查看所有连接"
+msgstr "查看所有 GitLab 连接"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -16197,15 +16154,12 @@ msgstr "没有已连接的工作区匹配你的搜索。"
 msgid "Migrate all eligible components across workspaces"
 msgstr "迁移全部工作区中所有符合要求的部件"
 
-#, fuzzy
-#| msgid "Connect GitHub account"
 msgid "Connect GitLab account"
-msgstr "连接 GitHub 账户"
+msgstr "连接 GitLab 账户"
 
-#, fuzzy, python-format
-#| msgid "Connect a GitHub account to %(workspace_name)s"
+#, python-format
 msgid "Connect GitLab to %(name)s"
-msgstr "连接 GitHub 账户到 %(workspace_name)s"
+msgstr "连接 GitLab 到 %(name)s"
 
 msgid ""
 "Weblate requests Developer access to the selected group and its subgroups. "
@@ -16213,43 +16167,38 @@ msgid ""
 "Weblate stores your OAuth credentials. Pushes and merge requests then act as "
 "you and depend on your continued access."
 msgstr ""
+"Weblate 请求对选中的组及其子组的开发者权限。如组令牌不可用或你选择你的个人名"
+"称空间，那么 Weblate 回存储你的 OAuth 凭据。推送和合并请求以你的身份进行，并"
+"取决于你连续的权限。"
 
-#, fuzzy
-#| msgid "Label name"
 msgid "GitLab namespace"
-msgstr "标签名称"
+msgstr "GitLab 名称空间"
 
-#, fuzzy
-#| msgid "Choose cleanup actions"
 msgid "Choose a namespace"
-msgstr "选择清理动作"
+msgstr "选择名称空间"
 
 #, python-format
 msgid "Personal namespace (%(username)s)"
-msgstr ""
+msgstr "个人名称空间（%(username)s）"
 
-#, fuzzy
-#| msgid "Connectivity"
 msgid "Connect"
 msgstr "连接"
 
 msgid "GitLab"
 msgstr "GitLab"
 
-#, fuzzy
-#| msgid "Connect or update GitHub account"
 msgid "Register or update GitLab application"
-msgstr "连接或更新 GitHub 账户"
+msgstr "注册或更新 GitLab 应用"
 
 msgid ""
 "Create a confidential OAuth application with api and write_repository scopes "
 "and this redirect URI."
-msgstr ""
+msgstr "用 api 和 write_repository 作用域以及这个重定向 URI 创建一个机密 OAuth 应用。"
 
 msgid ""
 "Trusted instance applications skip consent. After rotating the secret, "
 "update it here. Deleting the application revokes its grants."
-msgstr ""
+msgstr "信任的实例应用跳过同意。轮换 secret 后，在此处更新它。删除应用会撤销其同意。"
 
 msgid "Choose a workspace for code-hosting connections"
 msgstr "选择进行代码托管连接的工作区"
@@ -16276,27 +16225,19 @@ msgstr "选择要导入的仓库。这会用仓库 URL 和分支预填充部件�
 msgid ""
 "On first import, a workspace administrator can register a push webhook. "
 "GitLab may ask for authorization again."
-msgstr ""
+msgstr "首次导入时，工作区管理员可注册一个推送 webhook。GitLab 可能再次请求授权。"
 
 msgid "No repositories available from connected accounts."
 msgstr "已连接的账户没有仓库。"
 
-#, fuzzy
-#| msgid "A site administrator needs to register a code-hosting app first."
 msgid "A site administrator needs to register a GitLab application first."
-msgstr "站点管理员需要先注册代码托管应用。"
+msgstr "站点管理员需要先注册 GitLab 应用。"
 
-#, fuzzy
-#| msgid ""
-#| "Connect or update the GitHub App to grant access to the remaining "
-#| "repositories."
 msgid "Connect a GitLab group or personal account to import repositories."
-msgstr "连接或更新 GitHub 应用授予剩余仓库的访问权限。"
+msgstr "连接 GitLab 组或个人账户来导入仓库。"
 
-#, fuzzy
-#| msgid "Ask a workspace owner to connect a GitHub account."
 msgid "Ask a workspace owner to connect a GitLab account."
-msgstr "请求工作区所有者连接一个 GitHub 账户。"
+msgstr "请求工作区所有者连接 GitLab 账户。"
 
 msgid ""
 "Install the Weblate GitHub app to connect an organization or user account."
@@ -16311,10 +16252,8 @@ msgstr "Weblate GitHub 应用未在此 Weblate 实例上注册。"
 msgid "Try refreshing the repository list."
 msgstr "尝试刷新仓库列表。"
 
-#, fuzzy
-#| msgid "Disconnect"
 msgid "Reconnect"
-msgstr "解绑"
+msgstr "重新连接"
 
 msgid "Refresh"
 msgstr "刷新"
@@ -16340,10 +16279,10 @@ msgstr "这会从 Weblate 删除已连接的账户 <code>%(login)s</code>。"
 msgid ""
 "Weblate removes registered webhooks and revokes access. Existing components "
 "keep their repository settings."
-msgstr ""
+msgstr "Weblate 删除了已注册的 webhook 并撤销了访问权。现存的部件保留它们的仓库设置。"
 
 msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
-msgstr ""
+msgstr "授权 Weblate 作为 GitLab 组所有者来删除组令牌。"
 
 msgid ""
 "If no other Weblate workspace uses this connection, the Weblate GitHub App "
@@ -16362,23 +16301,17 @@ msgstr "先删除已连接的账户。"
 msgid "App ID"
 msgstr "应用 ID"
 
-#, fuzzy
-#| msgid "Removed translation"
 msgid "Remove GitLab application?"
-msgstr "删除了译文"
+msgstr "删除 GitLab 应用？"
 
 msgid "Remove Weblate GitHub App?"
 msgstr "移除Weblate GitHub App吗？"
 
-#, fuzzy, python-format
-#| msgid ""
-#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
-#| "<code>%(host)s</code>."
+#, python-format
 msgid ""
 "This deletes the stored credentials for %(host)s. The OAuth application "
 "remains on GitLab."
-msgstr ""
-"这会删除 <code>%(host)s</code> 上 <code>%(slug)s</code> 应用的已存储的凭证。"
+msgstr "这会删除已存储的 %(host)s 凭据。OAuth 应用仍在 GitLab 上。"
 
 #, python-format
 msgid ""
@@ -16400,28 +16333,20 @@ msgstr[0] "%(count)s 个已连接的账户"
 msgid "View connections"
 msgstr "查看连接"
 
-#, fuzzy
-#| msgid "TLS credentials"
 msgid "Update credentials"
-msgstr "TLS 证书与密钥"
+msgstr "更新凭据"
 
-#, fuzzy
-#| msgid "Interlingua"
 msgid "Internal"
-msgstr "国际语（Interlingua）"
+msgstr "内部"
 
 msgid "Import"
 msgstr "导入"
 
-#, fuzzy
-#| msgid "Not registered"
 msgid "Webhook registered"
-msgstr "未注册"
+msgstr "Webhook 已注册"
 
-#, fuzzy
-#| msgid "Not registered"
 msgid "No webhook registered"
-msgstr "未注册"
+msgstr "没有 webhook 已注册"
 
 msgid "Find a workspace"
 msgstr "寻找工作区"
@@ -16432,24 +16357,16 @@ msgstr "没有工作区匹配你的搜索。"
 msgid "A site administrator needs to register a code-hosting app first."
 msgstr "站点管理员需要先注册代码托管应用。"
 
-#, fuzzy
-#| msgid ""
-#| "Use connected accounts to import repositories and migrate existing "
-#| "components."
 msgid ""
 "Use connected accounts to import repositories. You can also migrate existing "
 "components to the GitHub App."
-msgstr "使用已连接账户来导入仓库和迁移现有部件。"
+msgstr "使用已连接账户来导入仓库，也可迁移现有部件到 GitHub 应用。"
 
 msgid "Migrate all eligible components"
 msgstr "迁移所有符合要求的账户"
 
-#, fuzzy
-#| msgid ""
-#| "Use connected accounts to import repositories and migrate existing "
-#| "components."
 msgid "Use a connected GitLab account to import repositories."
-msgstr "使用已连接账户来导入仓库和迁移现有部件。"
+msgstr "使用已连接的 GitLab 账户来导入仓库。"
 
 msgid "Code-hosting app"
 msgstr "代码托管应用"
@@ -16467,10 +16384,10 @@ msgstr ""
 "理员再次注册该应用前无法连接新账户。"
 
 msgid "Pushes and merge requests use the connected user’s access."
-msgstr ""
+msgstr "推送和合并请求使用已连接用户的权限。"
 
 msgid "Connect the group again to try upgrading to a group token."
-msgstr ""
+msgstr "再次连接组来试着更新到组令牌。"
 
 msgid "Invitations"
 msgstr "邀请"
@@ -16567,12 +16484,8 @@ msgstr "生产区包含项目时无法删除生产区。先移动或删除其中
 msgid "A workspace associated with billing cannot be removed."
 msgstr "无法删除与账单相关联的工作区。"
 
-#, fuzzy
-#| msgid ""
-#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
-#| "credentials."
 msgid "Remove connected GitLab accounts before removing this workspace."
-msgstr "删除应用凭证前删除 %(hostname)s 的已连接 GitHub 账户。"
+msgstr "删除此工作区前先删除已连接的 GitLab 账户。"
 
 msgid "I understand the consequences, delete this workspace"
 msgstr "我明白后果，删除此工作空间"
@@ -17363,10 +17276,8 @@ msgstr "无文件掩码匹配。"
 msgid "Inexistent files."
 msgstr "不存在的文件。"
 
-#, fuzzy
-#| msgid "This translation needs editing."
 msgid "The GitLab connection needs attention."
-msgstr "此译文需要编辑。"
+msgstr "需留意该 GitLab 连接。"
 
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr "这个部件可以被迁移到 Weblate GitHub 应用集成。"
@@ -17704,10 +17615,8 @@ msgid ""
 "preview."
 msgstr "仓库扫描顺序不匹配预览中的重复译文。"
 
-#, fuzzy
-#| msgid "You cannot use GitHub App installations in this workspace."
 msgid "You cannot use GitLab connections in this workspace."
-msgstr "你无法在这个工作区中使用 GitHub 应用安装。"
+msgstr "你无法在这个工作区中使用 GitLab 连接。"
 
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr "你无法在这个工作区中使用 GitHub 应用安装。"
@@ -17899,13 +17808,9 @@ msgstr "发现配置"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "无法渲染 %(setting)s 模板：%(error)s"
 
-#, fuzzy
-#| msgid ""
-#| "Component discovery stopped because the repository contains too many "
-#| "paths."
 msgid ""
 "Component discovery stopped because matching repository paths took too long."
-msgstr "部件发现已停止，因为仓库包含的路径太多。"
+msgstr "部件发现已停止，因为匹配仓库路径所花时间太久。"
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -22395,10 +22300,8 @@ msgid ""
 "address."
 msgstr "客服拒绝了这个电子邮件地址。请检查它或输入别的地址。"
 
-#, fuzzy
-#| msgid "The ZIP file contains too much uncompressed data."
 msgid "The ZIP file contains too much data after unpacking."
-msgstr "该 ZIP 文件包含太多未压缩的数据。"
+msgstr "该 ZIP 文件解压缩后包含太多数据。"
 
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
@@ -22780,19 +22683,14 @@ msgstr ""
 "如果超过一个用户或组织要安装该应用，这是必需的。此处的“公开”仅表示该应用不是"
 "仅限其所有者；它不在 GitHub 市场中列出该应用。"
 
-#, fuzzy
-#| msgctxt "eTranslation configuration"
-#| msgid "Application name"
 msgid "Application ID"
-msgstr "应用程序名"
+msgstr "应用程序 ID"
 
 msgid "Secret"
 msgstr "Secret"
 
-#, fuzzy
-#| msgid "Enter a valid GitHub host."
 msgid "Enter a valid GitLab host."
-msgstr "输入有效的 GitHub 主机。"
+msgstr "输入有效的 GitLab 主机。"
 
 msgid "This will force push changes to the upstream repository."
 msgstr "这会强制推送更改到上游仓库。"
@@ -22904,104 +22802,75 @@ msgid ""
 "workspace."
 msgstr "无法从这个工作区的已连接 GitHub 账户获取仓库。"
 
-#, fuzzy
-#| msgid "Project access control"
 msgid "Group access token"
-msgstr "项目访问控制"
+msgstr "组权限令牌"
 
-#, fuzzy
-#| msgid "Personal API key"
 msgid "Personal OAuth access"
-msgstr "个人 API 密钥"
+msgstr "个人 OAuth 权限"
 
-#, fuzzy
-#| msgid "Authorization code"
 msgid "Reauthorization required"
-msgstr "授权码"
+msgstr "需重新授权"
 
 msgid "Revoked"
 msgstr "已撤销"
 
-#, fuzzy
-#| msgid "GitHub (via Weblate GitHub app)"
 msgid "GitLab (via Weblate integration)"
-msgstr "GitHub （通过 Weblate GitHub 应用）"
+msgstr "GitLab （通过 Weblate 集成）"
 
 msgid "Connect this GitLab repository to the project workspace first."
-msgstr ""
+msgstr "先连接这个 GitLab 仓库到项目工作区。"
 
-#, fuzzy
-#| msgctxt "eTranslation configuration"
-#| msgid "Application name"
 msgid "GitLab application saved."
-msgstr "应用程序名"
+msgstr "已保存 GitLab 应用。"
 
-#, fuzzy
-#| msgid "A translation component was removed."
 msgid "GitLab application credentials removed."
-msgstr "删除了一个翻译部件。"
+msgstr "删除了 GitLab 应用凭据。"
 
-#, fuzzy
-#| msgid "Authentication cancelled."
 msgid "GitLab authorization was cancelled."
-msgstr "身份验证已取消。"
+msgstr "GitLab 授权被取消。"
 
 msgid ""
 "GitLab authorization failed. Check the application settings and try again."
-msgstr ""
+msgstr "GitLab 授权失败。检查应用设置并重试。"
 
-#, fuzzy
-#| msgid "This filter requires a list, tuple, or string."
 msgid "This integration requires GitLab 19.1 or later."
-msgstr "此筛选器要求列表、元组或字符串。"
+msgstr "此集成需要 GitLab 19.1 或之后版本。"
 
-#, fuzzy
-#| msgid "Confirm account removal"
 msgid "GitLab account removed."
-msgstr "确认账户删除"
+msgstr "删除了 GitLab 账户。"
 
-#, fuzzy
-#| msgid "Could not detect translation files in the repository."
 msgid ""
 "Could not complete the GitLab connection. Check access and refresh the "
 "repository list."
-msgstr "无法在仓库中检测到译文文件。"
+msgstr "无法完成 GitLab 连接。检查权限并刷新仓库列表。"
 
-#, fuzzy
-#| msgid "This string seems to already exist."
 msgid "This GitLab connection already exists."
-msgstr "此字符串似乎已存在。"
+msgstr "此 GitLab 连接已存在。"
 
-#, fuzzy
-#| msgid "This account is inactive."
 msgid "GitLab account connected."
-msgstr "此账户已停用。"
+msgstr "GitLab 账户已连接。"
 
-#, fuzzy
-#| msgid "Could not resolve the URL domain."
 msgid "Could not retrieve the GitLab bot username."
-msgstr "无法解析 URL 域名。"
+msgstr "无法获取 GitLab bot 用户名。"
 
 msgid ""
 "Could not load GitLab repositories. Check access and refresh the repository "
 "list."
-msgstr ""
+msgstr "无法加载 GitLab 仓库。检查权限并刷新仓库列表。"
 
 msgid "GitLab could not create the webhook. Periodic updates remain available."
-msgstr ""
+msgstr "GitLab 无法创建 webhook。定期更新仍可用。"
 
 msgid "Reconnect GitLab to renew access."
-msgstr ""
+msgstr "重新连接 GitLab 来延续权限。"
 
 msgid ""
 "GitLab could not complete the operation. Check your permissions and try "
 "again."
-msgstr ""
+msgstr "GitLab 无法完成操作。检查你的权限并重试。"
 
-#, fuzzy
-#| msgid "Repository rebased"
 msgid "Repository list refreshed."
-msgstr "已变基仓库"
+msgstr "仓库列表已刷新。"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "这会推送更改到上游 Mercurial 仓库。"
@@ -23715,10 +23584,8 @@ msgstr "报告"
 msgid "Weblate status"
 msgstr "Weblate 状态"
 
-#, fuzzy
-#| msgid "Generate"
 msgid "General"
-msgstr "生成"
+msgstr "常规"
 
 msgid "Maintenance"
 msgstr "维护"
