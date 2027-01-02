@@ -75,6 +75,11 @@ from weblate.trans.models import (
     Translation,
     Unit,
 )
+from weblate.trans.propagation import (
+    get_propagation_scope,
+    propagation_rebuild_key,
+    schedule_propagation_rebuild,
+)
 from weblate.trans.removal import RemovalBatch, logged_removal, removal_batch_context
 from weblate.trans.repository import (
     REPOSITORY_OPERATION_RUNNING_TTL,
@@ -103,6 +108,7 @@ from weblate.trans.validators import TranslationTextTooLongError
 from weblate.utils.celery import app, store_task_metadata
 from weblate.utils.change_origin import (
     acting_user_context,
+    capture_change_origin,
     change_origin_context,
     get_acting_user,
     get_change_origin,
@@ -133,6 +139,7 @@ LEGACY_REPOSITORY_LOCK_MAX_RETRIES = 3
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    from uuid import UUID
 
     from celery import Celery, Task
 
@@ -1489,6 +1496,114 @@ def update_enforced_checks(component: int | Component) -> None:
     component.update_enforced_checks()
 
 
+def _schedule_removal_glossary_check_refreshes(
+    batch: RemovalBatch, *, exclude_project_id: int | None = None
+) -> set[int]:
+    """
+    Queue a full check run for survivors of projects losing a glossary.
+
+    check_glossary is neither propagating nor a batch check, so a
+    propagation rebuild cannot refresh it, and it applies to components
+    with propagation disabled as well. Glossary terms come from the
+    project glossaries, including glossaries shared in from another
+    project, so refresh every surviving component of each project a
+    removed glossary served -- and no other project, however many
+    propagation boundaries the same removal batch touches. Returns the
+    refreshed project ids.
+    """
+    rows = Component.objects.filter(
+        pk__in=batch.removed_component_ids, is_glossary=True
+    ).values_list("project_id", "links__id")
+    project_ids = {project_id for row in rows for project_id in row if project_id}
+    project_ids.discard(exclude_project_id)
+    removed_component_ids = batch.removed_component_ids
+    for project_id in sorted(project_ids):
+
+        def refresh(project_id: int = project_id) -> None:
+            components = (
+                Component.objects.filter(project_id=project_id)
+                .exclude(pk__in=removed_component_ids)
+                .order_by("pk")
+            )
+            for component in components.iterator():
+                component.schedule_update_checks()
+
+        transaction.on_commit(capture_change_origin(refresh))
+    return project_ids
+
+
+def _schedule_removal_propagation_rebuilds(
+    batch: RemovalBatch, *, exclude_project_id: int | None = None
+) -> None:
+    """
+    Queue one propagated-check rebuild per boundary losing a component.
+
+    Removing a component can only change the propagated checks of the
+    remaining components in its boundary, so rebuild those once instead of
+    scheduling a full check run for every survivor. Linked components can
+    live in other projects or workspaces and are deleted with their root, so
+    collect the boundaries from the whole removal batch before anything is
+    deleted, not just from the removed root.
+    """
+    components = (
+        Component.objects.filter(
+            pk__in=batch.removed_component_ids,
+            allow_translation_propagation=True,
+        )
+        .select_related("project__workspace")
+        .order_by("pk")
+    )
+    glossary_project_ids = _schedule_removal_glossary_check_refreshes(
+        batch, exclude_project_id=exclude_project_id
+    )
+    scheduled: set[tuple[int | str, str | None]] = set()
+    surviving_projects: dict[UUID, Project | None] = {}
+    for component in components.iterator():
+        project = component.project
+        if project.pk == exclude_project_id:
+            # The deleted project cannot anchor its own rebuild: the
+            # on-commit callback loads the project and would find it gone.
+            # A project-scoped boundary has no survivors, but workspace and
+            # component_name boundaries are shared with the other projects
+            # in the workspace, so anchor those on a surviving project.
+            if get_propagation_scope(project) == "project":
+                continue
+            workspace_id = project.workspace_id
+            if workspace_id is None:
+                continue
+            if workspace_id not in surviving_projects:
+                surviving_projects[workspace_id] = (
+                    Project.objects.filter(workspace_id=workspace_id)
+                    .exclude(pk=exclude_project_id)
+                    .select_related("workspace")
+                    .order_by("pk")
+                    .first()
+                )
+            project = surviving_projects[workspace_id]
+            if project is None:
+                continue
+        key = propagation_rebuild_key(project, component.name)
+        if key in scheduled:
+            continue
+        scheduled.add(key)
+        if (
+            get_propagation_scope(project) == "project"
+            and project.pk in glossary_project_ids
+        ):
+            # The glossary refresh above already queues a full check run
+            # for every survivor in this project, propagated checks
+            # included, so a separate rebuild would only duplicate it.
+            continue
+        # Clearing propagated warnings can also clear a survivor's source
+        # multiple_failures warning, so refresh dependent source checks
+        # in the same batch instead of leaving them for the next recheck.
+        schedule_propagation_rebuild(
+            project,
+            component.name,
+            refresh_source_checks=True,
+        )
+
+
 @app.task(trail=False)
 @logged_removal(Component)
 def component_removal(pk: int, uid: int, delete_memory: bool = False) -> None:
@@ -1501,6 +1616,7 @@ def component_removal(pk: int, uid: int, delete_memory: bool = False) -> None:
     batch = RemovalBatch()
     _collect_linked_removal_targets([component.pk], batch)
     validate_component_deletion(batch.removed_component_ids)
+    _schedule_removal_propagation_rebuilds(batch)
     with removal_batch_context(batch):
         _component_removal(component, user, batch, delete_memory=delete_memory)
     transaction.on_commit(batch.flush)
@@ -1534,14 +1650,6 @@ def _component_removal(
                 author=user,
             )
             component.delete()
-            if component.allow_translation_propagation:
-                components = component.project.component_set.filter(
-                    allow_translation_propagation=True
-                ).exclude(pk=component.pk)
-                if batch is not None:
-                    components = components.exclude(pk__in=batch.removed_component_ids)
-                for current in components.iterator():
-                    current.schedule_update_checks()
         if memory_cleanup is not None:
             # Catch memory writes which raced with the initial cleanup. Current
             # writers normalize origins to the component's current full slug.
@@ -1706,6 +1814,7 @@ def category_removal(pk: int, uid: int, delete_memory: bool = False) -> None:
     batch = RemovalBatch()
     _collect_removal_targets(category, batch)
     validate_component_deletion(batch.removed_component_ids)
+    _schedule_removal_propagation_rebuilds(batch)
     memory_cleanup = collect_component_memory_cleanup(batch) if delete_memory else None
     with removal_batch_context(batch):
         if memory_cleanup is not None:
@@ -1762,6 +1871,10 @@ def _remove_project(pk: int, uid: int | None) -> None:
     validate_component_deletion(
         batch.removed_component_ids, deleting_project_ids=(project.pk,)
     )
+    # Linked components in other projects are deleted with this project,
+    # and a workspace-scoped boundary shared with surviving projects loses
+    # a member; both need their propagated checks rebuilt.
+    _schedule_removal_propagation_rebuilds(batch, exclude_project_id=project.pk)
     with removal_batch_context(batch):
         Change.objects.create(
             action=ActionEvents.REMOVE_PROJECT,

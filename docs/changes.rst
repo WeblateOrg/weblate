@@ -23,6 +23,7 @@ Weblate 2027.1.0
 
 .. rubric:: Improvements
 
+* Removing a component no longer schedules a full check run for every remaining component with translation propagation enabled; only the propagated checks are rebuilt, once per propagation boundary.
 * Classify accounts as regular users, internal service bots, project or site :ref:`API tokens <api-tokens>`, or the anonymous user by kind via the ``kind`` attribute instead of inferring the type from usernames and e-mail addresses.
 * Reduced :ref:`Sentry span volume <sentry-integration>` while preserving editor trace coverage.
 * Reduced database work when browsing :ref:`translation history <translation-history>`.

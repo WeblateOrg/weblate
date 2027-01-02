@@ -558,6 +558,12 @@ class BatchCheckMixin(BaseCheck):
         create = []
         components = {}
         for unit in self.check_component(component):
+            # Glossary entries are peers for propagated checks, but normal
+            # check selection never runs inconsistent/reused on them.
+            if self.check_id in {"inconsistent", "reused"} and not (
+                self.applies_to_propagated_unit(unit)
+            ):
+                continue
             # Handle ignore flags
             if self.should_skip(unit):
                 continue
@@ -602,10 +608,11 @@ class BatchCheckMixin(BaseCheck):
 
         # Invalidate stats in case there were changes
         for current in components.values():
-            if component.refresh_peer_source_checks and self.check_id in {
-                "inconsistent",
-                "reused",
-            }:
+            if (
+                component.refresh_peer_source_checks
+                and self.check_id in {"inconsistent", "reused"}
+                and not current.is_glossary
+            ):
                 from weblate.checks.models import CHECKS  # ruff: ignore[import-outside-top-level]
 
                 # Boundary-wide batches can change warnings on peers outside
