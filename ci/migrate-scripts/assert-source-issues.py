@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from django.apps import apps
 
+from weblate.auth.data import INTERNAL_BOT
 from weblate.utils.state import STATE_APPROVED
 
 Component = apps.get_model("trans", "Component")
@@ -25,4 +26,6 @@ for unit in units:
     assert not report.resolved
     assert report.user.username == "weblate:update"
     assert report.user.is_bot
+    assert report.user.kind == INTERNAL_BOT
+    assert report.user.is_internal
     assert not unit.check_set.get(name="source_issue").dismissed

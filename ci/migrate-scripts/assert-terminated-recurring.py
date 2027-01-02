@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 
+from weblate.auth.data import INTERNAL_BOT
 from weblate.auth.models import User
 from weblate.billing.models import Billing, BillingEvent
 
@@ -28,5 +29,7 @@ assert log.user_id == bot.pk
 assert bot.is_bot
 assert not bot.is_active
 assert not bot.has_usable_password()
+assert bot.kind == INTERNAL_BOT
+assert bot.is_internal
 if os.environ["BILLING_TEST_EXISTING_BOT"] == "1":
     assert terminated.billinglog_set.get(event=BillingEvent.CREATED).user_id == bot.pk

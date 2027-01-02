@@ -19,11 +19,13 @@ from django.utils.translation import gettext
 from social_core.backends.utils import load_backends
 
 from weblate.auth.data import (
+    ANONYMOUS_USER,
     GLOBAL_PERM_NAMES,
     GLOBAL_PERMISSIONS,
     GROUPS,
     PERMISSION_NAMES,
     PERMISSIONS,
+    REGULAR_USER,
     ROLES,
     SELECTION_ALL,
     SELECTION_ALL_PROTECTED,
@@ -355,6 +357,7 @@ def create_anonymous(model, group_model, update=True) -> None:
                 "email": "noreply@weblate.org",
                 "is_active": False,
                 "password": make_password(None),
+                "kind": ANONYMOUS_USER,
             },
         )
     except IntegrityError as error:
@@ -371,6 +374,12 @@ def create_anonymous(model, group_model, update=True) -> None:
         )
         raise ValueError(msg)
 
+    # Kind identifies the anonymous account even when group updates are skipped.
+    if user.kind != ANONYMOUS_USER:
+        user.kind = ANONYMOUS_USER
+        user.set_unusable_password()
+        user.save(update_fields=["kind", "password"])
+
     if created or update:
         user.set_unusable_password()
         user.save()
@@ -382,6 +391,9 @@ def create_anonymous(model, group_model, update=True) -> None:
                 defining_workspace=None,
             ),
             clear=True,
+        )
+        model.objects.filter(kind=ANONYMOUS_USER).exclude(pk=user.pk).update(
+            kind=REGULAR_USER
         )
 
 

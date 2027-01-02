@@ -7,6 +7,7 @@ from __future__ import annotations
 from django.db import connection
 
 from weblate.accounts.models import VerifiedEmail
+from weblate.auth.data import INTERNAL_BOT
 from weblate.auth.models import User
 from weblate.wladmin.models import SecurityFinding, SecurityScan
 
@@ -20,7 +21,10 @@ if locale_folds:
     )
     assert finding.status == "open"
     assert finding.evidence["email"] == "victim@gıthub.com"
-    assert finding.events.get(action="detected").actor.username == "weblate:alerts"
+    actor = finding.events.get(action="detected").actor
+    assert actor.username == "weblate:alerts"
+    assert actor.kind == INTERNAL_BOT
+    assert actor.is_internal
     assert (
         SecurityScan.objects.get(pk=finding.events.get().scan_id).state == "completed"
     )
