@@ -2520,6 +2520,11 @@ class Unit(models.Model, LoggerMixin):
             to_update: list[Unit] = []
             target_plurals = split_plural(self.target)
             units = self.propagated_units
+            if self.translation.component.restricted:
+                # Other components can have different readers, even when restricted.
+                units = units.filter(
+                    translation__component_id=self.translation.component_id
+                )
             if self.state != STATE_APPROVED:
                 units = units.exclude(target=self.target, state=self.state)
             for unit in units.select_for_update():

@@ -29,10 +29,14 @@ from weblate.addons.events import (
     AddonActivityLogReason,
     AddonActivityLogStatus,
     AddonEvent,
+    AddonEventOutcome,
 )
 from weblate.addons.models import (
     Addon,
     AddonActivityLog,
+    branch_repository_scope,
+    branch_subscribers,
+    execute_addon_event,
     handle_addon_event,
     handle_daily_addon_event,
     handle_scoped_addon_event,
@@ -43,6 +47,7 @@ from weblate.trans.exceptions import FileParseError
 from weblate.trans.models import Change, Component, Project
 from weblate.trans.validators import TranslationTextTooLongError
 from weblate.utils.celery import app
+from weblate.utils.change_origin import acting_user_context
 from weblate.utils.hash import calculate_checksum
 from weblate.utils.lock import WeblateLockTimeoutError
 from weblate.utils.requests import (
@@ -50,12 +55,104 @@ from weblate.utils.requests import (
 )
 from weblate.utils.search_budget import SearchBudgetExceededError
 from weblate.utils.validators import validate_filename
+from weblate.vcs.base import RepositoryError, get_repository_error_diagnoses
 
 if TYPE_CHECKING:
     from celery import Celery, Task
 
     from weblate.addons.ai import AIEvaluationConfiguration
     from weblate.addons.consistency import LanguageConsistencyAddon
+
+IGNORED_TAGS = {"script", "style"}
+BRANCH_DISCOVERY_RETRIES = 3
+
+
+def is_transient_repository_error(error: RepositoryError) -> bool:
+    """Retry only failures likely to go away, not configuration or access errors."""
+    if isinstance(error.__cause__, subprocess.TimeoutExpired):
+        return True
+    return any(
+        diagnosis["code"] == "temporary_failure"
+        for diagnosis in (
+            *error.diagnoses,
+            *get_repository_error_diagnoses(str(error)),
+        )
+    )
+
+
+@app.task(trail=False)
+def dispatch_branch_create(
+    component_id: int, scope: str, branch: str, addon_ids: list[int]
+) -> None:
+    component = (
+        Component.objects.select_related("project")
+        .filter(
+            pk=component_id,
+            vcs="github-app",
+            project__enable_hooks=True,
+            linked_component__isnull=True,
+        )
+        .first()
+    )
+    if component is None or branch_repository_scope(component) != scope:
+        return
+    for storage in branch_subscribers(component, branch):
+        if storage.pk in addon_ids:
+            execute_addon_event(
+                storage,
+                component,
+                component,
+                AddonEvent.EVENT_BRANCH_CREATE,
+                "branch_create",
+                args=(component, branch),
+            )
+
+
+@app.task(bind=True, trail=False, max_retries=BRANCH_DISCOVERY_RETRIES)
+def discover_branch(
+    self: Task, addon_id: int, scope: str, branch: str, activity_log_id: int | None
+) -> None:
+    from weblate.addons.discovery import BranchDiscoveryAddon  # ruff: ignore[import-outside-top-level]
+
+    outcome = AddonEventOutcome.skipped(AddonActivityLogReason.TARGET_MISSING)
+    storage = BranchDiscoveryAddon.installations().filter(pk=addon_id).first()
+    if storage is not None and storage.component is not None:
+        component = storage.component
+        addon = BranchDiscoveryAddon(storage)
+        if branch_repository_scope(component) == scope and addon.matches_branch(
+            component, branch
+        ):
+            try:
+                with acting_user_context(addon.user):
+                    outcome = addon.discover(component, scope, branch)
+            except RepositoryError as error:
+                transient = is_transient_repository_error(error)
+                if transient and self.request.retries < BRANCH_DISCOVERY_RETRIES:
+                    raise self.retry(countdown=15 * 2**self.request.retries) from None
+                detail = component.error_text(error, localize=False)
+                attempts = (
+                    f" after {self.request.retries + 1} attempts" if transient else ""
+                )
+                outcome = AddonEventOutcome.error(
+                    result=f"Could not load branch {branch} from the configured remote{attempts}. {detail}"
+                )
+            except Exception as error:
+                if activity_log_id is not None:
+                    update_addon_activity_log(
+                        activity_log_id,
+                        result=str(error),
+                        status=AddonActivityLogStatus.ERROR,
+                        reason=AddonActivityLogReason.EXECUTION_FAILED,
+                    )
+                raise
+    if activity_log_id is not None:
+        update_addon_activity_log(
+            activity_log_id,
+            result=outcome.result,
+            status=outcome.status,
+            reason=outcome.reason,
+        )
+
 
 CDN_INPUT_LIMIT = 16 * 1024 * 1024
 CDN_MACOS_INPUT_LIMIT = 256 * 1024

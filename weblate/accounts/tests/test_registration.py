@@ -24,6 +24,7 @@ from django.contrib.auth.hashers import make_password
 from django.contrib.messages import get_messages
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.core import mail
+from django.core.cache import cache
 from django.core.management import call_command
 from django.db import transaction
 from django.http import HttpResponse
@@ -49,7 +50,12 @@ from weblate.accounts.flows import (
     sign_password_reset_scope,
 )
 from weblate.accounts.forms import SetPasswordForm, UniqueEmailMixin
-from weblate.accounts.models import AuditLog, UserSession, VerifiedEmail
+from weblate.accounts.models import (
+    AccountActivity,
+    AuditLog,
+    UserSession,
+    VerifiedEmail,
+)
 from weblate.accounts.pipeline import (
     ensure_valid,
     handle_invite,
@@ -59,6 +65,7 @@ from weblate.accounts.pipeline import (
 )
 from weblate.accounts.strategy import WeblateStrategy
 from weblate.accounts.tasks import (
+    cleanup_inactive_accounts,
     cleanup_social_auth,
     get_registration_attempt_password_reset_url,
 )
@@ -2526,6 +2533,69 @@ class RegistrationTest(BaseRegistrationTest):
         self.assertRedirects(response, reverse("password_reset"))
         self.assertContains(response, "You can now set new one")
 
+    @override_settings(REGISTRATION_CAPTCHA=False, INACTIVE_ACCOUNT_EXPIRY=365)
+    def test_reset_during_removal_cancels_final_check(self) -> None:
+        now = timezone.now()
+        user = User.objects.create_user(
+            "testuser", "test@example.com", "x", date_joined=now - timedelta(days=400)
+        )
+        state = AccountActivity.objects.create(user=user, removal_at=now, reminded=True)
+        self.request_password_reset(user.email, follow=True)
+        url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
+
+        def confirm_reset(target: User, _actor: User) -> None:
+            self.assertEqual(target, user)
+            self.confirm_registration_url(url)
+
+        # The repository flush separates candidate selection from the locked recheck.
+        with patch(
+            "weblate.accounts.utils.commit_pending_for_user", side_effect=confirm_reset
+        ):
+            cleanup_inactive_accounts()
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertTrue(user.auditlog_set.filter(activity="reset").exists())
+        state.refresh_from_db()
+        self.assertIsNone(state.removal_at)
+
+    @override_settings(REGISTRATION_CAPTCHA=False)
+    def test_reset_confirmation_cancels_removal(self) -> None:
+        user = User.objects.create_user("testuser", "test@example.com", "x")
+        for _attempt in range(2):
+            # The second confirmation starts with an unusable password.
+            timestamp = timezone.now()
+            state, _ = AccountActivity.objects.update_or_create(
+                user=user,
+                defaults={
+                    "removal_at": timestamp,
+                    "reminded": True,
+                    "warning_queued_at": timestamp - timedelta(days=30),
+                    "reminder_queued_at": timestamp - timedelta(days=5),
+                },
+            )
+            client = Client()
+            mail.outbox.clear()
+            response = self.request_password_reset("test@example.com", client=client)
+            self.assertRedirects(response, reverse("email-sent"))
+            state.refresh_from_db()
+            self.assertEqual(state.removal_at, timestamp)
+            cache.set(f"account-activity:{user.pk}", True, 60)
+            self.addCleanup(cache.delete, f"account-activity:{user.pk}")
+            response = self.confirm_registration_url(
+                self.assert_registration_mailbox("[Weblate] Password reset on Weblate"),
+                client,
+                follow=True,
+            )
+            self.assertRedirects(response, reverse("password_reset"))
+            self.assertContains(response, "You can now set new one")
+            state.refresh_from_db()
+            assert state.last_activity is not None
+            self.assertGreaterEqual(state.last_activity, timestamp)
+            self.assertIsNone(state.removal_at)
+            self.assertFalse(state.reminded)
+            self.assertIsNone(state.warning_queued_at)
+            self.assertIsNone(state.reminder_queued_at)
+
     @override_settings(REGISTRATION_CAPTCHA=False)
     def test_reset_stale_locked(self) -> None:
         """Test that confirmed password reset does not survive account lock."""
@@ -3484,6 +3554,8 @@ class CookieRegistrationTest(BaseRegistrationTest):
     )
     def test_expired_password_reset_code(self) -> None:
         user = User.objects.create_user("testuser", "test@example.com", "old-password")
+        deadline = timezone.now()
+        state = AccountActivity.objects.create(user=user, removal_at=deadline)
         self.request_password_reset(user.email, follow=True)
         url = self.assert_registration_mailbox("[Weblate] Password reset on Weblate")
         query = parse_qs(urlparse(url).query)
@@ -3501,6 +3573,8 @@ class CookieRegistrationTest(BaseRegistrationTest):
         self.assertIsNotNone(code)
         self.assertFalse(code.verified)
         self.assertNotIn("perform_reset", self.client.session)
+        state.refresh_from_db()
+        self.assertEqual(state.removal_at, deadline)
         user.refresh_from_db()
         self.assertTrue(user.check_password("old-password"))
 

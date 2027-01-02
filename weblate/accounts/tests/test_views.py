@@ -311,6 +311,16 @@ class ViewTest(RepoTestCase):
         self.assertEqual(mail.outbox[0].to, ["noreply@example.com"])
 
     @override_settings(
+        REGISTRATION_CAPTCHA=False, ADMINS_CONTACT=["noreply@example.com"]
+    )
+    def test_contact_log_omits_address(self) -> None:
+        data = {**CONTACT_DATA, "email": "someone@example.invalid"}
+        with self.assertLogs("weblate", "INFO") as logs:
+            response = self.client.post(reverse("contact"), data)
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("someone@example.invalid", "\n".join(logs.output))
+
+    @override_settings(
         REGISTRATION_CAPTCHA=False,
         ADMINS_CONTACT=["noreply@weblate.org"],
         ZAMMAD_URL="https://support.example.com",

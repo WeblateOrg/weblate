@@ -17,7 +17,10 @@
     <div class="card-header">
       <h4 class="card-title">{% translate "Manage users" %}</h4>
     </div>
-    <div class="card-body">{% include "snippets/user-list.html" %}</div>
+    <div class="card-body">
+      <p>{% translate "Enter a former username or e-mail address in full to include removed accounts. Use is:removed to list retained removal records." %}</p>
+      {% include "snippets/user-list.html" %}
+    </div>
   </div>
 
   {% if can_edit_users %}

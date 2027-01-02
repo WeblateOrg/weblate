@@ -245,7 +245,14 @@ repository state, background tasks, outbound requests, and rendered UI.
        project. Registered GitHub App webhooks authenticate with
        a per-app URL token and GitHub signature verification. Opt-in legacy
        GitHub App deliveries to the generic GitHub webhook URL authenticate
-       with a separately configured secret. *(documented)* (source: :ref:`hooks`,
+       with a separately configured secret. Only signed pushes to the registered
+       GitHub App webhook can trigger :ref:`addon-weblate.discovery.branch`.
+       Weblate verifies that the clone URL belongs to the signing App's host
+       and limits discovery to workspaces where that enabled installation
+       lists the repository. Legacy App pushes can update existing components.
+       The add-on verifies the branch on the configured remote before creating
+       a component in the template's project and category.
+       *(documented)* (source: :ref:`hooks`,
        :ref:`project-enable_hooks`, :ref:`hooks-target-matching`,
        :ref:`code-hosting-github-app-webhook`,
        :setting:`GITHUB_LEGACY_APP_WEBHOOK_SECRET`)
@@ -869,7 +876,8 @@ Security properties Weblate provides
        Workspace :ref:`translation propagation <workspace-propagation-scope>`
        checks destination edit permissions and requires destination review
        permission and enabled reviews to propagate an approved state. Otherwise,
-       propagated text awaits review where enabled. Its associated quality checks
+       propagated text awaits review where enabled. Translations from a restricted
+       component propagate only within that component. Associated quality checks
        compare strings across projects only when both projects use Public or
        Protected access control, and preserve restricted-component boundaries
        for warning presence and descriptions.
@@ -1038,7 +1046,11 @@ Security properties Weblate provides
    * - Weblate records security-relevant account, permission, billing lifecycle,
        authenticated web-action rate-limit lockouts, and project or component
        setting changes in audit logs or history. Account-removal audit entries
-       retain the former e-mail address until :setting:`AUDITLOG_EXPIRY`.
+       retain the former username, e-mail address and, for inactivity removals,
+       the decision and notice queueing details until :setting:`AUDITLOG_EXPIRY`.
+       Searching former identities requires recent verification and permission
+       to view or edit users in the management interface. Viewing the detailed
+       removal timeline also requires permission to edit users.
        The opt-in inactivity policy authorizes a system actor to use the same
        removal flow after queuing advance notices and a fresh check for
        activity. E-mail delivery is best effort.
