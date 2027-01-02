@@ -1595,7 +1595,7 @@ class ComponentChangeTest(RepoTestCase):
         commit_pending.assert_called_once()
         self.assertEqual(commit_pending.call_args.args[1:], ("changed setup", None))
         create_translations.assert_called_once_with(
-            component, force=True, changed_template=False
+            component, force=True, changed_template=False, preserve_pending_units=False
         )
 
     def test_equivalent_file_format_params_change_skips_rescan(self) -> None:
