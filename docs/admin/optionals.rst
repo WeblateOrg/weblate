@@ -520,6 +520,11 @@ Rate limiting
 
       The rate limiting no longer applies to signed in superusers.
 
+.. versionchanged:: 2027.1
+
+   The ``CONFIRM`` limit applies to signed-in superusers as well.
+   Exceeding it during password confirmation ends the current session.
+
 Several operations in Weblate are rate limited. Rate limits are evaluated
 independently for each scope. At most :setting:`RATELIMIT_ATTEMPTS` attempts are
 allowed within :setting:`RATELIMIT_WINDOW` seconds in one scope. That scope is
@@ -540,6 +545,8 @@ The following operations are subject to rate limiting:
 | Sending message to admins          | ``MESSAGE``            | 2                | 300              | 600            |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Password authentication on sign-in | ``LOGIN``              | 5                | 300              | 600            |
++------------------------------------+------------------------+------------------+------------------+----------------+
+| First-factor and password checks   | ``CONFIRM``            | 5                | 300              | 600            |
 +------------------------------------+------------------------+------------------+------------------+----------------+
 | Password reset                     | ``PASSWORD_RESET``     | 5                | 300              | 600            |
 +------------------------------------+------------------------+------------------+------------------+----------------+

@@ -15,6 +15,7 @@ from unittest import mock
 from urllib.parse import parse_qs, unquote_plus, urlparse
 
 from django.conf import settings
+from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.backends import BaseBackend
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.sessions.backends.db import SessionStore
@@ -748,6 +749,30 @@ class TwoFactorTestCase(FixtureTestCase):
             reverse("2fa-login", kwargs={"backend": "webauthn"}),
             self.client.post(detail_url, {"name": "Again"})["Location"],
         )
+
+    @override_settings(RATELIMIT_CONFIRM_ATTEMPTS=1, AUTH_LOCK_ATTEMPTS=1)
+    def test_first_factor_rate_limit_ends_session(self) -> None:
+        url = reverse("first-factor-verify")
+        for superuser in (False, True):
+            with self.subTest(superuser=superuser):
+                self.user.is_superuser = superuser
+                self.user.save(update_fields=["is_superuser"])
+                self.client.force_login(self.user)
+                reset_rate_limit("confirm", user=self.user)
+                response = self.client.post(
+                    url, {"target": "totp", "password": "incorrect"}
+                )
+                self.assertContains(response, "You have entered an invalid password.")
+                response = self.client.post(
+                    url, {"target": "totp", "password": "testpassword"}
+                )
+                self.assertRedirects(
+                    response, reverse("login"), fetch_redirect_response=False
+                )
+                self.assertNotIn(SESSION_KEY, self.client.session)
+                self.user.refresh_from_db()
+                self.assertTrue(self.user.check_password("testpassword"))
+                self.assertNotIn(SESSION_FIRST_FACTOR_GRANT, self.client.session)
 
     def test_first_factor_requires_existing_password(self) -> None:
         totp_url = reverse("totp")
