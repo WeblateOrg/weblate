@@ -368,7 +368,8 @@ def create_anonymous(model, group_model, update=True) -> None:
     # Kind identifies the anonymous account even when group updates are skipped.
     if user.kind != ANONYMOUS_USER:
         user.kind = ANONYMOUS_USER
-        user.save(update_fields=["kind"])
+        user.set_unusable_password()
+        user.save(update_fields=["kind", "password"])
 
     if created or update:
         user.set_unusable_password()

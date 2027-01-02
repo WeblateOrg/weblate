@@ -674,7 +674,11 @@ class ModelTest(FixtureComponentTestCase):
         anonymous = User.objects.get(username=settings.ANONYMOUS_USER_NAME)
         self.assertEqual(anonymous.kind, ANONYMOUS_USER)
         self.assertTrue(anonymous.is_anonymous)
-        User.objects.filter(pk=anonymous.pk).update(kind=REGULAR_USER)
+        anonymous = User.objects.get(pk=anonymous.pk)
+        anonymous.kind = REGULAR_USER
+        anonymous.set_password("usable-pwd")
+        anonymous.save(update_fields=["kind", "password"])
+        self.assertTrue(anonymous.has_usable_password())
         leftover = User.objects.create_user(
             "former-anonymous", "former-anonymous@example.org"
         )
@@ -686,6 +690,7 @@ class ModelTest(FixtureComponentTestCase):
         leftover = User.objects.get(pk=leftover.pk)
         self.assertEqual(anonymous.kind, ANONYMOUS_USER)
         self.assertTrue(anonymous.is_anonymous)
+        self.assertFalse(anonymous.has_usable_password())
         self.assertEqual(leftover.kind, REGULAR_USER)
         self.assertFalse(leftover.is_anonymous)
 

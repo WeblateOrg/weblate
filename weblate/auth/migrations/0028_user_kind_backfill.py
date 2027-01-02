@@ -79,8 +79,9 @@ def set_user_kind(apps: StateApps, schema_editor: BaseDatabaseSchemaEditor) -> N
 def get_dependencies() -> list[tuple[str, str]]:
     # Bot-creating data migrations must finish before kind is classified.
     dependencies = [
-        ("weblate_auth", "0026_user_kind"),
+        ("weblate_auth", "0027_user_kind"),
         ("wladmin", "0010_detect_legacy_email_aliases"),
+        ("trans", "0130_source_issues"),
     ]
     if "weblate.billing" in settings.INSTALLED_APPS:
         dependencies.append(("billing", "0019_disable_terminated_recurring"))
