@@ -5,6 +5,7 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* Added :ref:`addon-weblate.discovery.branch` to create components when the registered GitHub App reports a matching new branch.
 * Added :ref:`GitLab workspace connections <gitlab-integration>` for importing repositories, receiving signed push notifications, and opening merge requests.
 * Added optional :ref:`IdP-initiated sign-in <idp-launch>` for OpenID Connect.
 
