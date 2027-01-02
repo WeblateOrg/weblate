@@ -27,6 +27,27 @@ The management interface includes:
 * Configure :ref:`machine-translation-setup`.
 * Configure site-wide addons, see :ref:`addons`.
 
+.. _account-removal-diagnostics:
+
+Investigating account removal
++++++++++++++++++++++++++++++
+
+In the management interface, open :guilabel:`Users` and replace the default
+``is:active`` search with the full former username or primary e-mail address.
+If someone reused the identity, check the account ID and removal date.
+Use ``is:pending-removal`` to check upcoming removals.
+
+If you can edit users, open the account’s :guilabel:`Audit log` after verifying your identity.
+For automatic removals, compare the inactivity cutoff with the last sign-in,
+recorded activity, and last change performed. A change authored by the user
+can have been made by someone else. The recorded activity can include
+the last performed change.
+
+The timeline shows when Weblate queued each notice. Check the mail server
+logs for delivery problems. Older records can lack the former username,
+decision details, or notice timestamps. Removal records expire according to
+:setting:`AUDITLOG_EXPIRY`.
+
 .. _manage-performance:
 
 Performance report

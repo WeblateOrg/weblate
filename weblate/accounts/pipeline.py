@@ -40,6 +40,7 @@ from weblate.accounts.flows import (
     get_email_link_lifetime,
 )
 from weblate.accounts.forms import UniqueEmailMixin
+from weblate.accounts.inactivity import record_account_activity
 from weblate.accounts.models import AuditLog, VerifiedEmail
 from weblate.accounts.notifications import send_notification_email
 from weblate.accounts.strategy import InvitationStrategy, validate_identity
@@ -458,6 +459,11 @@ def password_reset(
 ):
     """Set unusable password on reset."""
     if strategy.request is not None and user is not None and weblate_action == "reset":
+        # Ownership was verified even if the user leaves before setting a password.
+        if not record_account_activity(user, force=True):
+            raise AuthSessionError(
+                backend, code="weblate.confirmation_expired", stage="pipeline"
+            )
         usable_password = user.has_usable_password()
         if usable_password:
             AuditLog.objects.create(

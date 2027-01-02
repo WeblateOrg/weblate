@@ -301,6 +301,9 @@
       {% endif %}
 
       <div class="tab-pane" id="audit">
+        {% if diagnostics %}
+          {% include "accounts/removal_diagnostics.html" with info=diagnostics %}
+        {% endif %}
         <table class="table table-listing">
           <thead>
             <tr>
@@ -311,15 +314,19 @@
             </tr>
           </thead>
           <tbody>
-            {% for log in page_user.auditlog_set.order %}
+            {% for log in audit_timeline %}
               <tr>
                 <td>{{ log.timestamp|date:"DATETIME_FORMAT" }}</td>
-                <th>
-                  {{ log.get_message }}
-                  {% if log.get_extra_message %}<div>{{ log.get_extra_message }}</div>{% endif %}
-                </th>
-                <td>{{ log.address }}</td>
-                <td>{{ log.get_user_agent_display }}</td>
+                {% if log.message %}
+                  <th scope="row" colspan="3">{{ log.message }}</th>
+                {% else %}
+                  <th>
+                    {{ log.get_message }}
+                    {% if log.get_extra_message %}<div>{{ log.get_extra_message }}</div>{% endif %}
+                  </th>
+                  <td>{{ log.address }}</td>
+                  <td>{{ log.get_user_agent_display }}</td>
+                {% endif %}
               </tr>
             {% endfor %}
           </tbody>
