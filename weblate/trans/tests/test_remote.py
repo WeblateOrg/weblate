@@ -408,7 +408,11 @@ class MultiRepoTest(ReusableViewTestCase):
         alert = self.component2.alert_set.get(name="UpdateFailure")
         self.assertEqual(
             alert.details,
-            {"error": "fetch failed (1)", "diagnoses": []},
+            {
+                "error": "fetch failed (1)",
+                "diagnoses": [],
+                "repository_owner_id": self.component2.pk,
+            },
         )
 
     def test_remote_update_history_failure_skips_validation(self) -> None:
