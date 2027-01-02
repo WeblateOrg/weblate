@@ -28,6 +28,7 @@ from django.utils.functional import cached_property
 from django.utils.translation import gettext, gettext_lazy
 from lxml import etree
 from lxml.etree import XMLSyntaxError
+from translate.lang.data import DECIMAL_EXTRA_TAGS
 from translate.misc import quote
 from translate.misc.multistring import multistring
 from translate.misc.xml_helpers import (
@@ -3239,11 +3240,26 @@ class I18NextFormat(HierarchicalContextMixin, JSONFormat):
     supports_plural: bool = True
 
 
+class I18NextV4Unit(JSONUnit):
+    def untranslate(self, language: Language) -> None:
+        if self.unit.plural_forms is None:
+            super().untranslate(language)
+            return
+
+        store = self.parent.store
+        tags = store.get_plural_tags()
+        decimal_tags = DECIMAL_EXTRA_TAGS.get(store.get_base_locale_code(), ())
+        self._invalidate_target()
+        self.unit.plural_forms = dict.fromkeys([*tags, *decimal_tags, "other"], "")
+        self.set_state(STATE_EMPTY)
+
+
 class I18NextV4Format(I18NextFormat):
     # Translators: File format name
     name = gettext_lazy("i18next JSON file v4")
     format_id = "i18nextv4"
     loader = I18NextV4File  # type: ignore[assignment]
+    unit_class = I18NextV4Unit
 
 
 class GoI18JSONFormat(JSONFormat):
