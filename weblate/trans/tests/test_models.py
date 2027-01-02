@@ -1026,6 +1026,26 @@ class ProjectTest(RepoTestCase):
             with self.assertRaises(ValidationError):
                 blocked.full_clean()
 
+    def test_concurrent_glossary_creation(self) -> None:
+        project = self.create_project()
+        language = Language.objects.get(code="en")
+        args = ("Glossary", "glossary", language, "tbx")
+        glossary = project.scratch_create_component(
+            *args, is_glossary=True, acting_user=get_anonymous()
+        )
+        # Another task finishes creation between the initial lookup and save.
+        with patch.object(
+            type(project.component_set),
+            "get",
+            side_effect=[Component.DoesNotExist, glossary],
+        ):
+            self.assertEqual(
+                project.scratch_create_component(
+                    *args, is_glossary=True, acting_user=get_anonymous()
+                ),
+                glossary,
+            )
+
     def test_glossary_automaton_cache_invalidation(self) -> None:
         project = self.create_project()
         glossaries = [

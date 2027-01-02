@@ -495,11 +495,8 @@ class InvitationView(DetailView):
         except InvitationExpiredError:
             messages.error(request, gettext("This invitation has expired."))
             return redirect_param("profile", "#account")
-        except InvitationBlockedAdminError:
-            messages.error(
-                request,
-                gettext("Remove the project block before accepting this invitation."),
-            )
+        except InvitationBlockedAdminError as error:
+            messages.error(request, str(error))
             return redirect_param("profile", "#account")
         except (InvitationRemovedError, InvitationUserMismatchError) as error:
             raise Http404 from error
@@ -600,10 +597,7 @@ def accept_invitation(
         messages.error(request, gettext("This invitation has expired."))
         raise Http404 from error
     except InvitationBlockedAdminError as error:
-        messages.error(
-            request,
-            gettext("Remove the project block before accepting this invitation."),
-        )
+        messages.error(request, str(error))
         raise Http404 from error
     except (InvitationRemovedError, InvitationUserMismatchError) as error:
         raise Http404 from error

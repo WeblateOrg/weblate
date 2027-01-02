@@ -47,6 +47,7 @@ from weblate.trans.repository import (
     store_repository_operation_tracking,
 )
 from weblate.trans.tasks import perform_repository_operation
+from weblate.trans.templatetags.translations import component_alerts
 from weblate.trans.tests.test_views import ViewTestCase
 from weblate.trans.tests.utils import get_optional_path
 from weblate.utils.celery import (
@@ -394,6 +395,11 @@ class RepositoryPermissionScopeTest(ViewTestCase):
                 response = self.client.get(linked.get_absolute_url())
                 self.assertContains(response, linked.name)
                 self.assertNotContains(response, "Source code repository")
+                listing = self.client.get(public_project.get_absolute_url())
+                self.assertContains(listing, "This component uses a linked repository.")
+                self.assertNotContains(
+                    listing, f"linked to the {self.component} repository"
+                )
                 self.assertNotContains(response, "Last remote commit")
                 self.assertNotContains(response, "Linked component")
                 self.assertNotContains(
@@ -417,6 +423,11 @@ class RepositoryPermissionScopeTest(ViewTestCase):
 
         self.grant_permission("vcs.view", component=linked)
         self.assertTrue(self.user.has_perm("meta:vcs.view", linked))
+        with self.assertNumQueries(0):
+            self.assertIn(
+                str(self.component),
+                str(next(iter(component_alerts(linked, self.user)))[1]),
+            )
         response = self.client.get(linked.get_absolute_url())
         self.assertContains(response, "Source code repository")
         self.assertContains(response, "Repository branch")

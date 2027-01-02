@@ -1,0 +1,99 @@
+{% load i18n %}
+
+{% translate "Unknown" as unknown %}
+<h4>{% translate "Account inactivity and removal" %}</h4>
+<dl class="row">
+  <dt class="col-sm-4">{% translate "Account ID" %}</dt>
+  <dd class="col-sm-8">
+    {{ page_user.pk|stringformat:"s" }}
+  </dd>
+  {% if info.removal %}
+    <dt class="col-sm-4">{% translate "Former username" %}</dt>
+    <dd class="col-sm-8 text-break">
+      {% firstof info.removal.params.former_username unknown %}
+    </dd>
+    <dt class="col-sm-4">{% translate "Former e-mail" %}</dt>
+    <dd class="col-sm-8 text-break">
+      {{ info.removal.params.email|default:unknown }}
+    </dd>
+    <dt class="col-sm-4">{% translate "Removed on" %}</dt>
+    <dd class="col-sm-8">
+      {{ info.removal.timestamp|date:"DATETIME_FORMAT" }}
+    </dd>
+    <dt class="col-sm-4">{% translate "Removal reason" %}</dt>
+    <dd class="col-sm-8">
+      {% if info.automatic %}
+        {% translate "Inactivity" %}
+      {% elif info.removal.params.username %}
+        {% translate "Administrator action" %}
+      {% elif info.owner_request %}
+        {% translate "Account owner request" %}
+      {% else %}
+        {{ unknown }}
+      {% endif %}
+      {% firstof info.removal.params.username "" %}
+    </dd>
+  {% endif %}
+  <dt class="col-sm-4">{% translate "Last sign-in" %}</dt>
+  <dd class="col-sm-8">
+    {{ info.last_login|date:"DATETIME_FORMAT"|default:unknown }}
+  </dd>
+  <dt class="col-sm-4">{% translate "Last recorded activity" %}</dt>
+  <dd class="col-sm-8">
+    {{ info.last_activity|date:"DATETIME_FORMAT"|default:unknown }}
+  </dd>
+  <dt class="col-sm-4">{% translate "Last change performed" %}</dt>
+  <dd class="col-sm-8">
+    {{ info.last_change|date:"DATETIME_FORMAT"|default:unknown }}
+  </dd>
+  <dt class="col-sm-4">{% translate "Last change authored" %}</dt>
+  <dd class="col-sm-8">
+    {{ info.last_authored|date:"DATETIME_FORMAT"|default:unknown }}
+  </dd>
+  {% if info.automatic or not info.removal %}
+    <dt class="col-sm-4">{% translate "Inactivity period in days" %}</dt>
+    <dd class="col-sm-8">
+      {{ info.expiry_days|default_if_none:unknown }}
+    </dd>
+    {% if info.removal %}
+      <dt class="col-sm-4">{% translate "Inactivity cutoff" %}</dt>
+      <dd class="col-sm-8">
+        {{ info.cutoff|date:"DATETIME_FORMAT"|default:unknown }}
+      </dd>
+    {% endif %}
+    <dt class="col-sm-4">{% translate "Scheduled removal" %}</dt>
+    <dd class="col-sm-8">
+      {{ info.deadline|date:"DATETIME_FORMAT"|default:unknown }}
+    </dd>
+    <dt class="col-sm-4">{% translate "Warning queued" %}</dt>
+    <dd class="col-sm-8">
+      {{ info.warning|date:"DATETIME_FORMAT"|default:unknown }}
+    </dd>
+    <dt class="col-sm-4">{% translate "Reminder queued" %}</dt>
+    <dd class="col-sm-8">
+      {% if not info.removal and not info.reminded %}
+        {% translate "Pending" %}
+      {% else %}
+        {{ info.reminder|date:"DATETIME_FORMAT"|default:unknown }}
+      {% endif %}
+    </dd>
+    {% if info.removal %}
+      <dt class="col-sm-4">{% translate "Removal confirmation" %}</dt>
+      <dd class="col-sm-8">
+        {% if info.final %}
+          {% if info.removal.params.inactivity.final_queued %}
+            {% translate "Queued" %}
+          {% else %}
+            {% translate "Queueing failed" %}
+          {% endif %}
+          {{ info.final|date:"DATETIME_FORMAT" }}
+        {% else %}
+          {{ unknown }}
+        {% endif %}
+      </dd>
+    {% endif %}
+  {% endif %}
+</dl>
+{% if info.automatic or not info.removal %}
+  <p>{% translate "Queueing does not confirm delivery. Earlier removal records may lack activity and notification details." %}</p>
+{% endif %}

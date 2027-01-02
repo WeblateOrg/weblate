@@ -8,7 +8,7 @@
 # CRISTIAN ANDREI <cristianvdr@gmail.com>, 2025.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2025, 2026.
 # Luciana Waldbaur <luciana.waldbaur@gmail.com>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # Ștefan Zaharia <sz475@users.noreply.hosted.weblate.org>, 2026.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # Laur <necunoscut12@users.noreply.hosted.weblate.org>, 2026.
@@ -18,10 +18,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-26 07:52+0000\n"
-"Last-Translator: Laur Ioniță <necunoscut12@users.noreply.hosted.weblate.org>"
-"\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:03+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Romanian <https://hosted.weblate.org/projects/weblate/"
 "application/ro/>\n"
 "Language: ro\n"
@@ -491,6 +491,14 @@ msgstr "Resetarea parolei a fost confirmată, parola a fost dezactivată."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Conectare configurată folosind {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1732,6 +1740,16 @@ msgstr ""
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Profilul tău a fost actualizat."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Toate depozitarele au fost curățate."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "Traducerea a fost eliminată."
 
 msgid "Could not remove user identity"
 msgstr "Nu s-a putut elimina identitatea utilizatorului"
@@ -7847,6 +7865,9 @@ msgstr "Limită de limbi"
 msgid "Enter a valid language code."
 msgstr "Coduri lingvistice alipite"
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Nume limbă"
 
@@ -9089,6 +9110,10 @@ msgstr "Nume proiect"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Informații personale"
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Unsupported image type: %s"
@@ -10441,6 +10466,48 @@ msgstr "Elimină cont"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Activate"
+msgid "Active sessions"
+msgstr "Activează"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Răsfoiește descoperire"
+
+msgid "IP address"
+msgstr "Adresă IP"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Autentificare"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "Activitate cont"
+
+msgid "Unknown"
+msgstr "Necunoscut"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "Elimină cont"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "Plan actual"
+
+msgid "Sign out"
+msgstr "Deconectează-te"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Acces API"
 
@@ -10524,9 +10591,6 @@ msgstr "Jurnal de audit"
 
 msgid "When"
 msgstr "Când"
-
-msgid "IP address"
-msgstr "Adresă IP"
 
 msgid "User agent"
 msgstr "Agent utilizator"
@@ -11864,9 +11928,6 @@ msgstr "Prezentare generală facturare"
 
 msgid "Translation memory"
 msgstr "Memorie de traducere"
-
-msgid "Sign out"
-msgstr "Deconectează-te"
 
 msgid "Help"
 msgstr "Ajutor"
@@ -15249,6 +15310,21 @@ msgstr ""
 "Cheia privată este necesară pentru a accesa depozitarul de copii de "
 "siguranță la distanță."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Nume limbă"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Gestionează"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Comută navigare"
+
 msgid "SSH keys"
 msgstr "Chei SSH"
 
@@ -17366,6 +17442,11 @@ msgstr "Urmărește proiectul %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Urmărește componenta %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Contribuie la Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -17835,6 +17916,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Manage GitLab connections"
+msgstr "Editare setări componente"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -18276,6 +18367,9 @@ msgid "Start from scratch"
 msgstr "Începe de la zero"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -19338,6 +19432,11 @@ msgid "Connected accounts"
 msgstr "Elimină cont"
 
 #, fuzzy
+#| msgid "GitHub username"
+msgid "GitLab host"
+msgstr "Nume utilizator GitHub"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Furnizor"
@@ -19350,6 +19449,11 @@ msgstr "Depozitare"
 msgid "No connected accounts yet."
 msgstr "Elimină cont"
 
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Invitații în așteptare"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -19357,6 +19461,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Invitații în așteptare"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -19433,6 +19542,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Invitație către %(project_name)s"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Șterge acest cont"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -19454,6 +19568,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "Nume utilizator GitHub"
 
+msgid "Access"
+msgstr "Accesează"
+
 #, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
@@ -19469,10 +19586,10 @@ msgstr "Depozitare"
 msgid "Visibility"
 msgstr "Vizibilitate modificată"
 
-#, fuzzy
-#| msgid "Report"
-msgid "Import"
-msgstr "Raportează"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -19485,9 +19602,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Stare Weblate"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -19498,48 +19615,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "There are currently no backups."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "În prezent, nu există copii de rezervă."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Elimină"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "Elimină-mi contul"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Elimină cont"
-msgstr[1] "Elimină cont"
-msgstr[2] "Elimină cont"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "Găzduir traduceri"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -19547,52 +19624,27 @@ msgid "View all connections"
 msgstr "Vezi toate alertele"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Elimină cont"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Autentificare"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Elimină cont"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Autentificare"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "Elimină-mi contul"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "There are currently no backups."
+msgid "No GitLab application is registered yet."
+msgstr "În prezent, nu există copii de rezervă."
 
 #, fuzzy
-#| msgid "Total number of entries in this Weblate instance"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Număr total de intrări din această instanță Weblate"
-
-#, fuzzy
-#| msgid "Push the repository"
-msgid "Try refreshing the repository list."
-msgstr "Încarcă depozitarul"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "Vezi toate alertele"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -19680,23 +19732,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Toate componentele din proiectul curent"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "Șterge acest cont"
+
+#, fuzzy, python-format
+#| msgid "Created user account {}."
+msgid "Connect GitLab to %(name)s"
+msgstr "A fost creat contul de utilizator {}."
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Nume etichetă"
+
+#, fuzzy
+#| msgid "User invitation was removed."
+msgid "Choose a namespace"
+msgstr "Invitația utilizatorului a fost eliminată."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Conectivitate"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "Șterge acest cont"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Pending invitations"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Invitații în așteptare"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "Elimină cont"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Elimină cont"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "Elimină-mi contul"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries in this Weblate instance"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Număr total de intrări din această instanță Weblate"
+
+#, fuzzy
+#| msgid "Push the repository"
+msgid "Try refreshing the repository list."
+msgstr "Încarcă depozitarul"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Deconectare"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -19718,6 +19876,105 @@ msgstr[1] "Șirul %(count)s care necesită o acțiune în %(component)s"
 msgstr[2] "Șirurile %(count)s care necesită niște acțiuni în %(component)s"
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "Elimină-mi contul"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Elimină"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "Elimină-mi contul"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Traducerea eliminată"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Elimină cont"
+msgstr[1] "Elimină cont"
+msgstr[2] "Elimină cont"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Găzduir traduceri"
+
+#, fuzzy
+#| msgid "Backup service credentials"
+msgid "Update credentials"
+msgstr "Date conectare serviciu copie de siguranță"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "interlingua"
+
+#, fuzzy
+#| msgid "Report"
+msgid "Import"
+msgstr "Raportează"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Webhook registered"
+msgstr "Nu a fost încă măsurat"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "No webhook registered"
+msgstr "Nu a fost încă măsurat"
+
+#, fuzzy
 #| msgid "Add new user"
 msgid "Find a workspace"
 msgstr "Adaugă utilizator nou"
@@ -19731,14 +19988,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Created component"
 msgid "Migrate all eligible components"
 msgstr "Componenta creată"
+
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Arată componente cu depozitari legați"
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -19755,6 +20017,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -19868,6 +20136,11 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Elimină-mi contul"
 
 #, fuzzy
 #| msgid "I understand the consequences, delete this translation"
@@ -20954,6 +21227,11 @@ msgstr "Nicio mască de fișier nu se potrivește."
 msgid "Inexistent files."
 msgstr "Fișiere inexistente."
 
+#, fuzzy
+#| msgid "This translation is locked."
+msgid "The GitLab connection needs attention."
+msgstr "Această traducere este blocată."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -21367,6 +21645,11 @@ msgid ""
 "preview."
 msgstr ""
 
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Nu ai privilegiul de a accepta sugestii!"
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
 
@@ -21637,6 +21920,10 @@ msgstr "Configurație bună"
 #| msgid "Could not render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Nu s-a putut reda șablonul: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -22731,9 +23018,6 @@ msgid ""
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
 
-msgid "Access"
-msgstr "Accesează"
-
 #, fuzzy
 #| msgid ""
 #| "Uses and contributes to the pool of shared translations between projects."
@@ -22850,6 +23134,11 @@ msgstr "Proiectul este acum deschis pentru actualizări de traducere."
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -24861,11 +25150,6 @@ msgid ""
 "saving."
 msgstr ""
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 #, fuzzy
 #| msgid "Unmark as untranslatable"
 msgid "Unmark as untranslatable for all languages"
@@ -25613,11 +25897,6 @@ msgstr ""
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "No strings found!"
-msgid "User not found."
-msgstr "Nu s-au găsit șiruri!"
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -27274,6 +27553,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Fișier ZIP conținând traducerile"
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -27705,6 +27989,20 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "Application ID"
+msgstr "URL de bază aplicație"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Aliased language codes"
+msgid "Enter a valid GitLab host."
+msgstr "Coduri lingvistice alipite"
+
 msgid "This will force push changes to the upstream repository."
 msgstr ""
 "Aceasta va încărca forțat modificările în depozitarul din sursa principală."
@@ -27846,6 +28144,106 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Translation status"
+msgid "Group access token"
+msgstr "Status traducere"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Cheiă API personală"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Jeton activare"
+
+#, fuzzy
+#| msgid "Check user access"
+msgid "Revoked"
+msgstr "Verifică acces utilizator"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Administrare Weblate"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "GitLab application saved."
+msgstr "URL de bază aplicație"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "New translation component was created"
+msgid "GitLab application credentials removed."
+msgstr "A fost creată o nouă componentă de traducere"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Autentificarea anulată."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Confirmă ștergerea contului"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Rescanează toate fișierele de traducere din depozitarul Weblate"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Acest șir pare să existe deja."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Acest cont este inactiv."
+
+#, fuzzy
+#| msgid "Could not remove the string: %s"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Nu s-a putut elimina șirul: %s"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "Depozitar rebazat"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr ""
@@ -28735,6 +29133,14 @@ msgid "Weblate status"
 msgstr "Stare Weblate"
 
 #, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Generează"
+
+msgid "Maintenance"
+msgstr "Întreținere"
+
+#, fuzzy
 #| msgid ""
 #| "Please change SITE_TITLE in settings to make your Weblate easy to "
 #| "recognize in discover."
@@ -28974,6 +29380,11 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "Sursa a fost eliminată."
+
+#, fuzzy
+#~| msgid "No strings found!"
+#~ msgid "User not found."
+#~ msgstr "Nu s-au găsit șiruri!"
 
 #~ msgid "Try Weblate for free"
 #~ msgstr "Încearcă Weblate gratuit"
@@ -29448,9 +29859,6 @@ msgstr "Sursa a fost eliminată."
 #~ "progress."
 #~ msgstr "Toate depozitarele au fost resetate."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Toate depozitarele au fost curățate."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -29724,11 +30132,6 @@ msgstr "Sursa a fost eliminată."
 #~| msgid "You can not remove yourself!"
 #~ msgid "You cannot remove yourself."
 #~ msgstr "Nu te poți elimina!"
-
-#, fuzzy
-#~| msgid "Check user access"
-#~ msgid "Revoke access"
-#~ msgstr "Verifică acces utilizator"
 
 #, fuzzy
 #~| msgid "Edit team"
@@ -30498,9 +30901,6 @@ msgstr "Sursa a fost eliminată."
 #~ msgid "Parse error"
 #~ msgstr "Eroare de parsare"
 
-#~ msgid "Removed translation"
-#~ msgstr "Traducerea eliminată"
-
 #~ msgid "Changed visibility"
 #~ msgstr "Vizibilitate modificată"
 
@@ -30747,9 +31147,6 @@ msgstr "Sursa a fost eliminată."
 #~ msgid "Pull changes from the remote repository without fast-forward"
 #~ msgstr ""
 #~ "Extrageți modificările din depozitul de la distanță fără fast-forward"
-
-#~ msgid "Maintenance"
-#~ msgstr "Întreținere"
 
 #, python-format
 #~ msgid "Could not push to remote branch on %s."
@@ -31341,11 +31738,6 @@ msgstr "Sursa a fost eliminată."
 #~| msgid "Additional message"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Mesaj adițional"
-
-#, fuzzy
-#~| msgid "Translation status"
-#~ msgid "Project access control"
-#~ msgstr "Status traducere"
 
 #, fuzzy
 #~| msgid "Notification on any translation"
@@ -31943,9 +32335,6 @@ msgstr "Sursa a fost eliminată."
 
 #~ msgid "Herero"
 #~ msgstr "herero"
-
-#~ msgid "Interlingua"
-#~ msgstr "interlingua"
 
 #~ msgid "Indonesian"
 #~ msgstr "indoneziană"

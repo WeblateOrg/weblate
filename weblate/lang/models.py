@@ -1005,6 +1005,10 @@ class LanguageManager(models.Manager.from_queryset(LanguageQuerySet)):
             invitation.limit_languages.add(target)
             invitation.limit_languages.remove(source)
 
+        from weblate.machinery.models import move_target_language_limits  # ruff: ignore[import-outside-top-level]
+
+        move_target_language_limits(source.code, target.code, using=self.db)
+
         for setting in duplicate_settings:
             setting.delete()
         for setting in settings_to_move:

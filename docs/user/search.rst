@@ -36,7 +36,8 @@ Advanced searches support boolean operations, parentheses, field-specific
 lookup, field operators, exact match, date values, and regular expressions.
 The available fields depend on what kind of object is being searched.
 Queries can contain up to 2,048 characters and 128 search terms. Quoted text
-counts as one term.
+counts as one term. Use up to 64 parenthesized groups, nested at most
+10 levels deep, and up to 16 consecutive ``NOT`` operators.
 
 .. _search-boolean:
 
@@ -456,7 +457,15 @@ history you are allowed to view.
 In the :ref:`management-interface`, entering a full e-mail address matches
 primary and verified sign-in addresses, ignoring case.
 
+After verifying your identity in the management interface, find removed accounts by
+entering the full former username or primary e-mail address. The same exact,
+case-insensitive matching applies to former identities in ``username:`` and
+``email:`` searches. See :ref:`account-removal-diagnostics`.
+
 Additional lookups are available in the management interface:
+
+``is:removed``
+   List accounts with a retained removal audit entry.
 
 ``is:bot``
    Search for bots (used for project scoped tokens).

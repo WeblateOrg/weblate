@@ -89,12 +89,7 @@ def check_rate_limit(
                 scope=scope,
                 path=request.path,
             )
-        LOGGER.info(
-            "rate-limit lockout for %s in %s scope from %s",
-            limiter.key,
-            scope,
-            get_ip_address(request),
-        )
+        LOGGER.info("rate-limit lockout for %s in %s scope", limiter.key, scope)
         return False
 
     return True

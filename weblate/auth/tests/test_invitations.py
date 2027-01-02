@@ -119,6 +119,15 @@ class TeamAdminInvitationTest(TestCase):
 
         self.assertTrue(self.team.admins.filter(pk=self.user.pk).exists())
 
+    def test_legacy_admin_invitation_with_limit(self) -> None:
+        invitation = self.create_invitation()
+        invitation.limit_languages.add(Language.objects.get(code="cs"))
+        with self.assertRaisesMessage(
+            InvitationBlockedAdminError, "per-member language limit"
+        ):
+            invitation.accept(None, self.user)
+        self.assert_not_granted()
+
     def test_revoked(self) -> None:
         invitation = self.create_invitation()
         stale = Invitation.objects.get(pk=invitation.pk)
@@ -228,6 +237,21 @@ class TeamAdminInvitationTest(TestCase):
         self.assertNotIn(str(invitation.uuid), logged)
         self.assertIn(str(invitation.uuid), queue.call_args.args[0][0]["body"])
 
+    def test_notification_log_omits_full_name(self) -> None:
+        self.user.full_name = "someone@example.invalid"
+        self.user.save(update_fields=["full_name"])
+        invitation = self.create_invitation()
+
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            patch("weblate.accounts.notifications.queue_mails"),
+        ):
+            invitation.send_email()
+
+        logged = "\n".join(logs.output)
+        self.assertIn("invitation for existing user to Invited", logged)
+        self.assertNotIn("someone@example.invalid", logged)
+
 
 @social_core_override_settings(
     AUTHENTICATION_BACKENDS=("weblate.accounts.auth.WeblateUserBackend",),
@@ -276,6 +300,21 @@ class LocalPasswordInvitationTest(TestCase):
             self.setup_url,
             fetch_redirect_response=False,
         )
+
+    def test_notification_log_omits_address(self) -> None:
+        with (
+            self.assertLogs("weblate", level="INFO") as logs,
+            patch("weblate.accounts.notifications.queue_mails") as queue,
+        ):
+            self.invitation.send_email()
+
+        logged = "\n".join(logs.output)
+        self.assertIn(
+            "sending notification invite on invitation for new user to Deployment team",
+            logged,
+        )
+        self.assertNotIn(self.email, logged)
+        self.assertEqual(queue.call_args.args[0][0]["address"], self.email)
 
     def test_create_and_sign_in_without_email_auth(self) -> None:
         self.assertNotIn("email", get_auth_keys())

@@ -14,6 +14,7 @@ Weblate 2027.1.0
 * Added regular expression exclusions to :ref:`component discovery <addon-weblate.discovery.discovery>` and :wladmin:`import_project`.
 * Added :ref:`component discovery by file format <addon-weblate.discovery.discovery>` with optional path filtering.
 
+* Added :ref:`target language limits <machinery-allowed-target-languages>` for individual translation service installations.
 * Added :wladmin:`register_support` to register support packages and optionally enable newly provisioned backups.
 * Added :wladmin:`inviteuser` for sending site-wide invitations, including superuser invitations during deployment.
 * Added optional :ref:`review of new glossary terms <glossary-term-review>` and made adding a second meaning an explicit action.
@@ -28,7 +29,8 @@ Weblate 2027.1.0
 * Keep :ref:`comment mentions <user-comments>` linked to the original account after a username change or account removal.
 * Added claim names, parameter names, and recognized failure reasons to :doc:`authentication provider <admin/auth>` logs.
 * Track :ref:`source issue reports <source-reviews>` with a persistent :ref:`check-source-issue` check across file formats.
-
+* Added :ref:`account removal diagnostics <account-removal-diagnostics>` and former account lookup in the management interface.
+* Cancel :setting:`automatic account removal <INACTIVE_ACCOUNT_EXPIRY>` when a user confirms a password reset.
 * Raised the default :ref:`rate limits <rate-limit>` to 120 interactive translation service requests and 60 editor submissions per minute. Reduced the default submission lockout to 60 seconds.
 * Refresh :ref:`support status <activate-support>` shortly after Celery Beat starts to report the deployed version.
 * Improved :ref:`discovery presets <addon-weblate.discovery.discovery>` to group nested source files, suggest exclusions and include components without translations.
@@ -37,17 +39,29 @@ Weblate 2027.1.0
 
 .. rubric:: Security fixes
 
+* Serialized component and category creation to prevent conflicting repository paths.
 * Bound :ref:`automation <automation-workflows>` trigger approvals to the triggering text, including chained result scopes.
+* Required :ref:`verified e-mail addresses <api-users>` when changing the primary address through the REST API.
 * Bounded expanded translation memory text and import batch size for TMX files.
+* Protected repository boundaries during Django gettext extraction, including when source directories are excluded.
 * Hide private repository conflict alerts from notifications and dismissal, and suppress their external change events.
+* Bounded nested key depth and list expansion in i18next, YAML, and TOML formats.
 * Bounded Fluent HTML check work on repeated nested elements.
+* Applied nested key limits to source strings used as identifiers in bilingual JSON files.
 * Rejected HTTP responses with multiple content encodings before decoding.
+* Protected approved strings when uploading an updated bilingual source file.
+* Kept :ref:`translation propagation <translation-propagation>` from restricted components within the originating component.
 * Bounded line wrapping work in multi-line :ref:`font checks <fonts>`.
+* Bounded the cost of matching closing tags in the MDX quality check.
 * Scoped user edit reverts to the project that currently owns the string.
+* Limited nesting and grouping in search queries to bound parsing work.
 * Shared one diff-rendering time budget across all forms of a translation.
+* Enforced public-only billing plans when moving categories through the REST API.
 * Applied repository validation deadlines to hostname resolution.
 * Bounded replacement expansion in maximum length and line quality checks.
+* Hid inaccessible repository names in linked component tooltips.
 * Hide contributor names from shared background task logs while retaining actor attribution in history.
+* Prevented combining :ref:`team administration <team-admins>` with a per-member language limit.
 * Bounded ITS rule namespace and attribute processing during add-on validation.
 * Keep history visibility and parent details aligned with current project and workspace access.
 * Bounded :ref:`reused translation check <check-reused>` work on projects and workspaces with repeated strings.
@@ -61,15 +75,18 @@ Weblate 2027.1.0
 * Bound actual bytes extracted from project backups and uploaded Git ZIP archives.
 * Block removal of languages used as component source or secondary settings to preserve team scope.
 * Bound complete :ref:`IDML <idml>` and :ref:`OpenDocument <odf>` archive expansion during import and save.
+* Stopped author filters in the change history from revealing whether a username exists without :ref:`profile access <privacy-configuration>`.
 
 .. rubric:: Bug fixes
 
+* Fixed :ref:`translation upload <upload>` progress appearing in unrelated browser tabs.
 * Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 * Fixed :ref:`connecting a GitHub account <code-hosting-github-app-connect>` from an organization that has an installation of a deleted GitHub App.
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
 * Fixed account removal when :ref:`e-mail authentication is disabled <disable-email-auth>` and hid the password field for users without a password.
 * Fixed :doc:`account removal <security/privacy-compliance>` leaving personal saved searches, profile preferences, two-factor registrations, and pending invitations behind.
 * Fixed file downloads loading the entire response into memory when running under :ref:`ASGI <running-granian-asgi>`.
+* Kept permitted :ref:`glossary` translations available when the source matches a forbidden alternative.
 * Made :ref:`glossary <glossary>` terms imported from TBX entries that contain only the source language translatable in the other languages instead of read-only.
 
 .. rubric:: Compatibility

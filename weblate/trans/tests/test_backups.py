@@ -2945,10 +2945,8 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             set(team.roles.values_list("name", flat=True)),
             set(restored_team.roles.values_list("name", flat=True)),
         )
-        self.assertEqual(
-            set(team.admins.values_list("username", flat=True)),
-            set(restored_team.admins.values_list("username", flat=True)),
-        )
+        # A legacy administrator with a language restriction retains the limit.
+        self.assertFalse(restored_team.admins.exists())
         self.assertEqual(
             set(team.user_set.values_list("username", flat=True)),
             set(restored_team.user_set.values_list("username", flat=True)),
@@ -3298,6 +3296,24 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         membership = TeamMembership.objects.get(user=user, group=team)
         self.assertEqual(
             list(membership.limit_languages.values_list("code", flat=True)), ["de"]
+        )
+
+    def test_restore_team_members_preserves_limit_over_admin(self) -> None:
+        team = Group.objects.create(name="Limited team")
+        backup = self.trusted_backup()
+        backup.restore_team_members(
+            team,
+            [{"username": self.user.username, "limit_languages": ["cs"]}],
+            admins=[self.user.username],
+        )
+        self.assertTrue(
+            team.memberships.get(user=self.user)
+            .limit_languages.filter(code="cs")
+            .exists()
+        )
+        self.assertFalse(team.admins.filter(pk=self.user.pk).exists())
+        self.assertIn(
+            "Team administrator grants were skipped", str(backup.get_restore_warnings())
         )
 
     def test_restore_team_members_restores_limit_languages(self) -> None:

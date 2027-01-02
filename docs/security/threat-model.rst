@@ -806,6 +806,8 @@ Security properties Weblate provides
        management permissions. *(documented)* (source: :doc:`/admin/access`,
        :doc:`/admin/auth`, :doc:`/admin/memory`)
      - Permission assignments match the intended trust relationship.
+       A per-member language limit suspends delegated administration of
+       that team. Independent access-management grants remain effective.
        Team-level enforced 2FA is satisfied by human users before
        team-derived permissions apply. Pending authenticator app registrations
        do not satisfy 2FA requirements. Registration requires a valid,
@@ -867,7 +869,8 @@ Security properties Weblate provides
        Workspace :ref:`translation propagation <workspace-propagation-scope>`
        checks destination edit permissions and requires destination review
        permission and enabled reviews to propagate an approved state. Otherwise,
-       propagated text awaits review where enabled. Its associated quality checks
+       propagated text awaits review where enabled. Translations from a restricted
+       component propagate only within that component. Associated quality checks
        compare strings across projects only when both projects use Public or
        Protected access control, and preserve restricted-component boundaries
        for warning presence and descriptions.
@@ -1036,7 +1039,11 @@ Security properties Weblate provides
    * - Weblate records security-relevant account, permission, billing lifecycle,
        authenticated web-action rate-limit lockouts, and project or component
        setting changes in audit logs or history. Account-removal audit entries
-       retain the former e-mail address until :setting:`AUDITLOG_EXPIRY`.
+       retain the former username, e-mail address and, for inactivity removals,
+       the decision and notice queueing details until :setting:`AUDITLOG_EXPIRY`.
+       Searching former identities requires recent verification and permission
+       to view or edit users in the management interface. Viewing the detailed
+       removal timeline also requires permission to edit users.
        The opt-in inactivity policy authorizes a system actor to use the same
        removal flow after queuing advance notices and a fresh check for
        activity. E-mail delivery is best effort.

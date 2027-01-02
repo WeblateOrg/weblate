@@ -175,6 +175,8 @@ REPOSITORY_REDIRECT_PROOF_SALT = "weblate.component.repository-redirect"
 REPOSITORY_REDIRECT_PROOF_MAX_AGE = 86400
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from django.db.models import QuerySet
     from django.http import QueryDict
 
@@ -5345,6 +5347,34 @@ class ChangesForm(forms.Form):
         label=gettext_lazy("Date range"),
         required=False,
     )
+
+    def __init__(
+        self,
+        user: User,
+        get_author_changes: Callable[[], QuerySet[Change]],
+        *args,
+        **kwargs,
+    ) -> None:
+        super().__init__(*args, **kwargs)
+        self.viewer = user
+        self.get_author_changes = get_author_changes
+
+    def clean_known_user(self, field: str) -> User | None:
+        user = self.cleaned_data[field]
+        if (
+            user is not None
+            and not can_view_profile(self.viewer, user)
+            # Names of authors shown in the history are not hidden
+            and not self.get_author_changes().filter(user=user).exists()
+        ):
+            raise ValidationError(gettext("Could not find any such user."))
+        return user
+
+    def clean_user(self) -> User | None:
+        return self.clean_known_user("user")
+
+    def clean_exclude_user(self) -> User | None:
+        return self.clean_known_user("exclude_user")
 
     def items(self):
         items = []

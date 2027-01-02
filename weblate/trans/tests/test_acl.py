@@ -101,7 +101,11 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
 
         owner = User.objects.create_user("alice", address, "testpassword")
         self.assertEqual(UserField().clean(address), owner)
-        changes_form = ChangesForm({"user": address, "exclude_user": address})
+        changes_form = ChangesForm(
+            self.second_user,
+            Change.objects.none,
+            {"user": address, "exclude_user": address},
+        )
         for field in ("user", "exclude_user"):
             cast("UserField", changes_form.fields[field]).allow_email = True
         self.assertTrue(changes_form.is_valid(), changes_form.errors)
@@ -162,11 +166,15 @@ class ACLTest(FixtureTestCase, RegistrationTestMixin):
         verified.is_deliverable = True
         verified.save(update_fields=["is_deliverable"])
         self.assertEqual(UserField().clean(address), owner)
-        secondary_form = ChangesForm({"user": address})
+        secondary_form = ChangesForm(
+            self.second_user, Change.objects.none, {"user": address}
+        )
         cast("UserField", secondary_form.fields["user"]).allow_email = True
         self.assertTrue(secondary_form.is_valid(), secondary_form.errors)
         self.assertEqual(secondary_form.cleaned_data["user"], self.second_user)
-        fallback_form = ChangesForm({"user": owner.email})
+        fallback_form = ChangesForm(
+            self.second_user, Change.objects.none, {"user": owner.email}
+        )
         cast("UserField", fallback_form.fields["user"]).allow_email = True
         self.assertTrue(fallback_form.is_valid(), fallback_form.errors)
         self.assertEqual(fallback_form.cleaned_data["user"], owner)
