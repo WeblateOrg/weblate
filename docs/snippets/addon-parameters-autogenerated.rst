@@ -21,6 +21,8 @@ Translation services
      - Anthropic
    * - ``apertium-apy``
      - Apertium APy
+   * - ``argos-translate``
+     - Argos Translate
    * - ``microsoft-translator``
      - Azure AI Translator
    * - ``azure-openai``
