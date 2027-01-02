@@ -97,6 +97,10 @@ class MachineTranslationError(Exception):
     """Generic Machine translation error."""
 
 
+class MachineTranslationBatchValidationError(MachineTranslationError):
+    """Raised when validation rejects every item in a download batch."""
+
+
 class MachineryRateLimitError(MachineTranslationError):
     """Raised when rate limiting is detected."""
 
@@ -1339,6 +1343,8 @@ class BatchMachineTranslation(DocVersionsMixin):
         threshold: int = MACHINERY_DEFAULT_THRESHOLD,
     ) -> None:
         remaining_keys = list(plan.pending)
+        validation_error: MachineTranslationBatchValidationError | None = None
+        has_valid_results = False
         while remaining_keys:
             batch_keys, remaining_keys = self._get_pending_batch(
                 remaining_keys, plan.pending_texts
@@ -1361,10 +1367,20 @@ class BatchMachineTranslation(DocVersionsMixin):
                     user,
                     threshold,
                 )
+            except MachineTranslationBatchValidationError as exc:
+                if validation_error is None:
+                    validation_error = exc
+                continue
             except Exception as exc:
                 self._handle_download_error(exc)
 
             self._apply_downloaded_translations(plan, batch_keys, translations)
+            has_valid_results = has_valid_results or any(
+                translations[plan.pending_texts[pending_key]]
+                for pending_key in batch_keys
+            )
+        if validation_error is not None and not has_valid_results:
+            self._handle_download_error(validation_error)
 
     async def _adownload_pending_translations(
         self,
@@ -1376,6 +1392,8 @@ class BatchMachineTranslation(DocVersionsMixin):
         threshold: int = MACHINERY_DEFAULT_THRESHOLD,
     ) -> None:
         remaining_keys = list(plan.pending)
+        validation_error: MachineTranslationBatchValidationError | None = None
+        has_valid_results = False
         while remaining_keys:
             batch_keys, remaining_keys = self._get_pending_batch(
                 remaining_keys, plan.pending_texts
@@ -1395,12 +1413,22 @@ class BatchMachineTranslation(DocVersionsMixin):
                     user,
                     threshold,
                 )
+            except MachineTranslationBatchValidationError as exc:
+                if validation_error is None:
+                    validation_error = exc
+                continue
             except Exception as exc:
                 await sync_to_async(self._handle_download_error)(exc)
 
             await sync_to_async(self._apply_downloaded_translations)(
                 plan, batch_keys, translations
             )
+            has_valid_results = has_valid_results or any(
+                translations[plan.pending_texts[pending_key]]
+                for pending_key in batch_keys
+            )
+        if validation_error is not None and not has_valid_results:
+            await sync_to_async(self._handle_download_error)(validation_error)
 
     @staticmethod
     def _get_pending_batch(
@@ -1452,6 +1480,11 @@ class BatchMachineTranslation(DocVersionsMixin):
         )
         raise MachineTranslationError(error_message) from exc
 
+    def should_cache_translation_result(
+        self, result: list[TranslationResultDict]
+    ) -> bool:
+        return True
+
     def _apply_downloaded_translations(
         self,
         plan: TranslationDownloadPlan,
@@ -1470,7 +1503,9 @@ class BatchMachineTranslation(DocVersionsMixin):
 
                 for item in partial:
                     item["original_source"] = original_source
-                if cache_key := plan.cache_keys[pending_key]:
+                if (
+                    cache_key := plan.cache_keys[pending_key]
+                ) and self.should_cache_translation_result(partial):
                     cache.set(cache_key, partial, self.cache_expiry)
                 if replacements or self.force_uncleanup:
                     self.uncleanup_results(replacements, partial, budget=budget)
@@ -1533,6 +1568,27 @@ class BatchMachineTranslation(DocVersionsMixin):
         digest = md5(payload.encode(), usedforsecurity=False).hexdigest()
 
         return salt, digest
+
+    @staticmethod
+    def _update_incomplete_marker(
+        result: UnitMemoryResultDict, plural_map: list[str], quality: list[int]
+    ) -> None:
+        # Later engines may have an unmappable source for a previously missing
+        # plural. Keep that requirement until a translation actually fills it.
+        required = result.get("missing_plurals", set()) | {
+            plural for plural, source_text in enumerate(plural_map) if source_text
+        }
+        missing = {
+            plural
+            for plural in required
+            if plural >= len(quality) or not quality[plural]
+        }
+        if missing:
+            result["missing_plurals"] = missing
+            result["incomplete"] = True
+        else:
+            result.pop("missing_plurals", None)
+            result.pop("incomplete", None)
 
     def batch_translate(
         self,
@@ -1636,6 +1692,7 @@ class BatchMachineTranslation(DocVersionsMixin):
                     quality[plural] = item["quality"]
                     result_translations[plural] = item["text"]
                     origin[plural] = self
+            self._update_incomplete_marker(result, unit.plural_map, quality)
 
     @cached_property
     def user(self):

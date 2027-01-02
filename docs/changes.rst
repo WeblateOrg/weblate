@@ -80,6 +80,7 @@ Weblate 2027.1.0
 .. rubric:: Bug fixes
 
 * Fixed :ref:`translation upload <upload>` progress appearing in unrelated browser tabs.
+* Kept valid :ref:`LLM translation suggestions <llm-translation-context>` when other strings in the same batch fail validation.
 * Prevented adding a :ref:`glossary <glossary>` term that would be both untranslatable and forbidden in the same language, matching the :guilabel:`Tools` menu.
 * Fixed :ref:`connecting a GitHub account <code-hosting-github-app-connect>` from an organization that has an installation of a deleted GitHub App.
 * Restored the Libre hosting link when creating or importing a project with an existing subscription.
