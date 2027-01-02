@@ -93,23 +93,24 @@ and can change.
 Migrating to background operations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Weblate 2027.1 will switch the following operations to background tasks.
-In 2026.12, opt in with ``background=true`` and update clients to handle
-:http:statuscode:`202` before upgrading.
+.. versionchanged:: 2027.1
 
-* For repository operations on projects, components, and translations, send
-  ``background`` in the request body. See :http:post:`/api/projects/(string:project)/repository/`.
-* For automatic translation and for creating a translation in a component,
-  send ``background`` in the request body.
-* For translation file uploads (POST or PUT), send a multipart ``background``
-  field or use the query parameter with raw uploads.
-* For translation, component, and category deletion, use the query parameter
-  ``?background=true``. Component and category deletion already run in the
-  background and return ``204 No Content`` by default, even while deletion
-  is pending. Translation deletion finishes before returning by default.
-  Poll the returned task URL after a ``202 Accepted`` response.
-  With eager task execution, deletion finishes immediately and returns
-  ``204 No Content`` with no task URL.
+   Weblate now queues the following operations by default. The temporary
+   ``background`` option is ignored, even when set to ``false``.
+
+* Repository operations on projects, components, and translations
+* Automatic translation and translation creation
+* Translation file uploads using POST or PUT
+* Translation, component, and category deletion
+
+Handle :http:statuscode:`202` for these operations. If your client also
+supports 2026.12, use the following options to request background processing.
+
+* Set ``background`` to ``true`` in the request body for repository operations,
+  automatic translation, and translation creation.
+* For multipart uploads, set the ``background`` form field to ``true``.
+* For raw file uploads and deletion requests, append ``?background=true``
+  to the URL.
 
 A queued response includes ``task_url``. Poll that URL with the same credentials
 until ``completed`` is true, then inspect ``result`` for the operation's outcome.
@@ -120,9 +121,7 @@ response and the immediate response from an installation using eager tasks:
 
     import time
 
-    response = session.post(
-        component["translations_url"], json={"language_code": "cs", "background": True}
-    )
+    response = session.post(component["translations_url"], json={"language_code": "cs"})
     response.raise_for_status()
     if response.status_code == 202:
         task_url = response.json()["task_url"]
@@ -1434,15 +1433,16 @@ Projects
     :param project: Project URL slug
     :type project: string
     :<json string operation: Operation to perform: one of ``push``, ``pull``, ``commit``, ``reset``, ``cleanup``, ``file-sync``, ``file-scan``
-    :<json boolean background: Schedule the operation as a background task instead of waiting for it to finish. Defaults to ``false``.
-    :>json boolean result: result of a synchronous operation
+    :>json boolean result: Outcome of an immediate operation
     :>json array included_components: full paths of project components included in the operation
     :>json array skipped_components: full paths of project components omitted from the operation
     :>json array permission_blockers: full paths of components preventing access to omitted repositories
     :>json string detail: Status of a background operation
     :>json string task_url: URL for tracking a background operation; see :http:get:`/api/tasks/(str:uuid)/`
 
-    With ``background`` set to ``true``, the endpoint returns ``202 Accepted``.
+    Queued operations return ``202 Accepted``. Eager execution returns ``200 OK``
+    with the result.
+
     Repeating an identical queued operation returns the existing task URL. A
     conflicting operation returns ``423 Locked`` and the active task URL when
     available. Eligible project repositories are processed sequentially in one
@@ -1471,38 +1471,6 @@ Projects
         {"operation":"pull"}
 
     **JSON response example:**
-
-    .. sourcecode:: http
-
-        HTTP/1.0 200 OK
-        Date: Tue, 12 Apr 2016 09:32:50 GMT
-        Server: WSGIServer/0.1 Python/2.7.11+
-        Vary: Accept, Accept-Language, Cookie
-        X-Frame-Options: SAMEORIGIN
-        Content-Type: application/json
-        Content-Language: en
-        Allow: GET, POST, HEAD, OPTIONS
-
-        {
-            "included_components": ["hello/app"],
-            "permission_blockers": ["shared/glossary"],
-            "result": true,
-            "skipped_components": ["hello/glossary"]
-        }
-
-    **Background JSON request example:**
-
-    .. sourcecode:: http
-
-        POST /api/projects/hello/repository/ HTTP/1.1
-        Host: example.com
-        Accept: application/json
-        Content-Type: application/json
-        Authorization: Token TOKEN
-
-        {"operation":"pull","background":true}
-
-    **Background JSON response example:**
 
     .. sourcecode:: http
 
@@ -1829,6 +1797,17 @@ Projects
     match :http:post:`/api/reports/`; scope fields must be omitted.
 
 
+.. _api-translation-service-configuration:
+
+.. rubric:: Translation service configuration
+
+When creating or updating a configurable service installation at any scope,
+use ``configuration.allowed_target_languages`` to
+:ref:`restrict its target languages <machinery-allowed-target-languages>`.
+The optional key accepts an array of exact Weblate language codes, for
+example ``["zh_Hans", "fr"]``. Omit the key from the configuration object
+or provide an empty array to allow all target languages the service supports.
+
 .. http:get:: /api/projects/(string:project)/translation-services/
 
     .. versionadded:: 5.9
@@ -1856,7 +1835,8 @@ Projects
     .. versionadded:: 5.9
 
     Create a translation service installation for a project. Use
-    ``/api/translation-services/(int:id)/`` to update or remove one. The
+    :http:patch:`/api/translation-services/(int:id)/` to update one. Send
+    ``DELETE`` to the same URL to remove it. The
     ``/api/translation-service-exclusions/`` endpoint manages inherited installations
     excluded by a workspace or project. An installation's service cannot be
     changed after creation; create another installation to use a different
@@ -1867,7 +1847,20 @@ Projects
     :type project: string
     :form string engine: Service name
     :form string slug: Optional installation slug
-    :form string configuration: Service configuration in JSON
+    :form string configuration: :ref:`Service configuration <api-translation-service-configuration>` in JSON
+
+.. http:patch:: /api/translation-services/(int:id)/
+
+    Update a translation service installation at its owning scope. If you
+    supply ``configuration``, send the complete
+    :ref:`service configuration <api-translation-service-configuration>` object.
+    Omit ``configuration`` to keep the saved settings. To clear a target
+    language limit, include ``"allowed_target_languages": []`` in the
+    replacement configuration.
+
+    :param id: Translation service installation ID
+    :type id: int
+    :<json object configuration: Replacement service configuration
 
 .. http:get:: /api/projects/(string:project)/machinery_settings/
 
@@ -2288,7 +2281,8 @@ Components
 
     Deletes a component.
 
-    :query boolean background: Deletion always runs as a task. By default (``false``), the response is ``204 No Content`` even while deletion is pending. Set to ``true`` to receive ``202 Accepted`` and a ``task_url`` for queued work. Eager execution returns ``204 No Content``. See :ref:`api-background-operations`.
+    Queued deletion returns ``202 Accepted`` with a ``task_url``. Eager execution
+    returns ``204 No Content``. See :ref:`api-background-operations`.
 
     :param project: Project URL slug
     :type project: string
@@ -2370,13 +2364,13 @@ Components
         curl \
             -d lock=true \
             -H "Authorization: Token TOKEN" \
-            http://example.com/api/components/hello/weblate/repository/
+            http://example.com/api/components/hello/weblate/lock/
 
     **JSON request example:**
 
     .. sourcecode:: http
 
-        POST /api/components/hello/weblate/repository/ HTTP/1.1
+        POST /api/components/hello/weblate/lock/ HTTP/1.1
         Host: example.com
         Accept: application/json
         Content-Type: application/json
@@ -2436,7 +2430,8 @@ Components
     :param component: Component URL slug
     :type component: string
     :<json string operation: Operation to perform: one of ``push``, ``pull``, ``commit``, ``reset``, ``cleanup``
-    :>json boolean result: result of the operation
+    :>json boolean result: Outcome of an immediate operation
+    :>json string task_url: URL for tracking a queued operation
 
     **CURL example:**
 
@@ -2464,16 +2459,13 @@ Components
 
     .. sourcecode:: http
 
-        HTTP/1.0 200 OK
-        Date: Tue, 12 Apr 2016 09:32:50 GMT
-        Server: WSGIServer/0.1 Python/2.7.11+
-        Vary: Accept, Accept-Language, Cookie
-        X-Frame-Options: SAMEORIGIN
+        HTTP/1.0 202 Accepted
         Content-Type: application/json
-        Content-Language: en
-        Allow: GET, POST, HEAD, OPTIONS
 
-        {"result":true}
+        {
+            "detail": "Repository operation has been queued.",
+            "task_url": "https://example.com/api/tasks/01234567-89ab-cdef-0123-456789abcdef/"
+        }
 
 .. http:get:: /api/components/(string:project)/(string:component)/monolingual_base/
 
@@ -2511,7 +2503,9 @@ Components
 
 .. http:post:: /api/components/(string:project)/(string:component)/translations/
 
-    Creates new translation in the given component.
+    Queues translation creation and optional automatic translation. Poll the
+    returned task URL to obtain the new translation URL. Eager execution returns
+    ``201 Created`` with the translation in ``data``. See :ref:`api-background-operations`.
 
     :param project: Project URL slug
     :type project: string
@@ -2519,7 +2513,6 @@ Components
     :type component: string
     :<json string language_code: translation language code; see :http:get:`/api/languages/(string:language)/`
     :<json array from_component: optional ordered list of up to 100 source component references used for automatic translation. Accepts numeric component IDs or full Weblate component paths. For form submissions this field can be provided multiple times.
-    :<json boolean background: Queue creation and optional automatic translation (defaults to ``false``). See :ref:`api-background-operations`.
     :>json object data: New translation for an immediate response
     :>json string task_url: Task URL for a queued response
 
@@ -2551,50 +2544,12 @@ Components
 
     .. sourcecode:: http
 
-        HTTP/1.0 201 Created
-        Date: Tue, 12 Apr 2016 09:32:50 GMT
-        Server: WSGIServer/0.1 Python/2.7.11+
-        Vary: Accept, Accept-Language, Cookie
-        X-Frame-Options: SAMEORIGIN
+        HTTP/1.0 202 Accepted
         Content-Type: application/json
-        Content-Language: en
-        Allow: GET, POST, HEAD, OPTIONS
 
         {
-            "data": {
-                "failing_checks": 0,
-                "failing_checks_percent": 0,
-                "failing_checks_words": 0,
-                "filename": "po/cs.po",
-                "fuzzy": 0,
-                "fuzzy_percent": 0.0,
-                "fuzzy_words": 0,
-                "have_comment": 0,
-                "have_suggestion": 0,
-                "is_template": false,
-                "is_source": false,
-                "language": {
-                    "code": "cs",
-                    "direction": "ltr",
-                    "population": 1303174280,
-                    "name": "Czech",
-                    "url": "http://example.com/api/languages/cs/",
-                    "web_url": "http://example.com/languages/cs/"
-                },
-                "language_code": "cs",
-                "id": 125,
-                "last_author": null,
-                "last_change": null,
-                "share_url": "http://example.com/engage/hello/cs/",
-                "total": 4,
-                "total_words": 15,
-                "translate_url": "http://example.com/translate/hello/weblate/cs/",
-                "translated": 0,
-                "translated_percent": 0.0,
-                "translated_words": 0,
-                "url": "http://example.com/api/translations/hello/weblate/cs/",
-                "web_url": "http://example.com/projects/hello/weblate/cs/"
-            }
+            "detail": "Translation creation scheduled.",
+            "task_url": "https://example.com/api/tasks/01234567-89ab-cdef-0123-456789abcdef/"
         }
 
 .. http:get:: /api/components/(string:project)/(string:component)/statistics/
@@ -2837,7 +2792,8 @@ Translations
 
     Deletes a translation.
 
-    :query boolean background: By default (``false``), delete the translation before returning ``204 No Content``. Set to ``true`` to queue deletion and receive ``202 Accepted`` and a ``task_url``. Eager execution returns ``204 No Content``. See :ref:`api-background-operations`.
+    Queued deletion returns ``202 Accepted`` with a ``task_url``. Eager execution
+    returns ``204 No Content``. See :ref:`api-background-operations`.
 
     :param project: Project URL slug
     :type project: string
@@ -2911,10 +2867,6 @@ Translations
 
        The ``filter_type`` parameter is no longer supported and filtering is done by the ``q`` parameter.
 
-    .. versionchanged:: 2026.10
-
-       Added the ``background`` parameter.
-
     Trigger automatic translation.
 
     :param project: Project URL slug
@@ -2929,16 +2881,14 @@ Translations
     :<json string component: Component ID (always accepted); when the project has 30 or more eligible source components, a component slug or ``project/component`` path is also accepted; leave blank to use all components in the project
     :<json array engines: Translation services to use when ``auto_source`` is ``mt``
     :<json int threshold: Score threshold for machine translation (1–100)
-    :<json boolean background: Schedule automatic translation as a background task instead of waiting for it to finish. Defaults to ``false``.
     :>json string details: Human-readable summary of the translation result, or status of a background task
     :>json array errors: Errors encountered during automatic translation; an empty array when completed without errors. Omitted while a background task is queued.
     :>json string task_url: URL for tracking a background task; see :http:get:`/api/tasks/(str:uuid)/`
 
-    With ``background`` set to ``true``, the endpoint returns ``202 Accepted``
-    once the task is scheduled. Validation and permission errors are still
-    reported immediately.
+    The endpoint returns ``202 Accepted`` once the task is scheduled.
+    Validation and permission errors are reported immediately.
 
-    Completed requests return ``200 OK``, including when some or all translation
+    Eager execution returns ``200 OK``, including when some or all translation
     service batches fail. Successful translations are retained. Check ``errors``
     to distinguish provider failures from a run with nothing to update. Error
     details follow the diagnostic permissions described in :ref:`api-tasks`;
@@ -2981,7 +2931,6 @@ Translations
     :param language: Translation language code
     :type language: string
     :form boolean ignore_language: Ignore a mismatch between the declared file language and the translation language (defaults to ``false``), see :ref:`upload-ignore_language`
-    :form boolean background: Process the upload in the background (defaults to ``false``). This temporary field will be removed in 2027.1, when only background processing will be supported.
     :form string conflicts: How to deal with conflicts (``ignore``, ``replace-translated`` or ``replace-approved``), see :ref:`upload-conflicts`
     :form file file: Uploaded file or file content sent as a form field without a filename
     :form string author_email: Author e-mail
@@ -2989,21 +2938,16 @@ Translations
     :form string method: Upload method (``translate``, ``approve``, ``suggest``, ``fuzzy``, ``replace``, ``source``, ``add``), see :ref:`upload-method`
     :form string fuzzy: Fuzzy (marked for edit) strings processing (*empty*, ``process``, ``approve``)
 
-    With ``background=true``, returns ``202 Accepted`` with ``detail`` and
-    ``task_url``. Poll :http:get:`/api/tasks/(str:uuid)/` for completion. Its
-    ``result`` contains the usual ``not_found``, ``skipped``, ``accepted``,
+    Returns ``202 Accepted`` with ``detail`` and ``task_url``.
+    Poll :http:get:`/api/tasks/(str:uuid)/` for completion.
+    The task result contains ``not_found``, ``skipped``, ``accepted``,
     ``total``, ``result``, and ``count`` fields on success, or ``detail`` on
     failure. File parsing and import errors are reported by the task.
     Results also include ``upload_warnings`` and a ``completion_message``.
 
     The same behavior is available with ``PUT``. For a raw file body, send
     :mimetype:`application/octet-stream` and include a filename in
-    :http:header:`Content-Disposition`. Supply
-    ``background=true`` as a query parameter. A multipart ``background`` field
-    takes precedence over the query parameter.
-
-    Switch clients to background processing before upgrading to 2027.1. That
-    release will remove the ``background`` option and synchronous processing.
+    :http:header:`Content-Disposition`.
 
     Suggestion uploads accept at most 20,000 content strings. API uploads have
     no per-user outstanding-task restriction. Existing byte and general
@@ -3066,7 +3010,11 @@ Translations
     :param language: Translation language code
     :type language: string
     :<json string operation: Operation to perform: one of ``push``, ``pull``, ``commit``, ``reset``, ``cleanup``
-    :>json boolean result: result of the operation
+    :>json boolean result: Outcome of an immediate operation
+    :>json string task_url: URL for tracking a queued operation
+
+    If the translation has no pending changes, ``commit`` returns ``200 OK``
+    with ``result`` set to ``false`` without queuing a task.
 
 .. http:get:: /api/translations/(string:project)/(string:component)/(string:language)/statistics/
 
@@ -4253,7 +4201,8 @@ Categories
 
     Delete category.
 
-    :query boolean background: Deletion always runs as a task. By default (``false``), the response is ``204 No Content`` even while deletion is pending. Set to ``true`` to receive ``202 Accepted`` and a ``task_url`` for queued work. Eager execution returns ``204 No Content``. See :ref:`api-background-operations`.
+    Queued deletion returns ``202 Accepted`` with a ``task_url``. Eager execution
+    returns ``204 No Content``. See :ref:`api-background-operations`.
 
     :param id: Category ID
     :type id: int
@@ -4354,6 +4303,12 @@ confirm that a supplied repository URL is registered, but do not grant access
 to the linked API objects or expose repository content, translations, or
 credentials. See :ref:`hooks-target-matching` for the security and compatibility
 implications.
+
+For a signed push reporting a new branch to the
+:ref:`code-hosting-github-app-webhook`, HTTP 202 also acknowledges receipt
+when no existing component needs an update and a
+:ref:`addon-weblate.discovery.branch` add-on accepted the branch for
+discovery. Check that add-on's activity log for the discovery result.
 
 You can use repository endpoints for projects, components and translations to
 update individual repositories; see

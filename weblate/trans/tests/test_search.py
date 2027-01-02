@@ -23,6 +23,7 @@ from django.urls import reverse
 from django.utils.html import escape
 from lxml import html
 
+from weblate.accounts.models import Profile
 from weblate.auth.data import SELECTION_ALL
 from weblate.auth.models import Group, Role, User
 from weblate.checks.models import Check
@@ -298,6 +299,21 @@ class SearchViewTest(ReusableViewTestCase):
         )
         self.assertContains(response, "sort-up")
         self.assertNotContains(response, "/browse/")
+
+    def test_zen_search_links(self) -> None:
+        self.user.profile.translate_mode = Profile.TRANSLATE_ZEN
+        self.user.profile.save(update_fields=["translate_mode"])
+        response = self.client.get(
+            reverse("search", kwargs=self.kw_translation), {"sort_by": "-source"}
+        )
+        zen_url = reverse("zen", kwargs=self.kw_translation)
+        self.assertEqual(
+            response.context["translate_url"], f"{zen_url}?sort_by=-source"
+        )
+        unit = response.context["page_obj"].object_list[0]
+        query = f"?sort_by=-source&amp;checksum={unit.checksum}"
+        self.assertContains(response, f"{zen_url}{query}")
+        self.assertNotContains(response, f"{self.translate_url}{query}")
 
     def test_source_listing(self) -> None:
         response = self.client.get(

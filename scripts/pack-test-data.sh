@@ -43,7 +43,7 @@ git archive main | tar -x -v -f - -C ../test-data
 cd ..
 
 #  Create Mercurial repo with same content as Git
-cp -r test-data test-base-repo.hg
+cp -R test-data test-base-repo.hg
 cd test-base-repo.hg
 hg init .
 hg add .

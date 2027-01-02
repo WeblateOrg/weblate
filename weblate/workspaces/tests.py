@@ -1721,6 +1721,18 @@ class WorkspaceLanguageEditorTest(ReusableViewTestCase):
             owner_service = MachineryInstallation.objects.create(
                 project=self.second_project, engine="dummy"
             )
+            allowed = MachineryInstallation.objects.create(
+                workspace=self.workspace,
+                engine="deepl",
+                configuration={
+                    "allowed_target_languages": [unit.translation.language.code]
+                },
+            )
+            excluded = MachineryInstallation.objects.create(
+                project=self.second_project,
+                engine="deepl",
+                configuration={"allowed_target_languages": ["zh_Hant"]},
+            )
             with patch(
                 "weblate.trans.views.edit.parse_path_units",
                 return_value=(navigation, units, {"project": self.project}),
@@ -1733,6 +1745,8 @@ class WorkspaceLanguageEditorTest(ReusableViewTestCase):
             services = json.loads(response.context["machinery_services"])
             self.assertIn(owner_service.selector, services)
             self.assertNotIn(navigation_service.selector, services)
+            self.assertIn(allowed.selector, services)
+            self.assertNotIn(excluded.selector, services)
             response = self.client.post(
                 reverse(
                     "js-translate",
@@ -1763,6 +1777,47 @@ class WorkspaceLanguageEditorTest(ReusableViewTestCase):
 
         self.assertEqual(response.status_code, 200)
         fetch_terms.assert_called_once_with([child], full=False)
+
+    def test_search_filters_labels_by_owner(self) -> None:
+        local = self.get_unit()
+        shared = self.second_translation.unit_set.get(source=local.source)
+        local.source_unit.labels.add(
+            self.project.label_set.create(name="Review", color="black")
+        )
+        shared.source_unit.labels.add(
+            self.second_project.label_set.create(name="Review", color="blue"),
+            self.second_project.label_set.create(name="Urgent", color="red"),
+        )
+        units = Unit.objects.filter(pk__in=[local.pk, shared.pk])
+        for query, expected in (
+            ("label:=review", {local.pk, shared.pk}),
+            ("label:urg", {shared.pk}),
+            ("label:=urg", set()),
+            ("label:Review AND label:Urgent", {shared.pk}),
+        ):
+            with self.subTest(query=query):
+                matches = units.search(query, project=self.project)
+                self.assertEqual(set(matches.values_list("pk", flat=True)), expected)
+
+    def test_project_entry_filters_labels_by_owner(self) -> None:
+        local = self.get_unit()
+        shared = self.second_translation.unit_set.get(source=local.source)
+        label = self.second_project.label_set.create(name="Urgent", color="red")
+        shared.source_unit.labels.add(label)
+        navigation = ProjectLanguage(self.project, self.translation.language)
+        units = Unit.objects.filter(pk__in=[local.pk, shared.pk]).prefetch()
+
+        with patch(
+            "weblate.trans.views.edit.parse_path_units",
+            return_value=(navigation, units, {"project": self.project}),
+        ):
+            response = self.client.get(
+                navigation.get_translate_url(), {"q": label.filter_name}
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["unit"], shared)
+        self.assertEqual(response.context["filter_count"], 1)
 
     def test_editor_filters_glossary_terms_by_owner(self) -> None:
         glossary = self.create_po(

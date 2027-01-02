@@ -913,43 +913,54 @@ def check_manage_units(
 
 def check_affected_approved_units(user: User, unit: Unit) -> PermissionResult | None:
     """Require reviewer rights for approved units affected by an operation."""
-    affected: Iterable[Translation]
     if unit.translation.is_source:
-        # check_unit_review can read the category's inherited agreement.
-        affected = list(
-            Translation.objects.filter(
-                pk__in=unit.unit_set.filter(
-                    Q(state=STATE_APPROVED)
-                    | Q(state=STATE_READONLY, original_state=STATE_APPROVED)
-                ).values("translation_id")
-            ).select_related(
-                "language", "component__category", "component__project__workspace"
-            )
-        )
-        components: dict[int, Component] = {}
-        projects: dict[int, Project] = {}
-        project_languages: dict[int, dict[int, Language]] = {}
-        for translation in affected:
-            component = components.setdefault(
-                translation.component_id, translation.component
-            )
-            project = projects.setdefault(component.project_id, component.project)
-            component.project = project
-            translation.component = component
-            project_languages.setdefault(project.pk, {})[translation.language_id] = (
-                translation.language
-            )
-        for project_id, languages in project_languages.items():
-            project = projects[project_id]
-            project.project_languages.preload_workflow_settings(
-                project.project_languages[language] for language in languages.values()
-            )
-    elif unit.approved or (
+        return check_approved_unit_changes(user, unit.unit_set.all())
+    if unit.approved or (
         unit.state == STATE_READONLY and unit.original_state == STATE_APPROVED
     ):
-        affected = (unit.translation,)
-    else:
-        return None
+        return check_approved_translations(user, (unit.translation,))
+    return None
+
+
+def check_approved_unit_changes(
+    user: User, units: QuerySet[Unit]
+) -> PermissionResult | None:
+    """Check all languages whose approved units a source change affects."""
+    # check_unit_review can read the category's inherited agreement.
+    affected = list(
+        Translation.objects.filter(
+            pk__in=units.filter(
+                Q(state=STATE_APPROVED)
+                | Q(state=STATE_READONLY, original_state=STATE_APPROVED)
+            ).values("translation_id")
+        ).select_related(
+            "language", "component__category", "component__project__workspace"
+        )
+    )
+    components: dict[int, Component] = {}
+    projects: dict[int, Project] = {}
+    project_languages: dict[int, dict[int, Language]] = {}
+    for translation in affected:
+        component = components.setdefault(
+            translation.component_id, translation.component
+        )
+        project = projects.setdefault(component.project_id, component.project)
+        component.project = project
+        translation.component = component
+        project_languages.setdefault(project.pk, {})[translation.language_id] = (
+            translation.language
+        )
+    for project_id, languages in project_languages.items():
+        project = projects[project_id]
+        project.project_languages.preload_workflow_settings(
+            project.project_languages[language] for language in languages.values()
+        )
+    return check_approved_translations(user, affected)
+
+
+def check_approved_translations(
+    user: User, affected: Iterable[Translation]
+) -> PermissionResult | None:
     for translation in affected:
         if translation.enable_review and not check_unit_review(
             user, "unit.review", translation, skip_enabled=True
@@ -1574,7 +1585,10 @@ def check_team_edit_users(
 
     if check_team_edit(user, permission, obj):
         return True
-    if not isinstance(obj, Group) or obj.pk not in user.administered_group_ids:
+    if (
+        not isinstance(obj, Group)
+        or not user.effective_administered_groups().filter(pk=obj.pk).exists()
+    ):
         return False
     if obj.enforced_2fa and not (user.is_bot or user.profile.has_2fa):
         return False

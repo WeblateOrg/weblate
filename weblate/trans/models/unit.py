@@ -2520,6 +2520,11 @@ class Unit(models.Model, LoggerMixin):
             to_update: list[Unit] = []
             target_plurals = split_plural(self.target)
             units = self.propagated_units
+            if self.translation.component.restricted:
+                # Other components can have different readers, even when restricted.
+                units = units.filter(
+                    translation__component_id=self.translation.component_id
+                )
             if self.state != STATE_APPROVED:
                 units = units.exclude(target=self.target, state=self.state)
             for unit in units.select_for_update():
@@ -3839,8 +3844,14 @@ class Unit(models.Model, LoggerMixin):
                 extra_flags = flags.format_for_storage()
             except FlagLimitError:
                 return FlagLimitError.get_message()
-        if self.extra_flags != extra_flags and self._introduces_glossary_flag_conflict(
-            extra_flags
+        return self.get_glossary_flags_error(extra_flags)
+
+    def get_glossary_flags_error(self, extra_flags: str) -> str:
+        """Explain why storing these flags on this unit would create a glossary conflict."""
+        if (
+            self.translation.component.is_glossary
+            and self.extra_flags != extra_flags
+            and self._introduces_glossary_flag_conflict(extra_flags)
         ):
             return gettext(
                 "A glossary entry cannot be both untranslatable and forbidden in the same language."

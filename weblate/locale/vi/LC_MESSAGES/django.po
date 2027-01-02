@@ -11,7 +11,7 @@
 # Dũng Vũ <actionchikuzo@gmail.com>, 2025.
 # Minh Tâm Nguyễn <minhtam.nguyen18902@gmail.com>, 2025.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # Nhật Nhật <ghimtui@gmail.com>, 2026.
 # hoanghuy309 <hoanghuy309@users.noreply.hosted.weblate.org>, 2026.
@@ -24,8 +24,8 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-25 06:41+0000\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:03+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/weblate/"
@@ -497,6 +497,14 @@ msgstr "Đã xác nhận đặt lại mật khẩu, mật khẩu đã được t
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Đã thiết lập đăng nhập bằng {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1576,6 +1584,16 @@ msgstr "Một số cài đặt không thể nhập: %s"
 
 msgid "Your settings have been imported."
 msgstr "Cài dặt của bạn đã được nhập."
+
+#, fuzzy
+#| msgid "Your settings have been imported."
+msgid "All other sessions have been signed out."
+msgstr "Cài dặt của bạn đã được nhập."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "Bản dịch đã bị xóa."
 
 msgid "Could not remove user identity"
 msgstr "Không thể xoá danh tính người dùng"
@@ -2992,20 +3010,14 @@ msgstr "tệp quy tắc ITS chứa quá nhiều biểu thức XPath."
 msgid "ITS XPath expression is too long."
 msgstr "Biểu thức XPath trong ITS quá dài."
 
-#, fuzzy
-#| msgid "The uploaded file contains too many language declarations."
 msgid "ITS rule file contains too many namespace declarations."
-msgstr "Tệp đã tải lên chứa quá nhiều khai báo ngôn ngữ."
+msgstr "Tệp quy tắc ITS chứa quá nhiều khai báo không gian tên."
 
-#, fuzzy
-#| msgid "ITS rule file is too large."
 msgid "ITS rule namespace URI is too long."
-msgstr "Tệp quy tắc ITS quá lớn."
+msgstr "URI không gian tên quy tắc ITS quá dài."
 
-#, fuzzy
-#| msgid "ITS rule file contains too many elements."
 msgid "ITS rule file contains too many attributes."
-msgstr "Tệp quy tắc ITS chứa quá nhiều phần tử."
+msgstr "Tệp quy tắc ITS chứa quá nhiều thuộc tính."
 
 msgid "Too many ITS rule files."
 msgstr "Quá nhiều tập tin quy tắc ITS."
@@ -4638,15 +4650,11 @@ msgstr "Chuỗi đã được thay đổi"
 msgid "String scope"
 msgstr "Trạng thái chuỗi"
 
-#, fuzzy
-#| msgid "Default component list"
 msgid "Default (whole component)"
-msgstr "Danh sách thành phần mặc định"
+msgstr "Mặc định (toàn bộ thành phần)"
 
-#, fuzzy
-#| msgid "Delete string"
 msgid "Select strings"
-msgstr "Xóa chuỗi"
+msgstr "Chọn chuỗi"
 
 msgid "Use the effective AI quality add-on"
 msgstr ""
@@ -4657,10 +4665,8 @@ msgstr "Chỉnh sửa hàng loạt"
 msgid "Component update"
 msgstr "Cập nhật thành phần"
 
-#, fuzzy
-#| msgid "Repositories updated"
 msgid "Repository update"
-msgstr "Kho lưu trữ đã được cập nhật"
+msgstr "Cập nhật kho lưu trữ"
 
 #, fuzzy
 #| msgid "Last name"
@@ -4678,10 +4684,8 @@ msgstr ""
 msgid "Expression"
 msgstr "Biểu thức chính quy"
 
-#, fuzzy
-#| msgid "Component created"
 msgid "Component category"
-msgstr "Đã tạo thành phần"
+msgstr "Danh mục thành phần"
 
 #, fuzzy
 #| msgid "Manage strings"
@@ -4720,10 +4724,8 @@ msgstr "Cảnh báo đã được kích hoạt"
 msgid "Condition"
 msgstr "Cấu hình"
 
-#, fuzzy
-#| msgid "Bad configuration"
 msgid "Add condition"
-msgstr "Cấu hình sai"
+msgstr "Thêm điều kiện"
 
 msgid "Action"
 msgstr "Hành động"
@@ -5180,16 +5182,12 @@ msgstr "Một số dạng số nhiều được dịch theo cùng một cách."
 msgid "Inconsistent"
 msgstr "Không nhất quán"
 
-#, fuzzy
-#| msgid ""
-#| "This string has more than one translation in this project or is "
-#| "untranslated in some components."
 msgid ""
 "This string has more than one translation in its propagation group or is "
 "untranslated in some components."
 msgstr ""
-"Chuỗi này có nhiều hơn một bản dịch trong dự án này hoặc không được dịch "
-"trong một số thành phần."
+"Chuỗi này có nhiều hơn một bản dịch trong nhóm lan truyền của nó hoặc không "
+"được dịch trong một số thành phần."
 
 msgid "Reused translation"
 msgstr "Bản dịch được sử dụng lại"
@@ -6842,6 +6840,9 @@ msgstr "Không giới hạn ngôn ngữ"
 msgid "Enter a valid language code."
 msgstr "Nhập mã ngôn ngữ hợp lệ."
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Tên ngôn ngữ"
 
@@ -7970,6 +7971,10 @@ msgstr "Tệp dự án"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Tệp cá nhân"
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9161,6 +9166,48 @@ msgstr "Chưa có tài khoản nào được kết nối."
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Active entries"
+msgid "Active sessions"
+msgstr "Các mục đang hoạt động"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "Khám phá bằng cách duyệt tìm"
+
+msgid "IP address"
+msgstr "Địa chỉ IP"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Đăng nhập"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "Hoạt động tài khoản"
+
+msgid "Unknown"
+msgstr "Không rõ"
+
+#, fuzzy
+#| msgid "Open contact form"
+msgid "OpenID Connect only"
+msgstr "Mở biểu mẫu liên hệ"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "Liên kết hiện tại"
+
+msgid "Sign out"
+msgstr "Thoát khỏi tài khoản"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Truy cập API"
 
@@ -9239,9 +9286,6 @@ msgstr "Nhật ký kiểm tra"
 
 msgid "When"
 msgstr "Khi nào"
-
-msgid "IP address"
-msgstr "Địa chỉ IP"
 
 msgid "User agent"
 msgstr "Tác nhân người dùng"
@@ -10487,9 +10531,6 @@ msgstr "Tổng quan về thanh toán"
 
 msgid "Translation memory"
 msgstr "Bộ nhớ phiên dịch"
-
-msgid "Sign out"
-msgstr "Thoát khỏi tài khoản"
 
 msgid "Help"
 msgstr "Trợ giúp"
@@ -13565,6 +13606,21 @@ msgstr "Tải xuống khóa riêng tư"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "Cần có khóa riêng để truy cập vào kho lưu trữ sao lưu từ xa."
 
+#, fuzzy
+#| msgid "Managed name"
+msgid "Management menu"
+msgstr "Tên được quản lý"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Quản lý"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Chuyển đổi điều hướng"
+
 msgid "SSH keys"
 msgstr "Khóa SSH"
 
@@ -15471,6 +15527,11 @@ msgstr "Theo dõi dự án %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Theo dõi thành phần %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Đóng góp vào Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -15978,6 +16039,16 @@ msgstr ""
 "Thành phần này có thể sử dụng Ứng dụng Weblate GitHub để truy cập kho lưu "
 "trữ và yêu cầu kéo."
 
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Manage GitLab connections"
+msgstr "Quay lại cài đặt tài khoản"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -16074,11 +16145,15 @@ msgid ""
 "In <code>%(example_filename)s</code>, none of the source strings contain "
 "spaces, while some translated strings do."
 msgstr ""
+"Trong <code>%(example_filename)s</code>, không có chuỗi nguồn nào chứa "
+"khoảng trắng, trong khi một số chuỗi được dịch lại chứa khoảng trắng."
 
 msgid ""
 "In one of the translations, none of the source strings contain spaces, while "
 "some translated strings do."
 msgstr ""
+"Trong một bản dịch, không có chuỗi ký tự gốc nào chứa khoảng trắng, trong "
+"khi một số chuỗi ký tự được dịch lại có."
 
 msgid "Please add a monolingual base language file in the component settings."
 msgstr "Vui lòng thêm tệp ngôn ngữ cơ sở đơn ngữ vào cài đặt thành phần."
@@ -16384,6 +16459,11 @@ msgid "Start from scratch"
 msgstr "Bắt đầu từ đầu"
 
 msgid "From GitHub"
+msgstr "Từ GitHub"
+
+#, fuzzy
+#| msgid "From GitHub"
+msgid "From GitLab"
 msgstr "Từ GitHub"
 
 msgid "Create component"
@@ -17394,6 +17474,11 @@ msgstr "Quay lại cài đặt tài khoản"
 msgid "Connected accounts"
 msgstr "Tài khoản được kết nối"
 
+#, fuzzy
+#| msgid "GitHub host"
+msgid "GitLab host"
+msgstr "Máy chủ GitHub"
+
 msgid "Provider ID"
 msgstr "ID Nhà cung cấp"
 
@@ -17405,6 +17490,11 @@ msgstr "Chưa có tài khoản nào được kết nối."
 
 #, fuzzy
 #| msgid "Select a workspace before connecting a GitHub account."
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
+
+#, fuzzy
+#| msgid "Select a workspace before connecting a GitHub account."
 msgid "Create a workspace before connecting a GitHub account."
 msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
 
@@ -17412,6 +17502,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Select a workspace before connecting a GitHub account."
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -17489,6 +17584,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Cài đặt trên %(hostname)s"
 
+#, fuzzy, python-format
+#| msgid "Connected GitHub account: %(login)s"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Tài khoản GitHub được kết nối: %(login)s"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr "Tài khoản GitHub được kết nối: %(login)s"
@@ -17509,6 +17609,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "ID cài đặt GitHub"
 
+msgid "Access"
+msgstr "Truy cập"
+
 msgid "Repositories updated"
 msgstr "Kho lưu trữ đã được cập nhật"
 
@@ -17518,8 +17621,16 @@ msgstr "Kho Lưu Trữ Có Sẵn"
 msgid "Visibility"
 msgstr "Khả năng hiển thị"
 
-msgid "Import"
-msgstr "Nhập"
+#, fuzzy
+#| msgid ""
+#| "No repositories found. Click 'Refresh repositories' to fetch the list "
+#| "from GitHub."
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
+"Không tìm thấy kho lưu trữ. Nhấn 'Làm mới kho lưu trữ' để lấy danh sách từ "
+"GitHub."
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -17531,10 +17642,15 @@ msgstr ""
 msgid "Weblate GitHub Apps"
 msgstr "Ứng dụng Weblate GitHub"
 
+#, fuzzy
+#| msgid ""
+#| "No code-hosting app is registered yet. Use the button above to create one "
+#| "with the right permissions and webhook URL already filled in — Weblate "
+#| "will store the credentials automatically once GitHub redirects back."
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 "Chưa có ứng dụng lưu trữ mã nào được đăng ký. Sử dụng nút ở trên để tạo một "
 "ứng dụng với các quyền và URL webhook phù hợp đã được điền sẵn — Weblate sẽ "
@@ -17551,96 +17667,36 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Chưa có ứng dụng xác thực nào được đăng ký."
-
-msgid "Remove app"
-msgstr "Gỡ ứng dụng"
-
-msgid "Remove connected accounts first."
-msgstr "Trước tiên, hãy xóa các tài khoản đã kết nối."
-
-msgid "App ID"
-msgstr "ID App"
-
-msgid "Remove Weblate GitHub App?"
-msgstr "Gỡ bỏ ứng dụng Weblate trên GitHub?"
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-"Thao tác này sẽ xóa thông tin đăng nhập được lưu trữ cho Ứng dụng "
-"<code>%(slug)s</code> trên <code>%(host)s</code>."
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-"Bản thân Ứng dụng vẫn được cài đặt trên GitHub. Xóa riêng nó khỏi GitHub nếu "
-"bạn không còn cần nó nữa."
-
-#, python-format
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "%(count)s tài khoản được kết nối"
-
-#, fuzzy
-#| msgid "Code-hosting connections"
-msgid "View connections"
-msgstr "Kết nối lưu trữ mã"
 
 #, fuzzy
 #| msgid "Code-hosting connections"
 msgid "View all connections"
 msgstr "Kết nối lưu trữ mã"
 
-msgid "From connected account"
-msgstr "Từ tài khoản được kết nối"
-
-msgid "Import from connected account"
-msgstr "Nhập từ tài khoản được kết nối"
-
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-"Chọn một dự án có không gian làm việc trước khi kết nối tài khoản. Tài khoản "
-"lưu trữ mã được kết nối với không gian làm việc."
-
-msgid "Refresh"
-msgstr "Làm mới"
-
-msgid "Repositories from these accounts"
-msgstr "Kho lưu trữ từ các tài khoản này"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-"Chọn kho lưu trữ để nhập. Thao tác này sẽ tự động điền URL kho lưu trữ và "
-"nhánh vào biểu mẫu tạo thành phần."
-
-msgid "No repositories available from connected accounts."
-msgstr "Không có kho lưu trữ nào từ các tài khoản được kết nối."
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-"Cài đặt ứng dụng Weblate GitHub để kết nối một tổ chức hoặc tài khoản người "
-"dùng."
+#, fuzzy
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Xác thực"
 
 #, fuzzy
-#| msgid "Select a workspace before connecting a GitHub account."
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Xác thực"
 
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Ứng dụng Weblate GitHub chưa được đăng ký trên phiên bản Weblate này."
+msgid "Connect a group or personal account to import repositories from GitLab."
+msgstr ""
 
-msgid "Try refreshing the repository list."
-msgstr "Hãy thử làm mới danh sách kho lưu trữ."
+#, fuzzy
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "Chưa có ứng dụng xác thực nào được đăng ký."
+
+#, fuzzy
+#| msgid "Code-hosting connections"
+msgid "View all GitLab connections"
+msgstr "Kết nối lưu trữ mã"
 
 #, python-format
 msgid "Migrate to GitHub App on %(host)s"
@@ -17726,27 +17782,142 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Tất cả các thành phần trong không gian làm việc hiện tại"
 
 #, fuzzy
+#| msgid "Connect GitHub account"
+msgid "Connect GitLab account"
+msgstr "Kết nối tài khoản GitHub"
+
+#, fuzzy, python-format
+#| msgid "Connect a GitHub account to %(workspace_name)s"
+msgid "Connect GitLab to %(name)s"
+msgstr "Kết nối tài khoản GitHub với %(workspace_name)s"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "Tên nhãn"
+
+#, fuzzy
+#| msgid "Choose cleanup actions"
+msgid "Choose a namespace"
+msgstr "Chọn các hành động dọn dẹp"
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Kết nối"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Connect or update GitHub account"
+msgid "Register or update GitLab application"
+msgstr "Kết nối hoặc cập nhật tài khoản GitHub"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Manage code-hosting connections"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Quản lý các kết nối lưu trữ mã"
 
-msgid "Remove connected account?"
-msgstr "Xóa tài khoản đã kết nối?"
+msgid "From connected account"
+msgstr "Từ tài khoản được kết nối"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
-msgstr ""
-"Thao tác này sẽ xóa tài khoản được kết nối <code>%(login)s</code> khỏi "
-"Weblate."
+msgid "Import from connected account"
+msgstr "Nhập từ tài khoản được kết nối"
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
 msgstr ""
-"Nếu không có không gian làm việc Weblate nào khác sử dụng kết nối này thì "
-"Ứng dụng Weblate GitHub cũng sẽ được gỡ cài đặt khỏi GitHub. Việc kết nối "
-"lại sau đó yêu cầu cài đặt lại ứng dụng trên GitHub."
+"Chọn một dự án có không gian làm việc trước khi kết nối tài khoản. Tài khoản "
+"lưu trữ mã được kết nối với không gian làm việc."
+
+msgid "Repositories from these accounts"
+msgstr "Kho lưu trữ từ các tài khoản này"
+
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
+msgstr ""
+"Chọn kho lưu trữ để nhập. Thao tác này sẽ tự động điền URL kho lưu trữ và "
+"nhánh vào biểu mẫu tạo thành phần."
+
+msgid ""
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr "Không có kho lưu trữ nào từ các tài khoản được kết nối."
+
+#, fuzzy
+#| msgid ""
+#| "No code-hosting connections are available. A site administrator needs to "
+#| "register a code-hosting app first."
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+"Hiện không có kết nối lưu trữ mã nguồn nào khả dụng. Quản trị viên trang web "
+"cần đăng ký ứng dụng lưu trữ mã nguồn trước."
+
+#, fuzzy
+#| msgid ""
+#| "Connect or update the GitHub App to grant access to the remaining "
+#| "repositories."
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+"Kết nối hoặc cập nhật Ứng dụng GitHub để cấp quyền truy cập vào các kho lưu "
+"trữ còn lại."
+
+#, fuzzy
+#| msgid "Select a workspace before connecting a GitHub account."
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+"Cài đặt ứng dụng Weblate GitHub để kết nối một tổ chức hoặc tài khoản người "
+"dùng."
+
+#, fuzzy
+#| msgid "Select a workspace before connecting a GitHub account."
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr "Chọn không gian làm việc trước khi kết nối tài khoản GitHub."
+
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Ứng dụng Weblate GitHub chưa được đăng ký trên phiên bản Weblate này."
+
+msgid "Try refreshing the repository list."
+msgstr "Hãy thử làm mới danh sách kho lưu trữ."
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Ngắt kết nối"
+
+msgid "Refresh"
+msgstr "Làm mới"
 
 #, python-format
 msgid "The following component will lose access to its repository:"
@@ -17760,6 +17931,108 @@ msgstr[0] ""
 msgid "and %(counter)s more component"
 msgid_plural "and %(counter)s more components"
 msgstr[0] "và thêm %(counter)s thành phần nữa"
+
+msgid "Remove connected account?"
+msgstr "Xóa tài khoản đã kết nối?"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+"Thao tác này sẽ xóa tài khoản được kết nối <code>%(login)s</code> khỏi "
+"Weblate."
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+"Nếu không có không gian làm việc Weblate nào khác sử dụng kết nối này thì "
+"Ứng dụng Weblate GitHub cũng sẽ được gỡ cài đặt khỏi GitHub. Việc kết nối "
+"lại sau đó yêu cầu cài đặt lại ứng dụng trên GitHub."
+
+msgid "Remove app"
+msgstr "Gỡ ứng dụng"
+
+msgid "Remove connected accounts first."
+msgstr "Trước tiên, hãy xóa các tài khoản đã kết nối."
+
+msgid "App ID"
+msgstr "ID App"
+
+#, fuzzy
+#| msgid "Notification on any translation"
+msgid "Remove GitLab application?"
+msgstr "Nhận thông báo về bất kỳ bản dịch nào"
+
+msgid "Remove Weblate GitHub App?"
+msgstr "Gỡ bỏ ứng dụng Weblate trên GitHub?"
+
+#, fuzzy, python-format
+#| msgid ""
+#| "This deletes the stored credentials for the <code>%(slug)s</code> App on "
+#| "<code>%(host)s</code>."
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+"Thao tác này sẽ xóa thông tin đăng nhập được lưu trữ cho Ứng dụng "
+"<code>%(slug)s</code> trên <code>%(host)s</code>."
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+"Thao tác này sẽ xóa thông tin đăng nhập được lưu trữ cho Ứng dụng "
+"<code>%(slug)s</code> trên <code>%(host)s</code>."
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+"Bản thân Ứng dụng vẫn được cài đặt trên GitHub. Xóa riêng nó khỏi GitHub nếu "
+"bạn không còn cần nó nữa."
+
+#, python-format
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "%(count)s tài khoản được kết nối"
+
+#, fuzzy
+#| msgid "Code-hosting connections"
+msgid "View connections"
+msgstr "Kết nối lưu trữ mã"
+
+#, fuzzy
+#| msgid "TLS credentials"
+msgid "Update credentials"
+msgstr "Thông tin xác thực TLS"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Tiếng Khoa Học Quốc Tế"
+
+msgid "Import"
+msgstr "Nhập"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "Webhook registered"
+msgstr "Chưa đăng ký"
+
+#, fuzzy
+#| msgid "Not registered"
+msgid "No webhook registered"
+msgstr "Chưa đăng ký"
 
 #, fuzzy
 #| msgid "Add workspace"
@@ -17785,8 +18058,8 @@ msgstr ""
 #| "Select a project with a workspace to connect an account or import "
 #| "repositories from an existing connection."
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 "Chọn một dự án có không gian làm việc để kết nối tài khoản hoặc nhập kho lưu "
 "trữ từ kết nối hiện có."
@@ -17795,6 +18068,15 @@ msgstr ""
 #| msgid "Migrate selected components"
 msgid "Migrate all eligible components"
 msgstr "Di chuyển các thành phần đã chọn"
+
+#, fuzzy
+#| msgid ""
+#| "Select a project with a workspace to connect an account or import "
+#| "repositories from an existing connection."
+msgid "Use a connected GitLab account to import repositories."
+msgstr ""
+"Chọn một dự án có không gian làm việc để kết nối tài khoản hoặc nhập kho lưu "
+"trữ từ kết nối hiện có."
 
 msgid "Code-hosting app"
 msgstr "Ứng dụng lưu trữ mã"
@@ -17812,6 +18094,12 @@ msgstr ""
 "%(hostname)s. Các tài khoản đã kết nối hiện có thể bị xóa, nhưng không thể "
 "kết nối tài khoản mới cho đến khi quản trị viên trang web đăng ký lại ứng "
 "dụng."
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
+msgstr ""
 
 msgid "Invitations"
 msgstr "Lời mời"
@@ -17913,6 +18201,15 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr "Không thể xóa không gian làm việc liên quan đến thanh toán."
+
+#, fuzzy
+#| msgid ""
+#| "Remove connected GitHub accounts on %(hostname)s before removing the app "
+#| "credentials."
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr ""
+"Xóa tài khoản GitHub được kết nối trên %(hostname)s trước khi xóa thông tin "
+"đăng nhập ứng dụng."
 
 msgid "I understand the consequences, delete this workspace"
 msgstr "Tôi hiểu hậu quả, hãy xóa không gian làm việc này"
@@ -18734,6 +19031,11 @@ msgstr "Không khớp mẫu tên tệp."
 msgid "Inexistent files."
 msgstr "Các tệp không tồn tại."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "Bản dịch này cần được chỉnh sửa."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 "Thành phần này có thể được di chuyển sang tích hợp Ứng dụng Weblate GitHub."
@@ -19101,6 +19403,11 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No Weblate GitHub app installation available."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Không có cài đặt ứng dụng Weblate GitHub."
+
+#, fuzzy
+#| msgid "No Weblate GitHub app installation available."
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr "Không có cài đặt ứng dụng Weblate GitHub."
 
@@ -19303,6 +19610,16 @@ msgstr "Cấu hình khám phá"
 #, python-format
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Không thể hiển thị mẫu %(setting)s: %(error)s"
+
+#, fuzzy
+#| msgid ""
+#| "Component discovery stopped because the repository contains too many "
+#| "paths."
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
+"Quá trình phát hiện thành phần đã dừng do kho lưu trữ chứa quá nhiều đường "
+"dẫn."
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -20316,9 +20633,6 @@ msgstr ""
 "Vui lòng chọn chính sách commit khác trước khi tắt tính năng đánh giá bản "
 "dịch."
 
-msgid "Access"
-msgstr "Truy cập"
-
 #, fuzzy
 #| msgid ""
 #| "Uses and contributes to the pool of shared translations between projects "
@@ -20437,6 +20751,11 @@ msgid ""
 msgstr ""
 "Chọn tùy chọn này nếu câu văn nên giữ nguyên như trong ngôn ngữ gốc, không "
 "thay đổi."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
 
 msgid "Invalid string selection!"
 msgstr "Lựa chọn chuỗi không hợp lệ!"
@@ -22296,11 +22615,6 @@ msgid ""
 "saving."
 msgstr ""
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 #, fuzzy
 #| msgid "Unmark as untranslatable"
 msgid "Unmark as untranslatable for all languages"
@@ -22956,9 +23270,6 @@ msgstr "Yêu cầu dịch thuật mới đã được gửi đến những ngư�
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
 "Tất cả các ngôn ngữ đã được thêm, việc cập nhật bản dịch đang được tiến hành."
-
-msgid "User not found."
-msgstr "Không tìm thấy người dùng."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "Bạn không có quyền chấp nhận đề xuất."
@@ -23907,10 +24218,8 @@ msgstr "Không hỗ trợ cách sắp xếp đã chọn."
 msgid "Index exceeds the length limit of 128 characters."
 msgstr "Chỉ mục vượt quá giới hạn độ dài 128 ký tự."
 
-#, fuzzy
-#| msgid "The chosen sorting is not supported."
 msgid "Translated template literals are not supported."
-msgstr "Không hỗ trợ cách sắp xếp đã chọn."
+msgstr "Các chuỗi ký tự mẫu đã dịch không được hỗ trợ."
 
 #, fuzzy
 #| msgid "Invalid unit."
@@ -24412,6 +24721,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "The ZIP file contains too many entries."
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Tệp ZIP chứa quá nhiều mục."
+
 #, python-brace-format
 msgid "ZIP file contains invalid path: {path}"
 msgstr "Tệp ZIP chứa đường dẫn không hợp lệ: {path}"
@@ -24864,6 +25178,20 @@ msgstr ""
 "khai\" ở đây chỉ có nghĩa là ứng dụng không bị giới hạn đối với người sở "
 "hữu; nó không niêm yết ứng dụng trên GitHub Marketplace."
 
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "Application ID"
+msgstr "Tên ứng dụng"
+
+msgid "Secret"
+msgstr "Bí mật"
+
+#, fuzzy
+#| msgid "Enter a valid GitHub host."
+msgid "Enter a valid GitLab host."
+msgstr "Nhập tên máy chủ GitHub hợp lệ."
+
 msgid "This will force push changes to the upstream repository."
 msgstr "Thao tác này sẽ buộc phải đẩy các thay đổi lên kho lưu trữ gốc."
 
@@ -24986,6 +25314,104 @@ msgid ""
 msgstr ""
 "Kho lưu trữ không có sẵn từ tài khoản GitHub được kết nối cho không gian làm "
 "việc này."
+
+#, fuzzy
+#| msgid "PHP strings"
+msgid "Group access token"
+msgstr "PHP strings"
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "Khóa API cá nhân"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Mã kích hoạt"
+
+msgid "Revoked"
+msgstr ""
+
+#, fuzzy
+#| msgid "GitHub (via Weblate GitHub app)"
+msgid "GitLab (via Weblate integration)"
+msgstr "GitHub (thông qua ứng dụng Weblate GitHub)"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "eTranslation configuration"
+#| msgid "Application name"
+msgid "GitLab application saved."
+msgstr "Tên ứng dụng"
+
+#, fuzzy
+#| msgid "A translation component was removed."
+msgid "GitLab application credentials removed."
+msgstr "Một thành phần dịch thuật đã bị loại bỏ."
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Đã huỷ xác thực."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Xác nhận xóa tài khoản"
+
+#, fuzzy
+#| msgctxt "Change origin tooltip"
+#| msgid "Imported from translation files in the repository."
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Được nhập từ các tệp dịch thuật trong kho lưu trữ."
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "Chuỗi này dường như đã tồn tại."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Tài khoản này không hoạt động."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain."
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Không thể phân giải tên miền URL."
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "rebased Repository"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "Thao tác này sẽ đẩy các thay đổi lên kho lưu trữ Mercurial gốc."
@@ -25817,6 +26243,14 @@ msgstr "Báo cáo"
 msgid "Weblate status"
 msgstr "Trạng thái Weblate"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Tạo"
+
+msgid "Maintenance"
+msgstr "Bảo trì"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -25945,6 +26379,8 @@ msgid ""
 "Use the billing customer name or the name of the workspace’s sole project if "
 "it is public."
 msgstr ""
+"Sử dụng tên khách hàng thanh toán hoặc tên dự án duy nhất của không gian làm "
+"việc nếu nó là công khai."
 
 msgid "In manual mode, leave blank to display the workspace UUID."
 msgstr ""
@@ -25997,6 +26433,9 @@ msgstr "Không thể xóa không gian làm việc vì nó vẫn đang được s
 
 msgid "The workspace has been removed."
 msgstr "Không gian làm việc đã bị xóa."
+
+#~ msgid "User not found."
+#~ msgstr "Không tìm thấy người dùng."
 
 #~ msgid ""
 #~ "Use Django template syntax. This template must include {{ component }}."
@@ -27082,9 +27521,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~ msgid "yesterday"
 #~ msgstr "hôm qua"
 
-#~ msgid "Secret"
-#~ msgstr "Bí mật"
-
 #~ msgid "A Base64 encoded string"
 #~ msgstr "Một chuỗi được mã hóa Base64"
 
@@ -27334,11 +27770,6 @@ msgstr "Không gian làm việc đã bị xóa."
 
 #~ msgid "Parse error"
 #~ msgstr "Lỗi khi xử lý"
-
-#, fuzzy
-#~| msgid "Notification on any translation"
-#~ msgid "Removed translation"
-#~ msgstr "Nhận thông báo về bất kỳ bản dịch nào"
 
 #, fuzzy
 #~| msgid "Recent changes in %s"
@@ -27848,11 +28279,6 @@ msgstr "Không gian làm việc đã bị xóa."
 #~| msgid "Secondary languages"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Ngôn ngữ thứ hai"
-
-#, fuzzy
-#~| msgid "PHP strings"
-#~ msgid "Project access control"
-#~ msgstr "PHP strings"
 
 #, fuzzy
 #~| msgid "Notification on any translation"
@@ -28512,9 +28938,6 @@ msgstr "Không gian làm việc đã bị xóa."
 
 #~ msgid "Herero"
 #~ msgstr "Tiếng Herero"
-
-#~ msgid "Interlingua"
-#~ msgstr "Tiếng Khoa Học Quốc Tế"
 
 #~ msgid "Indonesian"
 #~ msgstr "Tiếng Indonesia"

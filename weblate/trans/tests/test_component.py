@@ -41,9 +41,11 @@ from weblate.lang.models import Language
 from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.vcs import RepositoryChanges
 from weblate.trans.component_copy import replace_component_checkout
+from weblate.trans.discovery import ComponentDiscovery
 from weblate.trans.exceptions import FileParseError
 from weblate.trans.file_format_params import get_default_params_for_file_format
 from weblate.trans.models import (
+    Category,
     Change,
     CommitPolicyChoices,
     Component,
@@ -76,7 +78,7 @@ from weblate.trans.tests.utils import (
 from weblate.trans.util import join_plural
 from weblate.utils.change_origin import acting_user_context, get_acting_user
 from weblate.utils.files import PathMatchBudget, remove_tree
-from weblate.utils.lock import WeblateLockTimeoutError
+from weblate.utils.lock import LockScope, WeblateLockTimeoutError
 from weblate.utils.state import (
     STATE_APPROVED,
     STATE_EMPTY,
@@ -1921,6 +1923,107 @@ class ComponentHistoryMoveTest(RepoTestMixin, TransactionTestCase):
         self.component = self.create_component()
         self.destination = self.create_project(name="Destination", slug="destination")
 
+    def test_background_discovery_does_not_wait_for_category_rename(self) -> None:
+        discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="po",
+            match=r"(?P<component>[^/]*)/(?P<language>[^/]*)\.po",
+            name_template="{{ component|title }}",
+            language_regex="^(?!xx).+$",
+        )
+
+        match = discovery.matched_components["second-po/*.po"]
+        other = connection.copy()
+        self.addCleanup(other.close)
+        with other.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_try_advisory_lock(%s, %s)",
+                [LockScope.CATEGORY_TREE.value, self.component.project_id],
+            )
+            self.assertTrue(cursor.fetchone()[0])
+
+        def discover() -> None:
+            discovery.create_component(
+                self.component,
+                match,
+                background=True,
+                existing_slugs=set(),
+                existing_names=set(),
+            )
+
+        with self.component.repository.lock, transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL lock_timeout = '5s'")
+            with (
+                override_settings(CELERY_TASK_ALWAYS_EAGER=False),
+                patch("weblate.trans.discovery.create_component.delay") as delay,
+            ):
+                discover()
+                self.assertEqual(
+                    delay.call_args.kwargs["repo"], self.component.get_repo_link_url()
+                )
+            with (
+                override_settings(CELERY_TASK_ALWAYS_EAGER=True),
+                self.assertRaises(WeblateLockTimeoutError),
+            ):
+                discover()
+
+    def test_category_waits_for_component_checkout(self) -> None:
+        proposed = Component(
+            name="Proposed",
+            slug="proposed",
+            project=self.destination,
+            source_language=self.component.source_language,
+            repo=self.component.repo,
+        )
+        category_pid: Queue[int] = Queue()
+
+        def create_category() -> None:
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_backend_pid()")
+                    category_pid.put(cursor.fetchone()[0])
+                Category.objects.create(
+                    project=self.destination, name="Category", slug=proposed.slug
+                )
+            finally:
+                connection.close()
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with (
+                transaction.atomic(),
+                patch.object(Component, "_clean_repo_with_deadline"),
+            ):
+                proposed.clean_repo()
+                pending = executor.submit(create_category)
+                pid = category_pid.get(timeout=10)
+                deadline = monotonic() + 10
+                with connection.cursor() as cursor:
+                    while monotonic() < deadline:
+                        if pending.done():
+                            pending.result()
+                            self.fail("Category claimed the pending checkout")
+                        cursor.execute(
+                            "SELECT pg_backend_pid() = ANY(pg_blocking_pids(%s))", [pid]
+                        )
+                        if cursor.fetchone()[0]:
+                            break
+                        sleep(0.01)
+                    else:
+                        self.fail("Category did not wait for checkout validation")
+                proposed.create_path()
+                (pathlib.Path(proposed.full_path) / "translation.po").touch()
+            with self.assertRaisesMessage(
+                ValidationError, "already exists and is not empty"
+            ):
+                pending.result(timeout=10)
+        self.assertFalse(
+            Category.objects.filter(
+                project=self.destination, slug=proposed.slug
+            ).exists()
+        )
+
     def test_move_and_stale_history_writes(self) -> None:
         actor = get_test_actor(self)
         original = self.component.project
@@ -2430,7 +2533,7 @@ class ComponentValidationTest(RepoTestCase):
         with (
             patch("weblate.trans.models.component.Component.sync_git_repo"),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(ValidationError) as error,
@@ -2450,7 +2553,7 @@ class ComponentValidationTest(RepoTestCase):
                 component.filemask = "po-mono/*.po"
                 with (
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -2464,7 +2567,7 @@ class ComponentValidationTest(RepoTestCase):
         with (
             patch("weblate.trans.models.component.Component.sync_git_repo"),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(ValidationError) as error,

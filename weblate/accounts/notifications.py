@@ -49,6 +49,7 @@ from weblate.trans.models import (
 )
 from weblate.trans.models.alert import filter_visible_alerts
 from weblate.utils.errors import report_error
+from weblate.utils.hash import calculate_checksum
 from weblate.utils.ratelimit import rate_limit_notify
 from weblate.utils.site import get_site_domain, get_site_url
 from weblate.utils.stats import iter_prefetch_stats, prefetch_stats
@@ -351,7 +352,7 @@ class Notification:
             LOGGER.info(
                 "discarding notification %s to %s due to rate limit: %s",
                 self.get_name(),
-                address,
+                calculate_checksum(address),
                 reason,
             )
         else:
@@ -503,14 +504,14 @@ class Notification:
                     "sending notification %s on %s to %s failed",
                     self.get_name(),
                     context["component"],
-                    email,
+                    calculate_checksum(email),
                 )
                 return False
             LOGGER.info(
                 "sending notification %s on %s to %s",
                 self.get_name(),
                 context["component"],
-                email,
+                calculate_checksum(email),
             )
             self.send(email, subject, body, self.get_headers(context))
             return True
@@ -600,14 +601,14 @@ class Notification:
                     "sending digest notification %s on %d changes to %s failed",
                     self.get_name(),
                     length,
-                    email,
+                    calculate_checksum(email),
                 )
             else:
                 LOGGER.info(
                     "sending digest notification %s on %d changes to %s",
                     self.get_name(),
                     length,
-                    email,
+                    calculate_checksum(email),
                 )
                 self.send(email, subject, body, self.get_headers(context))
 
@@ -1777,7 +1778,10 @@ def get_notification_emails(
     add_recipient_headers(headers, user)
 
     LOGGER.info(
-        "sending notification %s on %s to %s", notification, info, ", ".join(recipients)
+        "sending notification %s on %s to %s",
+        notification,
+        info,
+        ", ".join(calculate_checksum(address) for address in recipients),
     )
 
     with override("en" if language is None else language):

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.forms import model_to_dict
 from django.utils.translation import gettext
 
 from weblate.trans.models import Component, Project
@@ -60,6 +61,33 @@ def get_component_branches(component: Component) -> list[str]:
         for branch in branches
         if branch != component.branch and branch not in existing
     ]
+
+
+def branch_component_settings(source: Component) -> dict:
+    """Return the settings inherited by a branch component."""
+    fields = model_to_dict(
+        source,
+        exclude=(
+            "id",
+            "links",
+            "locked",
+            "remote_revision",
+            "local_revision",
+            "processed_revision",
+        ),
+    )
+    for field in ("project", "category", "source_language", "secondary_language"):
+        fields[f"{field}_id"] = fields.pop(field)
+    return fields
+
+
+def build_branch_component(
+    source: Component, *, branch: str, name: str, slug: str, locked: bool = False
+) -> Component:
+    """Build an unsaved component using the source's translation settings."""
+    fields = branch_component_settings(source)
+    fields.update(branch=branch, name=name, slug=slug, locked=locked)
+    return Component(**fields)
 
 
 def get_accessible_repository_link(user: User, repo: str | None) -> Component | None:

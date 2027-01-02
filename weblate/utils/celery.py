@@ -155,6 +155,7 @@ def store_task_metadata(
     component_ids: list[int] | None = None,
     translation_id: int | None = None,
     user_id: int | None = None,
+    browser_upload_translation_id: int | None = None,
     task_kind: str | None = None,
     failure_component_ids: list[int] | None = None,
     failure_repository_ids: list[int] | None = None,
@@ -182,6 +183,10 @@ def store_task_metadata(
             data["component_ids"] = component_ids
         if user_id is not None:
             data["user_id"] = user_id
+        if browser_upload_translation_id is not None:
+            # translation_id grants task access to everyone who can view the
+            # translation. Browser upload results must remain user-private.
+            data["browser_upload_translation_id"] = browser_upload_translation_id
         if task_kind is not None:
             data["task_kind"] = task_kind
         if failure_component_ids is not None:

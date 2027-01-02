@@ -23,6 +23,8 @@ from django.core.signing import TimestampSigner
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Upper
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -652,6 +654,12 @@ class AuditLogManager(models.Manager):
 
 
 class AuditLogQuerySet(models.QuerySet["AuditLog", "AuditLog"]):
+    def removals(self) -> AuditLogQuerySet:
+        return self.filter(
+            activity="removed",
+            timestamp__gte=now() - timedelta(days=settings.AUDITLOG_EXPIRY),
+        )
+
     def get_after(self, user: User, after: str, activity: str) -> AuditLogQuerySet:
         """
         Get user activities of given type after another activity.
@@ -786,6 +794,8 @@ class AccountActivity(models.Model):
     last_activity = models.DateTimeField(null=True)
     removal_at = models.DateTimeField(null=True)
     reminded = models.BooleanField(default=False)
+    warning_queued_at = models.DateTimeField(null=True)
+    reminder_queued_at = models.DateTimeField(null=True)
 
     class Meta:
         indexes = (
@@ -798,6 +808,19 @@ class AccountActivity(models.Model):
 
     def __str__(self) -> str:
         return f"Activity for account {self.user_id}"
+
+    def clear_schedule(self) -> None:
+        for field, value in self.cleared_schedule().items():
+            setattr(self, field, value)
+
+    @staticmethod
+    def cleared_schedule() -> dict[str, bool | None]:
+        return {
+            "removal_at": None,
+            "reminded": False,
+            "warning_queued_at": None,
+            "reminder_queued_at": None,
+        }
 
 
 class AuditLog(models.Model):
@@ -820,6 +843,18 @@ class AuditLog(models.Model):
         required_db_vendor = "postgresql"
         verbose_name = "Audit log entry"
         verbose_name_plural = "Audit log entries"
+        indexes = (
+            models.Index(
+                Upper(KeyTextTransform("email", "params")),
+                condition=Q(activity="removed"),
+                name="accounts_removed_email_idx",
+            ),
+            models.Index(
+                Upper(KeyTextTransform("former_username", "params")),
+                condition=Q(activity="removed"),
+                name="accounts_removed_username_idx",
+            ),
+        )
 
     def __str__(self) -> str:
         if self.user:
@@ -1378,6 +1413,11 @@ class Profile(models.Model):
     @cached_property
     def all_languages(self):
         return self.languages.all()
+
+    @property
+    def translation_editor_view(self) -> str:
+        """The URL name for the preferred translation editor."""
+        return "zen" if self.translate_mode == self.TRANSLATE_ZEN else "translate"
 
     @property
     def full_name(self):

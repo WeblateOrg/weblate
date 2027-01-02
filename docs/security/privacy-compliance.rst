@@ -96,8 +96,10 @@ Data retention and deletion
 - Site administrators can configure :setting:`INACTIVE_ACCOUNT_EXPIRY` to
   anonymize inactive accounts after queuing advance notices for the account
   holder.
-- To help administrators diagnose removed accounts, the account removal audit
-  entry retains the former e-mail address until that entry expires.
+- For :ref:`account-removal-diagnostics`, the removal audit entry retains
+  the former username and primary e-mail address until that entry expires.
+  Automatic removals also record the inactivity decision and notice queueing
+  details.
 - Backups, reverse-proxy logs, mail server logs, and database retention are
   controlled by the site operator.
 - Third-party services receive data only when configured or used by the

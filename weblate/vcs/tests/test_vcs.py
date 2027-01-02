@@ -635,9 +635,12 @@ class RepositoryTest(TestCase):
         def verify_deadline(**_kwargs: object) -> None:
             self.assertEqual(remaining_validation_timeout(3600), 55)
 
-        component = SimpleNamespace(_clean_repo_with_deadline=verify_deadline)
-        with patch("weblate.vcs.validation.monotonic", side_effect=[0, 5]):
-            Component.clean_repo(component)  # type: ignore[arg-type]
+        component = Component()
+        with (
+            patch.object(component, "_clean_repo_with_deadline", verify_deadline),
+            patch("weblate.vcs.validation.monotonic", side_effect=[0, 5]),
+        ):
+            component.clean_repo()
         self.assertEqual(remaining_validation_timeout(3600), 3600)
 
     def test_popen_retry_does_not_duplicate_command(self) -> None:
@@ -1339,7 +1342,7 @@ class RepositoryTest(TestCase):
             tempfile.TemporaryDirectory() as tempdir,
             patch.object(GitTestRepository, "_clone") as mock_clone,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -1362,7 +1365,7 @@ class RepositoryTest(TestCase):
             tempfile.TemporaryDirectory() as tempdir,
             patch.object(GitTestRepository, "_clone") as mock_clone,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 side_effect=UnicodeError("label empty or too long"),
             ),
             self.assertRaises(RepositoryError) as error,
@@ -2287,6 +2290,32 @@ class GitCrashRecoveryTest(TestCase, RepoTestMixin, TempDirMixin):
 
 
 class GitBranchValidationTest(SimpleTestCase):
+    def test_exact_remote_branch(self) -> None:
+        repo = GitRepository(".", local=True)
+        ref = "refs/heads/release/v1"
+        with (
+            patch.object(repo, "get_auth_environment", return_value={}),
+            patch.object(
+                repo,
+                "execute",
+                side_effect=[f"abc\t{ref}\n", f"abc\trefs/heads/other/{ref}\n", ""],
+            ) as execute,
+        ):
+            self.assertTrue(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/v1", timeout=15))
+            self.assertFalse(repo.has_remote_branch("release/*", timeout=15))
+        self.assertEqual(execute.call_count, 3)
+        execute.assert_called_with(
+            ["ls-remote", "--heads", "origin", ref],
+            remote_op="pull",
+            needs_lock=False,
+            environment={},
+            merge_err=False,
+            timeout=15,
+            log_status=False,
+        )
+
     def test_remote_branch_lookup_timeout(self) -> None:
         repo = GitRepository(".", local=True)
         with (
@@ -2548,7 +2577,7 @@ class RepositoryHostKeyErrorTest(SimpleTestCase):
         )
         with (
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("93.184.216.34", 22))],
             ),
             patch("weblate.vcs.ssh.subprocess.run", return_value=result) as run,
@@ -3012,7 +3041,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
     def test_https_remote_is_pinned(self) -> None:
         with (
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[
                     (0, 0, 0, "", ("93.184.216.34", 443)),
                     (0, 0, 0, "", ("2001:4860:4860::8888", 443, 0, 0)),
@@ -3058,7 +3087,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
                 clear=True,
             ),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 side_effect=OSError("Name or service not known"),
             ) as getaddrinfo,
             patch.object(
@@ -3124,7 +3153,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
     def test_https_idn_remote_uses_ascii_resolve_hostname(self) -> None:
         with (
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
             ) as getaddrinfo,
             patch("weblate.vcs.base.get_environment_proxy", return_value=None),
@@ -3179,7 +3208,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
         with (
             tempfile.TemporaryDirectory() as tempdir,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
             ) as getaddrinfo,
             patch("weblate.vcs.base.get_environment_proxy", return_value=None),
@@ -3226,7 +3255,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
                         return_value=("effective.example", 2222),
                     ),
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         return_value=[(0, 0, 0, "", ("93.184.216.34", 2222))],
                     ) as getaddrinfo,
                     patch.object(
@@ -3340,7 +3369,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
                 return_value=("git.example", 22),
             ) as resolve_destination,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[
                     (0, 0, 0, "", ("93.184.216.34", 22)),
                     (0, 0, 0, "", ("2001:4860:4860::8888", 22, 0, 0)),
@@ -3379,7 +3408,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
                 return_value=("git.example", 2222),
             ) as resolve_destination,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("93.184.216.34", 2222))],
             ),
             patch.object(
@@ -3409,7 +3438,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
                 return_value=("effective.example", 2222),
             ) as resolve_destination,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("93.184.216.34", 2222))],
             ) as getaddrinfo,
             patch.object(
@@ -3436,7 +3465,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
             with (
                 self.subTest(repository_class=repository_class),
                 patch(
-                    "weblate.utils.outbound.socket.getaddrinfo",
+                    "weblate.utils.outbound._bounded_getaddrinfo",
                     return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
                 ),
                 self.assertRaisesMessage(
@@ -3532,7 +3561,7 @@ class RepositoryRemotePinningTest(SimpleTestCase):
         with (
             tempfile.TemporaryDirectory() as tempdir,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("93.184.216.34", 443))],
             ),
             patch.object(SubversionRepository, "get_remote_args") as get_remote_args,
@@ -4019,7 +4048,7 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
             self.repo.lock,
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -4037,7 +4066,7 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
             self.repo.lock,
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryValidationError) as error,
@@ -4125,7 +4154,7 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
             self.repo.lock,
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -4147,7 +4176,7 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
             self.repo.lock,
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -4164,7 +4193,7 @@ class VCSGitTest(TestCase, RepoTestMixin, TempDirMixin):
         with (
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -7824,7 +7853,7 @@ class VCSSubversionTest(VCSGitTest):
             self.repo.lock,
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -8108,7 +8137,7 @@ class VCSHgTest(VCSGitTest):
         with (
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -8124,7 +8153,7 @@ class VCSHgTest(VCSGitTest):
             self.repo.lock,
             patch.object(self._class, "_popen") as mock_popen,
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 return_value=[(0, 0, 0, "", ("127.0.0.1", 443))],
             ),
             self.assertRaises(RepositoryError) as error,
@@ -8562,6 +8591,23 @@ remove the file manually to continue.
         for path in ordinary_paths:
             with self.subTest(path=path):
                 self.assertTrue((target / path).is_file())
+
+    def test_from_zip_allows_disabled_aggregate_cap(self) -> None:
+        archive = BytesIO()
+        with ZipFile(archive, "w") as zipfile:
+            zipfile.writestr("translation.po", "msgid ''\nmsgstr ''\n")
+        archive.seek(0)
+        target = Path(self.tempdir) / "from-zip-no-aggregate-cap"
+
+        with patch.object(
+            LocalRepository,
+            "ZIP_IMPORT_LIMITS",
+            ZipSafetyLimits(max_total_uncompressed_size=None),
+        ):
+            repo = LocalRepository.from_zip(str(target), archive)
+
+        self.assertTrue(repo.is_valid())
+        self.assertTrue((target / "translation.po").is_file())
 
     def test_from_zip_rejects_too_many_entries(self) -> None:
         archive = BytesIO()

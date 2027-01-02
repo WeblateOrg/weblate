@@ -124,11 +124,16 @@ class LazyLanguageChange:
     unit = None
     screenshot = None
     language_id = 1
+    project_id = 1
+    category_id = 1
+    workspace_id = 1
 
     def __init__(self) -> None:
         self.translation = LazyTranslation()
-        self.component = SimpleNamespace(project=None, category=None)
-        self.project = SimpleNamespace(workspace=None)
+        self.component = SimpleNamespace(
+            project=None, project_id=1, category=None, category_id=1
+        )
+        self.project = SimpleNamespace(workspace=None, workspace_id=1)
         self.workspace = SimpleNamespace()
         self.category = object()
         self.language = SimpleNamespace()
@@ -218,6 +223,60 @@ class NotificationHeadersTest(SimpleTestCase):
             ),
             WeblateAccountsConf.DEFAULT_NOTIFICATIONS,
         )
+
+
+class NotificationLoggingTest(SimpleTestCase):
+    address = "someone@example.invalid"
+
+    def assert_address_not_logged(self, output: list[str]) -> None:
+        self.assertTrue(output)
+        self.assertNotIn(self.address, "\n".join(output))
+
+    def test_rendered_notification(self) -> None:
+        with self.assertLogs("weblate", "INFO") as logs:
+            get_notification_emails(None, [self.address], "reset-nonexisting")
+        self.assert_address_not_logged(logs.output)
+
+    def test_rate_limited_notification(self) -> None:
+        notification = Notification([])
+        with (
+            patch(
+                "weblate.accounts.notifications.rate_limit_notify",
+                return_value=(True, "limit reached"),
+            ),
+            self.assertLogs("weblate", "INFO") as logs,
+        ):
+            notification.send(self.address, "Subject", "Body", {})
+        self.assertEqual(notification.outgoing, [])
+        self.assert_address_not_logged(logs.output)
+
+    def test_subscription_notifications(self) -> None:
+        for render_error in (False, True):
+            with self.subTest(render_error=render_error):
+                notification = Notification([])
+                rendered = ["Subject", RuntimeError] * 2 if render_error else None
+                with (
+                    patch.object(
+                        notification,
+                        "get_context",
+                        side_effect=[{"component": "test"}, {"component": "test"}],
+                    ),
+                    patch.object(
+                        notification,
+                        "render_template",
+                        return_value="Body",
+                        side_effect=rendered,
+                    ),
+                    patch.object(notification, "get_headers", return_value={}),
+                    patch.object(notification, "send"),
+                    patch("weblate.accounts.notifications.report_error"),
+                    self.assertLogs("weblate", "INFO") as logs,
+                ):
+                    notification.send_immediate(
+                        "en", self.address, cast("Change", None)
+                    )
+                    notification.send_digest("en", self.address, changes=[])
+                self.assert_address_not_logged(logs.output)
 
 
 @override_settings(

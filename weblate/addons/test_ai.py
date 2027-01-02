@@ -186,6 +186,21 @@ class AIEvaluationTest(ReusableComponentTestCase):
                 self.addon.instance.pk, [self.component.pk], self.configuration
             )
 
+    def test_evaluate_batch_code_fence(self) -> None:
+        service = OpenAITranslation(self.service_settings)
+        expected = {self.unit.pk: [ISSUE]}
+        response = evaluation_response(expected)
+        for language in ("json", ""):
+            with (
+                self.subTest(language=language),
+                patch.object(
+                    OpenAITranslation,
+                    "fetch_llm_translations",
+                    return_value=f"```{language}\n{response}\n```",
+                ),
+            ):
+                self.assertEqual(service.evaluate_batch([self.unit]), expected)
+
     def test_create_group_remove(self) -> None:
         self.evaluate([ISSUE, {**ISSUE, "explanation": "Another issue."}])
         check = self.unit.check_set.get(name="ai_accuracy")

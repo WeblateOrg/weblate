@@ -5,15 +5,15 @@
 # Selyan Sliman Amiri <selyan.kab@gmail.com>, 2024.
 # Aksel Azwaw <akselyan@proton.me>, 2024.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 msgid ""
 msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-11-06 05:51+0000\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:05+0000\n"
 "Last-Translator: Automatic translation add-on <noreply-addon-"
 "autotranslate@weblate.org>\n"
 "Language-Team: Kabyle <https://hosted.weblate.org/projects/weblate/"
@@ -23,7 +23,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.11.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgctxt "No known user"
 msgid "None"
@@ -513,6 +513,14 @@ msgstr "Awennez n wawal uffir yettwasentem, awal uffir aqbuṛ yensa."
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "Tuqqna tettusbadi s useqdec n {method} ({name})."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1737,6 +1745,16 @@ msgstr "Attekki-ik deg tsuqilt-a yesra ad tqebleḍ amtawa n uttekki."
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "Amaɣnu-ik yettwalqem."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "Meṛṛa ikufan ttwasefḍen."
+
+#, fuzzy
+#| msgid "Translation has been removed."
+msgid "The session has been signed out."
+msgstr "Tasuqilt tettwakkes."
 
 msgid "Could not remove user identity"
 msgstr "Ur izmir ara ad yekkes timagit n useqdac"
@@ -7783,6 +7801,9 @@ msgstr "Talast n tutlayin"
 msgid "Enter a valid language code."
 msgstr "Tingalin n tutlayin"
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "Isem n tutlayt"
 
@@ -9027,6 +9048,10 @@ msgstr "Isem n usenfaṛ"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "Talɣut tudmawant"
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
 
 #, fuzzy, python-format
 #| msgid "Unsupported image type: %s"
@@ -10333,6 +10358,48 @@ msgstr "Kkes amiḍan"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Activate"
+msgid "Active sessions"
+msgstr "Rmed"
+
+#, fuzzy
+#| msgid "Component discovery"
+msgid "Browser and device"
+msgstr "Asnirem n usuddis"
+
+msgid "IP address"
+msgstr "Tansa IP"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "Qqen"
+
+#, fuzzy
+#| msgid "Last activity"
+msgid "Last activity"
+msgstr "Armud aneggaru"
+
+msgid "Unknown"
+msgstr "Arussin"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "Kkes amiḍan"
+
+#, fuzzy
+#| msgid "Current plan"
+msgid "Current session"
+msgstr "Aɣawas amiran"
+
+msgid "Sign out"
+msgstr "Ffeɣ"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "Anekcum API"
 
@@ -10423,9 +10490,6 @@ msgstr "Aɣmis n usenqed"
 
 msgid "When"
 msgstr "Melmi"
-
-msgid "IP address"
-msgstr "Tansa IP"
 
 msgid "User agent"
 msgstr "Ameggi aseqdac"
@@ -11767,9 +11831,6 @@ msgstr "Taskant n tfaturin"
 
 msgid "Translation memory"
 msgstr "Takatut n tsuqqilt"
-
-msgid "Sign out"
-msgstr "Ffeɣ"
 
 msgid "Help"
 msgstr "Tallalt"
@@ -15232,6 +15293,21 @@ msgstr "Sader tasarut tusligt"
 msgid "The private key is needed to access the remote backup repository."
 msgstr "Tasarut tusligt i unekcum ɣer ukufi n yiḥrazen inmeggagen."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "Isem n tutlayt"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "Sefrek"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "Beddel tunigin"
+
 msgid "SSH keys"
 msgstr "Tisura SSH"
 
@@ -17376,6 +17452,11 @@ msgstr "Ur ttɛassa ara asenfaṛ %(project)s"
 msgid "Watch component %(component)s"
 msgstr "Tasuqilt tamaynut n usuddis amaynut %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "Ttekki akked Weblate"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -17820,6 +17901,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Edit component settings"
+msgid "Manage GitLab connections"
+msgstr "Beddel iɣewwaṛen n usuddis"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -18239,6 +18330,9 @@ msgid "Start from scratch"
 msgstr "Bdu seg tazwara"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -19318,6 +19412,13 @@ msgid "Connected accounts"
 msgstr "Kkes amiḍan"
 
 #, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "Itri n GitHub"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "Asaǧǧaw"
@@ -19330,6 +19431,11 @@ msgstr "Ikufan"
 msgid "No connected accounts yet."
 msgstr "Kkes amiḍan"
 
+#, fuzzy
+#| msgid "Resend invitation"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "Ales tuzna n tinubga"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -19337,6 +19443,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Resend invitation"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "Ales tuzna n tinubga"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -19413,6 +19524,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "Tinubga ɣer %(project_name)s"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "Kkes amiḍan-a"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -19436,6 +19552,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "Itri n GitHub"
 
+msgid "Access"
+msgstr "Kcem"
+
 #, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
@@ -19451,8 +19570,10 @@ msgstr "Ikufan"
 msgid "Visibility"
 msgstr "Abeddel aneggaru"
 
-msgid "Import"
-msgstr "Kter"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -19465,9 +19586,9 @@ msgid "Weblate GitHub Apps"
 msgstr "Addad n Weblate"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -19478,47 +19599,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "There are no addons currently installed."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "Ulac azgrir i ibedden akka tura."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "Kkes"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "Kkes amiḍan-iw"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "Kkes amiḍan"
-msgstr[1] "Kkes amiḍan"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "Tanezduɣt i yimsuqal"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -19526,52 +19608,27 @@ msgid "View all connections"
 msgstr "Sken meṛṛa ilɣa"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "Kkes amiḍan"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "Asesteb"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "Kkes amiḍan"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "Asesteb"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "Kkes amiḍan-iw"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "There are no addons currently installed."
+msgid "No GitLab application is registered yet."
+msgstr "Ulac azgrir i ibedden akka tura."
 
 #, fuzzy
-#| msgid "Total number of entries"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "Amḍan amatu n yinekcam"
-
-#, fuzzy
-#| msgid "Could not push the repository."
-msgid "Try refreshing the repository list."
-msgstr "Ur izmir ara ad idegger akufi."
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "Sken meṛṛa ilɣa"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -19657,23 +19714,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "Meṛṛa isuddisen deg usenfaṛ amiran"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "Kkes amiḍan-a"
+
+#, fuzzy, python-format
+#| msgid "Create an account using:"
+msgid "Connect GitLab to %(name)s"
+msgstr "Rnu amiḍan amaynut s useqdec n:"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "ISem n tebzimt"
+
+#, fuzzy
+#| msgid "Activation e-mail will be sent here."
+msgid "Choose a namespace"
+msgstr "Imayl n usentem ad yettwazen dagi."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "Tuqqna"
+
+msgid "GitLab"
+msgstr "GitLab"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "Kkes amiḍan-a"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Resend invitation"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "Ales tuzna n tinubga"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "Kkes amiḍan"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "Kkes amiḍan"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "Kkes amiḍan-iw"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "Amḍan amatu n yinekcam"
+
+#, fuzzy
+#| msgid "Could not push the repository."
+msgid "Try refreshing the repository list."
+msgstr "Ur izmir ara ad idegger akufi."
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "Ffeɣ"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -19692,6 +19855,102 @@ msgstr[0] "Sider tasuqilt CSV"
 msgstr[1] "Sider tasuqilt CSV"
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "Kkes amiḍan-iw"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "Kkes"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "Kkes amiḍan-iw"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Removed translation"
+msgid "Remove GitLab application?"
+msgstr "Tasuqilt tettwakkes"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "Kkes amiḍan"
+msgstr[1] "Kkes amiḍan"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "Tanezduɣt i yimsuqal"
+
+#, fuzzy
+#| msgid "Backup service credentials"
+msgid "Update credentials"
+msgstr "Inekcam n umeẓlu n uḥraz"
+
+#, fuzzy
+#| msgid "Interlingua"
+msgid "Internal"
+msgstr "Tantirlingwat"
+
+msgid "Import"
+msgstr "Kter"
+
+#, fuzzy
+#| msgid "Not yet signed in"
+msgid "Webhook registered"
+msgstr "Ur iqqin ara yakan"
+
+#, fuzzy
+#| msgid "Not yet signed in"
+msgid "No webhook registered"
+msgstr "Ur iqqin ara yakan"
+
+#, fuzzy
 #| msgid "Add new word"
 msgid "Find a workspace"
 msgstr "Rnu awale amaynut"
@@ -19705,14 +19964,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Created component"
 msgid "Migrate all eligible components"
 msgstr "Asuddis yettwarnan"
+
+#, fuzzy
+#| msgid "Following components matched existing ones"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "Ḍfeṛ isuddisen i icudden ɣer wid yellan"
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -19729,6 +19993,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -19833,6 +20103,11 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "Kkes amiḍan-iw"
 
 #, fuzzy
 #| msgid "I understand the consequences, delete this translation"
@@ -20984,6 +21259,11 @@ msgstr ""
 msgid "Inexistent files."
 msgstr ""
 
+#, fuzzy
+#| msgid "This translation is locked."
+msgid "The GitLab connection needs attention."
+msgstr "Tasuqilt-a tṣukkeṛ."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -21388,6 +21668,11 @@ msgid ""
 "preview."
 msgstr ""
 
+#, fuzzy
+#| msgid "You do not have privilege to accept suggestions!"
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "Ur ɣur-k ara tisirag akken ad tqebleḍ isumar!"
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
 
@@ -21641,6 +21926,10 @@ msgstr "Yir tawila telha"
 #| msgid "Could not send test e-mail: %s"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "Ur izmir ara ad yazen imayl n usekyed: %s"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -22740,9 +23029,6 @@ msgid ""
 "choose a different commit policy before disabling translation reviews."
 msgstr ""
 
-msgid "Access"
-msgstr "Kcem"
-
 #, fuzzy
 #| msgid "Uses the pool of shared translations between projects."
 msgid ""
@@ -22862,6 +23148,11 @@ msgstr ""
 msgid ""
 "Mark this option if the sentence should stay as in the source language, "
 "without change."
+msgstr ""
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
 msgstr ""
 
 #, fuzzy
@@ -24776,11 +25067,6 @@ msgid ""
 "saving."
 msgstr ""
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 #, fuzzy
 #| msgid "Template for new translations"
 msgid "Unmark as untranslatable for all languages"
@@ -25504,11 +25790,6 @@ msgstr "Tuttra i tsuqilt tamaynut tettwazen i wid ibedden ɣef usenfaṛ."
 
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
-
-#, fuzzy
-#| msgid "Glossary was not found."
-msgid "User not found."
-msgstr "Ulac amawal."
 
 #, fuzzy
 #| msgid "You do not have privilege to accept suggestions!"
@@ -27157,6 +27438,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "Afaylu Zip igebren tasuqilt"
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing translations"
 msgid "ZIP file contains invalid path: {path}"
@@ -27591,6 +27877,19 @@ msgid ""
 msgstr ""
 
 #, fuzzy
+#| msgid "Group name"
+msgid "Application ID"
+msgstr "Isem n wegraw"
+
+msgid "Secret"
+msgstr ""
+
+#, fuzzy
+#| msgid "Language codes"
+msgid "Enter a valid GitLab host."
+msgstr "Tingalin n tutlayin"
+
+#, fuzzy
 #| msgid "Weblate could not push changes to the upstream repository."
 msgid "This will force push changes to the upstream repository."
 msgstr "Weblate ur idegger ara ibeddilen ɣef ukufi s ufella."
@@ -27744,6 +28043,104 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+#, fuzzy
+#| msgid "Versions"
+msgid "Group access token"
+msgstr "Ileqman"
+
+#, fuzzy
+#| msgid "Your personal API key:"
+msgid "Personal OAuth access"
+msgstr "Tasarut-ik API tudmawant:"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "Tiddest n urmad"
+
+#, fuzzy
+#| msgid "Check details"
+msgid "Revoked"
+msgstr "Wali talqayt"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "Tadbelt Weblate"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgid "Group name"
+msgid "GitLab application saved."
+msgstr "Isem n wegraw"
+
+#, fuzzy
+#| msgid "New translation component"
+msgid "GitLab application credentials removed."
+msgstr "Rnu asuddis n tsuqilt amaynut"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "Asesteb yefsex."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "Sentem tukksa n umiḍan"
+
+#, fuzzy
+#| msgid "Cleanup all untracked files in the local repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "Sired meṛṛa ifuyla ur teṭṭafareḍ ara deg ukufi adigan"
+
+#, fuzzy
+#| msgid "This translation is locked."
+msgid "This GitLab connection already exists."
+msgstr "Tasuqilt-a temdel."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "Amidan-agi ur yermid ara."
+
+#, fuzzy
+#| msgid "Failed to parse query string: {}"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "Ur izmir ara ad yesleḍ tuttra: {}"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository details"
+msgid "Repository list refreshed."
+msgstr "Talqayt n ukufi"
 
 #, fuzzy
 #| msgid "Weblate could not push changes to the upstream repository."
@@ -28597,6 +28994,16 @@ msgstr "Ineqqisen"
 msgid "Weblate status"
 msgstr "Addad n Weblate"
 
+#, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "Sirew"
+
+#, fuzzy
+#| msgid "Repository maintenance"
+msgid "Maintenance"
+msgstr "Aṣeggem n ukufi"
+
 msgid ""
 "Please change SITE_TITLE in settings to make your Weblate easy to recognize "
 "in Discover Weblate."
@@ -28826,6 +29233,11 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "Aɣbalu yettwakkes."
+
+#, fuzzy
+#~| msgid "Glossary was not found."
+#~ msgid "User not found."
+#~ msgstr "Ulac amawal."
 
 #~ msgid "Try Weblate for free"
 #~ msgstr "Ɛreḍ Weblate baṭel"
@@ -29222,9 +29634,6 @@ msgstr "Aɣbalu yettwakkes."
 #~ "progress."
 #~ msgstr "Meṛṛa ikufan ulsen awennez."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "Meṛṛa ikufan ttwasefḍen."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -29461,11 +29870,6 @@ msgstr "Aɣbalu yettwakkes."
 #~| msgid "User has been invited to this project."
 #~ msgid "You cannot remove yourself."
 #~ msgstr "Aseqdac yettwaɛreḍ ɣer usenfaṛ-a."
-
-#, fuzzy
-#~| msgid "Check details"
-#~ msgid "Revoke access"
-#~ msgstr "Wali talqayt"
 
 #, fuzzy
 #~| msgid "Edit label"
@@ -30189,9 +30593,6 @@ msgstr "Aɣbalu yettwakkes."
 #~ msgid "Parse error"
 #~ msgstr "Tuccḍa n tesleḍt"
 
-#~ msgid "Removed translation"
-#~ msgstr "Tasuqilt tettwakkes"
-
 #~ msgid "Changed visibility"
 #~ msgstr "Tummant tbeddel"
 
@@ -30428,11 +30829,6 @@ msgstr "Aɣbalu yettwakkes."
 #~| msgid "Rebase local changes onto the remote repository"
 #~ msgid "Rebase Weblate changes onto the remote repository"
 #~ msgstr "Ales lsas n yibeddilen deg ukufi anmeggag"
-
-#, fuzzy
-#~| msgid "Repository maintenance"
-#~ msgid "Maintenance"
-#~ msgstr "Aṣeggem n ukufi"
 
 #, python-format
 #~ msgid "Could not push to remote branch on %s."
@@ -30794,11 +31190,6 @@ msgstr "Aɣbalu yettwakkes."
 
 #~ msgid "Failing checks found"
 #~ msgstr "Asenqed yeccḍen yettwaf"
-
-#, fuzzy
-#~| msgid "Last activity"
-#~ msgid "Daily activity"
-#~ msgstr "Armud aneggaru"
 
 #, fuzzy
 #~| msgid "Last activity"
@@ -31194,11 +31585,6 @@ msgstr "Aɣbalu yettwakkes."
 #~| msgid "Additional message"
 #~ msgid "New whiteboard message on %(project)s"
 #~ msgstr "Izen-nniḍen"
-
-#, fuzzy
-#~| msgid "Versions"
-#~ msgid "Project access control"
-#~ msgstr "Ileqman"
 
 #, fuzzy
 #~| msgid "This translation"
@@ -31942,9 +32328,6 @@ msgstr "Aɣbalu yettwakkes."
 
 #~ msgid "Herero"
 #~ msgstr "Tahirirut"
-
-#~ msgid "Interlingua"
-#~ msgstr "Tantirlingwat"
 
 #~ msgid "Indonesian"
 #~ msgstr "Tandunizit"

@@ -18,7 +18,16 @@
         <img class="avatar w128"
              src="{% user_avatar object size=128 %}"
              alt="{% translate "User avatar"|force_escape %}" />
-        <h4>{{ object }}</h4>
+        {% if object.removal_records %}
+          {% with removal=object.removal_records.0 %}
+            <h4>{% translate "Removed account" %}</h4>
+            <span class="d-block text-break">{% firstof removal.params.former_username "—" %}</span>
+            <span class="d-block text-break">{{ removal.params.email }}</span>
+            <span class="d-block text-break">{{ removal.timestamp|date:"DATETIME_FORMAT" }}</span>
+          {% endwith %}
+        {% else %}
+          <h4>{{ object }}</h4>
+        {% endif %}
         <span class="middle-dot-divider">@{{ object.username }}</span>
         {% if can_view_user %}
           </a>

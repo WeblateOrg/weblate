@@ -49,5 +49,11 @@ def mock_dns(
             ]
         return original_getaddrinfo(host, port, *args, **kwargs)
 
-    with patch("weblate.utils.outbound.socket.getaddrinfo", new=getaddrinfo):
+    with (
+        patch("weblate.utils.outbound.socket.getaddrinfo", new=getaddrinfo),
+        patch(
+            "weblate.utils.outbound._bounded_getaddrinfo",
+            side_effect=lambda host, _timeout: getaddrinfo(host, None),
+        ),
+    ):
         yield

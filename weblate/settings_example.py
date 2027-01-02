@@ -341,6 +341,9 @@ SOCIAL_AUTH_DISCONNECT_PIPELINE = (
 # Custom authentication strategy
 SOCIAL_AUTH_STRATEGY = "weblate.accounts.strategy.WeblateStrategy"
 
+# To allow IdP-initiated OpenID Connect login, set this to ["idp_launch"].
+SOCIAL_AUTH_ENABLE_LAUNCH_BRIDGES = []
+
 # Raise exceptions so that we can handle them later
 SOCIAL_AUTH_RAISE_EXCEPTIONS = True
 
@@ -896,6 +899,7 @@ CRISPY_TEMPLATE_PACK = "bootstrap5"
 #     "weblate.addons.cleanup.ResetAddon",
 #     "weblate.addons.consistency.LanguageConsistencyAddon",
 #     "weblate.addons.discovery.DiscoveryAddon",
+#     "weblate.addons.discovery.BranchDiscoveryAddon",
 #     "weblate.addons.autotranslate.AutoTranslateAddon",
 #     "weblate.addons.flags.SourceEditAddon",
 #     "weblate.addons.flags.TargetEditAddon",

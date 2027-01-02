@@ -13,6 +13,7 @@ from pathlib import Path
 from time import monotonic
 from typing import TYPE_CHECKING, NotRequired, Required, TypedDict, cast
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import Error as DjangoDatabaseError
 from django.db import IntegrityError, transaction
@@ -31,6 +32,7 @@ from weblate.trans.component_copy import (
 from weblate.trans.defines import CATEGORY_DEPTH, COMPONENT_NAME_LENGTH
 from weblate.trans.inherited_settings import apply_create_inheritance_defaults
 from weblate.trans.models import Category, Component, Project
+from weblate.trans.models import Category, Component
 from weblate.trans.tasks import create_component
 from weblate.trans.util import path_separator
 from weblate.utils.change_origin import acting_user_context, capture_change_origin
@@ -1974,8 +1976,15 @@ class ComponentDiscovery:
         if "secondary_language" in kwargs and kwargs["secondary_language"] is not None:
             kwargs["secondary_language"] = kwargs["secondary_language"].pk
         if background:
-            # delay on commit so component is created after categories it depends on are committed
-            create_component.delay_on_commit(**kwargs, in_task=True)
+            # Eager workers save inline under the repository lock. Never wait
+            # for a rename that might itself be waiting on this repository.
+            with (
+                Category.category_tree_lock(kwargs["project"], timeout=0)
+                if settings.CELERY_TASK_ALWAYS_EAGER
+                else contextlib.nullcontext()
+            ):
+                # delay on commit so component is created after categories it depends on are committed
+                create_component.delay_on_commit(**kwargs, in_task=True)
             return None
         return create_component(**kwargs)
 

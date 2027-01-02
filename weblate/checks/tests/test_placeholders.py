@@ -9,7 +9,7 @@ from unittest.mock import patch
 from weblate.checks.placeholders import PlaceholderCheck, RegexCheck
 from weblate.checks.tests.test_checks import CheckTestCase
 from weblate.lang.models import Language
-from weblate.trans.tests.factories import make_check, make_unit
+from weblate.trans.tests.factories import make_check, make_language, make_unit
 from weblate.trans.tests.test_views import FixtureComponentTestCase
 
 
@@ -104,6 +104,80 @@ class PlaceholdersTest(CheckTestCase):
             {URL}
             </span>
             """,
+        )
+
+    def test_different_placeholders_per_plural(self) -> None:
+        sources = ["%1 apple", "%2 apples"]
+        unit = make_unit(flags="placeholders:%1:%2", code="cs", source=sources)
+        self.assertFalse(
+            self.check.check_target_unit(
+                sources, ["%1 jablko", "%2 jablka", "%2 jablek"], unit
+            )
+        )
+        self.assertEqual(
+            self.check.check_target_unit(
+                sources, ["%1 jablko", "%1 jablka", "%2 jablek"], unit
+            ),
+            {"missing": {"%2"}, "extra": {"%1"}},
+        )
+
+    def test_plural_mapping_across_units(self) -> None:
+        sources = ["%1", "%2"]
+        unit = make_unit(flags="placeholders:%1:%2", code="cs", source=sources)
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["%1", "%2", "%2"], unit)
+        )
+
+        sources = ["%2", "%1"]
+        unit = make_unit(flags="placeholders:%1:%2", code="cs", source=sources)
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["%2", "%1", "%1"], unit)
+        )
+
+    def test_empty_first_plural(self) -> None:
+        sources = ["jedno jablko", "%1 jablka", "%2 jablek"]
+        unit = make_unit(flags="placeholders:%1:%2", code="de", source=sources)
+        unit.source_unit.translation.plural = make_language("cs").plural
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["%2 Apfel", "%2 Äpfel"], unit)
+        )
+        self.assertFalse(
+            self.check.check_target_unit(sources, ["Apfel", "%2 Äpfel"], unit)
+        )
+        self.assertEqual(
+            self.check.check_target_unit(sources, ["%1 Apfel", "%2 Äpfel"], unit),
+            {"missing": set(), "extra": {"%1"}},
+        )
+
+    def test_empty_first_plural_with_multiple_counts(self) -> None:
+        sources = ["one", "%1", "%2"]
+        unit = make_unit(flags="placeholders:%1:%2", code="uk", source=sources)
+        unit.source_unit.translation.plural = make_language("ru").plural
+        self.assertFalse(self.check.check_target_unit(sources, sources, unit))
+        self.assertEqual(
+            self.check.check_target_unit(sources, ["%2", "%1", "%2"], unit),
+            {"missing": set(), "extra": {"%2"}},
+        )
+
+    def test_single_target_plural(self) -> None:
+        sources = ["%1 apple", "%2 apples"]
+        unit = make_unit(flags="placeholders:%1:%2", code="ja", source=sources)
+        self.assertFalse(self.check.check_target_unit(sources, ["りんご%2個"], unit))
+        self.assertEqual(
+            self.check.check_target_unit(sources, ["りんご%1個"], unit),
+            {"missing": {"%2"}, "extra": {"%1"}},
+        )
+
+    def test_plural_without_placeholder(self) -> None:
+        sources = ["%1 apple", "few apples", "%3 apples"]
+        unit = make_unit(flags="placeholders:%1:%3", code="cs", source=sources)
+        unit.source_unit.translation.plural = unit.translation.plural
+        self.assertFalse(self.check.check_target_unit(sources, sources, unit))
+        self.assertEqual(
+            self.check.check_target_unit(
+                sources, ["%1 apple", "%1 apples", "%3 apples"], unit
+            ),
+            {"missing": set(), "extra": {"%1"}},
         )
 
     def test_case_insensitive(self) -> None:

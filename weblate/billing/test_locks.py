@@ -242,6 +242,26 @@ class BillingLockTest(TransactionTestCase):
                     bill.billinglog_set.filter(event=BillingEvent.EMAIL).exists()
                 )
 
+    @override_settings(BILLING_POLICY="weblate.billing.test_policy")
+    def test_reservation_during_inactivity_scan(self) -> None:
+        """A queued local scan must preserve consent after the checkout handoff."""
+        deadline = timezone.now() - timedelta(days=1)
+        payment = {"recurring": "original"}
+        Billing.objects.filter(pk=self.billing.pk).update(
+            payment=payment, inactive_recurring_disable=deadline, customer_name=""
+        )
+        pids: Queue[int] = Queue()
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with transaction.atomic():
+                bill = Billing.objects.select_for_update().get(pk=self.billing.pk)
+                future = executor.submit(self.connected, inactive_recurring_check, pids)
+                self.wait_for_blocked(pids.get(timeout=5))
+                Billing.objects.filter(pk=bill.pk).update(customer_name="reserved")
+            future.result(timeout=10)
+        bill.refresh_from_db()
+        self.assertEqual(bill.payment, payment)
+        self.assertEqual(bill.inactive_recurring_disable, deadline)
+
     def test_recurring_check_does_not_lock_shared_plan(self) -> None:
         Billing.objects.filter(pk=self.billing.pk).update(
             payment={"recurring": "payment"}
