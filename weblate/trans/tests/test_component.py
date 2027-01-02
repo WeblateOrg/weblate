@@ -1683,6 +1683,45 @@ class ComponentChangeTest(RepoTestCase):
         # Check paths differ
         self.assertNotEqual(old_path, new_path)
 
+    def test_change_project_preserves_unit_labels(self) -> None:
+        component = self.create_component()
+        original = component.project
+        destination = self.create_project(name="Destination", slug="destination")
+        other = self.create_po(name="Other", project=original)
+        unit = component.source_translation.unit_set.earliest("pk")
+        other_unit = other.source_translation.unit_set.earliest("pk")
+        missing = original.label_set.create(
+            name="Missing", color="blue", description="Needs a translation"
+        )
+        shared = original.label_set.create(name="Shared", color="green")
+        conflict = original.label_set.create(name="Review", color="red")
+        existing = destination.label_set.create(name="Shared", color="green")
+        different = destination.label_set.create(name="Review", color="blue")
+        occupied = destination.label_set.create(name="Review (test)", color="red")
+        unit.labels.add(missing, shared, conflict)
+        other_unit.labels.add(missing, conflict)
+
+        with self.fixture_actor_context():
+            component.project = destination
+            component.save(update_fields=["project"])
+
+        self.assertTrue(
+            Unit.objects.filter(pk=unit.pk)
+            .search(missing.filter_name, project=destination)
+            .exists()
+        )
+        copied = destination.label_set.get(name="Missing")
+        renamed = destination.label_set.get(name="Review (test 2)")
+        self.assertEqual(copied.description, missing.description)
+        self.assertEqual(copied.color, missing.color)
+        self.assertEqual(renamed.color, conflict.color)
+        self.assertCountEqual(unit.labels.all(), [copied, existing, renamed])
+        self.assertCountEqual(other_unit.labels.all(), [missing, conflict])
+        self.assertCountEqual(
+            destination.label_set.all(),
+            [copied, existing, different, occupied, renamed],
+        )
+
     def test_change_to_mono(self) -> None:
         """Test switching to monolingual format on the fly."""
         component = self._create_component("po", "po-mono/*.po")
@@ -2113,11 +2152,14 @@ class ComponentHistoryMoveTest(RepoTestMixin, TransactionTestCase):
                     [move.pk, single.pk, bulk.pk],
                 )
 
-    def test_failed_move_rolls_back_history(self) -> None:
+    def test_failed_move_rolls_back_history_and_labels(self) -> None:
         original_id = self.component.project_id
         change = self.component.change_set.create(
             action=ActionEvents.LOCK, user=get_test_actor(self)
         )
+        unit = self.component.source_translation.unit_set.earliest("pk")
+        label = self.component.project.label_set.create(name="Review", color="red")
+        unit.labels.add(label)
         self.component.project = self.destination
         with (
             self.fixture_actor_context(),
@@ -2131,6 +2173,8 @@ class ComponentHistoryMoveTest(RepoTestMixin, TransactionTestCase):
         change.refresh_from_db()
         self.assertEqual(self.component.project_id, original_id)
         self.assertEqual(change.project_id, original_id)
+        self.assertCountEqual(unit.labels.all(), [label])
+        self.assertFalse(self.destination.label_set.exists())
 
 
 class ComponentAlertConcurrencyTest(RepoTestMixin, TransactionTestCase):

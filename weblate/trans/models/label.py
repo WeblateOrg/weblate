@@ -16,6 +16,8 @@ from weblate.utils.colors import ColorChoices
 if TYPE_CHECKING:
     from typing import Self
 
+LABEL_NAME_MAX_LENGTH = 190
+
 
 class LabelQuerySet(models.QuerySet["Label", "Label"]):
     def order(self) -> Self:
@@ -26,7 +28,9 @@ class Label(models.Model):
     project = models.ForeignKey(
         "trans.Project", on_delete=models.deletion.CASCADE, db_index=False
     )
-    name = models.CharField(verbose_name=gettext_lazy("Label name"), max_length=190)
+    name = models.CharField(
+        verbose_name=gettext_lazy("Label name"), max_length=LABEL_NAME_MAX_LENGTH
+    )
     color = models.CharField(
         verbose_name=gettext_lazy("Color"),
         max_length=30,
@@ -61,3 +65,35 @@ class Label(models.Model):
     @property
     def filter_name(self) -> str:
         return f"label:{Flags.format_value(self.name)}"
+
+    def get_destination_label(
+        self,
+        project_id: int,
+        component_slug: str,
+        source_names: set[str],
+        *,
+        using: str,
+    ) -> Label:
+        """Find the equivalent label or copy it under an available name."""
+        labels = Label.objects.using(using)
+        defaults = {"color": self.color, "description": self.description}
+        destination, _ = labels.get_or_create(
+            project_id=project_id, name=self.name, defaults=defaults
+        )
+        if destination.color == self.color:
+            return destination
+
+        index = 1
+        while True:
+            qualifier = component_slug if index == 1 else f"{component_slug} {index}"
+            index += 1
+            suffix = f" ({qualifier})"
+            name = f"{self.name[: LABEL_NAME_MAX_LENGTH - len(suffix)]}{suffix}"
+            # Keep the original names available for their own labels.
+            if name in source_names:
+                continue
+            destination, created = labels.get_or_create(
+                project_id=project_id, name=name, defaults=defaults
+            )
+            if created:
+                return destination
