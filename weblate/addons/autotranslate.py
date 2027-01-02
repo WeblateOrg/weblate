@@ -24,6 +24,7 @@ from weblate.trans.filter import FILTERS
 from weblate.trans.models import Component
 from weblate.trans.tasks import auto_translate, auto_translate_component
 from weblate.utils.celery import filter_task_errors
+from weblate.utils.state import STATE_NEEDS_REWRITING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -261,11 +262,18 @@ class AutoTranslateAddon(
             if unit.is_source:
                 all_units.update(unit.unit_set.exclude(pk=unit.pk))
 
+        source_text_changed = (
+            change.action == ActionEvents.SOURCE_CHANGE and change.old != change.target
+        )
         translation_with_unit_ids = defaultdict(list)
         for unit in all_units:
-            if unit.automatically_translated:
-                # Skip already automatically translated strings here to avoid repeated
-                # translating, for example with enforced checks.
+            # Schedule stale automatic targets from their own source-change events.
+            # The source unit's event also visits them, but must not queue them again.
+            if unit.automatically_translated and not (
+                source_text_changed
+                and unit.pk == change.unit_id
+                and unit.state == STATE_NEEDS_REWRITING
+            ):
                 continue
             translation_with_unit_ids[unit.translation.id].append(unit.pk)
 

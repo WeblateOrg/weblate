@@ -235,7 +235,10 @@ identities nor profile restrictions replace resource access controls.
 Users can export their data and request account removal through
 :ref:`profile-account`. Removal anonymizes the account but does not erase all
 historical records or repository commits. The removal audit entry retains the
-former e-mail address until it expires under :setting:`AUDITLOG_EXPIRY`.
+former username and primary e-mail address until it expires under
+:setting:`AUDITLOG_EXPIRY`. For automatic removal it also retains activity
+timestamps, the inactivity cutoff and period, the scheduled deadline, and
+notice queueing information for :ref:`account-removal-diagnostics`.
 Operators also control retention in backups, server logs, and external systems.
 
 Site administrators can enable :setting:`INACTIVE_ACCOUNT_EXPIRY` to anonymize

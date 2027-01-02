@@ -119,6 +119,15 @@ class Command(BaseCommand):
         else:
             files = self.find_files_with_exclusions(root)
         for source in files:
+            # Django writes and later removes a sibling for each template.
+            # Refuse to overwrite any existing entry, including dangling links.
+            if (
+                self.domain == "django"
+                and not source.file.endswith(".py")
+                and os.path.lexists(f"{source.path}.py")
+            ):
+                msg = f"Template preprocessing path already exists: {source.path}.py"
+                raise CommandError(msg)
             # Django sends paths to xgettext as newline-separated --files-from
             # entries. A newline would turn one repository file into other paths.
             if "\n" in source.path or "\r" in source.path:

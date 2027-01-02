@@ -159,6 +159,19 @@ class RateLimitTest(SimpleTestCase):
             advance(2)
             self.assertFalse(check_rate_limit("test", request))
 
+    @override_settings(RATELIMIT_ATTEMPTS=1, RATELIMIT_WINDOW=2, RATELIMIT_LOCKOUT=2)
+    def test_lockout_log_omits_ip_address(self) -> None:
+        request = self.get_request()
+        request.META["REMOTE_ADDR"] = "192.0.2.10"
+        reset_rate_limit("test", request)
+        try:
+            self.assertTrue(check_rate_limit("test", request))
+            with self.assertLogs("weblate", "INFO") as logs:
+                self.assertFalse(check_rate_limit("test", request))
+        finally:
+            reset_rate_limit("test", request)
+        self.assertNotIn("192.0.2.10", "\n".join(logs.output))
+
     @override_settings(RATELIMIT_ATTEMPTS=2, RATELIMIT_WINDOW=2, RATELIMIT_LOCKOUT=100)
     def test_interval(self) -> None:
         request = self.get_request()

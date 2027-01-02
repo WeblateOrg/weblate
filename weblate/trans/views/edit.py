@@ -36,6 +36,7 @@ from weblate.checks.models import CHECKS, get_display_checks
 from weblate.glossary.forms import TermForm
 from weblate.glossary.models import fetch_glossary_terms, get_glossary_terms
 from weblate.glossary.term_review import can_propose_term, get_glossary_matches
+from weblate.machinery.base import allows_target_language
 from weblate.screenshots.forms import ScreenshotForm
 from weblate.trans.actions import ACTIONS_EDIT_TARGET, ACTIONS_FILE_TARGET, ActionEvents
 from weblate.trans.exceptions import (
@@ -326,6 +327,10 @@ def get_other_units(user: User, unit: Unit):
                 propagation
                 and not item.translation_parent_blocked
                 and item.translation.component.allow_translation_propagation
+                and (
+                    not component.restricted
+                    or item.translation.component_id == component.pk
+                )
                 and item.translation.plural_id == translation.plural_id
                 and same_source
                 and item.context == unit.context
@@ -1679,7 +1684,13 @@ def translate(request: AuthenticatedHttpRequest, path: list[str]) -> HttpRespons
             "display_checks": list(get_display_checks(unit)),
             "comments_to_check": unit.unresolved_comments,
             "machinery_services": json.dumps(
-                list(unit_project.get_machinery_settings().keys())
+                [
+                    selector
+                    for selector, configuration in unit_project.get_machinery_settings().items()
+                    if allows_target_language(
+                        configuration, unit.translation.language.code
+                    )
+                ]
             ),
             "new_unit_form": get_new_unit_form(
                 unit.translation, user, initial={"variant": unit.pk}

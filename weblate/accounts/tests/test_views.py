@@ -311,6 +311,16 @@ class ViewTest(RepoTestCase):
         self.assertEqual(mail.outbox[0].to, ["noreply@example.com"])
 
     @override_settings(
+        REGISTRATION_CAPTCHA=False, ADMINS_CONTACT=["noreply@example.com"]
+    )
+    def test_contact_log_omits_address(self) -> None:
+        data = {**CONTACT_DATA, "email": "someone@example.invalid"}
+        with self.assertLogs("weblate", "INFO") as logs:
+            response = self.client.post(reverse("contact"), data)
+        self.assertRedirects(response, reverse("home"))
+        self.assertNotIn("someone@example.invalid", "\n".join(logs.output))
+
+    @override_settings(
         REGISTRATION_CAPTCHA=False,
         ADMINS_CONTACT=["noreply@weblate.org"],
         ZAMMAD_URL="https://support.example.com",
@@ -3254,6 +3264,24 @@ class EditUserTest(FixtureTestCase):
             },
         )
         self.assertEqual(response.status_code, 403)
+
+    def test_cannot_limit_existing_team_admin(self) -> None:
+        target = User.objects.create_user(
+            username="team-target", password="testpassword"
+        )
+        group = Group.objects.create(name="Translate", defining_project=self.project)
+        target.groups.add(group)
+        group.admins.add(target)
+        response = self.client.post(
+            target.get_absolute_url(),
+            {"add_group": group.pk, "limit_languages": ["cs"]},
+        )
+        self.assertContains(
+            response, "Team administrators cannot have a per-member language limit."
+        )
+        self.assertFalse(
+            target.team_memberships.get(group=group).limit_languages.exists()
+        )
 
     def test_add_team_with_language_limit(self) -> None:
         target = User.objects.create_user(

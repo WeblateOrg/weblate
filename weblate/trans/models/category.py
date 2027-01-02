@@ -367,13 +367,7 @@ class Category(
         old_effective_check_flags = ""
         update_fields = kwargs.get("update_fields")
         using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
-        if self.category_id is not None:
-            # Recheck the tree under a project lock; validation may have used
-            # parents that another request moved in the meantime.
-            self.lock_category_tree(using=using)
-            self.validate_nesting(
-                Category.objects.using(using).get(pk=self.category_id), using=using
-            )
+        self._lock_and_validate_placement(using)
         if self.id:
             old = Category.objects.using(using).get(pk=self.id)
             project_changed = old.project_id != self.project_id and should_track_field(
@@ -498,14 +492,30 @@ class Category(
     def can_add_category(self) -> bool:
         return self._get_parents_depth() + 1 < CATEGORY_DEPTH
 
+    def _lock_and_validate_placement(self, using: str) -> None:
+        # Even top-level categories share paths with new checkouts.
+        self.lock_category_tree(using=using)
+        if self.category_id is not None:
+            self.validate_nesting(
+                Category.objects.using(using).get(pk=self.category_id), using=using
+            )
+        if not self.pk:
+            self.validate_creation_parent(using)
+            self.clean_unique_together()
+
     def lock_category_tree(self, *, using: str) -> None:
         """Serialize changes of the category tree in the project."""
         self.category_tree_lock(self.project_id, using=using).acquire_transaction()
 
     @staticmethod
-    def category_tree_lock(project_id: int, *, using: str = "default") -> AdvisoryLock:
+    def category_tree_lock(
+        project_id: int, *, using: str = "default", timeout: float | None = None
+    ) -> AdvisoryLock:
         return AdvisoryLock(
-            (LockScope.CATEGORY_TREE, project_id), scope="category-tree", using=using
+            (LockScope.CATEGORY_TREE, project_id),
+            scope="category-tree",
+            using=using,
+            timeout=timeout,
         )
 
     def validate_nesting(

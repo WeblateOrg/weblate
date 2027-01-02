@@ -973,6 +973,9 @@ components within the configured
 propagation stays within the same project. This depends on what you are
 translating; sometimes it is desirable to reuse a translation more than once.
 
+Translations from a restricted component propagate only within that component,
+even when another component is also restricted.
+
 It's usually a good idea to turn this off for monolingual translations, unless
 you are using the same IDs across the whole project.
 
