@@ -48,6 +48,7 @@ from weblate.trans.util import join_plural
 from weblate.trans.views.edit import (
     cleanup_session,
     format_newly_failing_checks_message,
+    get_other_units,
     perform_translation,
 )
 from weblate.utils.change_origin import acting_user_context
@@ -2964,6 +2965,26 @@ class EditComplexTest(ReusableViewTestCase):
         )
         unit = self.get_unit()
         self.assertEqual(unit.all_checks_names, set())
+
+    def test_restricted_translations_stay_in_their_component(self) -> None:
+        self.user.is_superuser = True
+        self.enterContext(acting_user_context(self.user))
+        other = self.create_link_existing()
+        self.component.restricted = True
+        self.component.save(update_fields=["restricted"])
+        unit = self.get_unit("Thank you for using Weblate.")
+        peer = unit.propagated_units.get(translation__component=other)
+        self.assertTrue(self.user.has_perm("unit.edit", peer))
+
+        unit.translate(self.user, ["Restricted text."], STATE_TRANSLATED)
+
+        unit.refresh_from_db()
+        peer.refresh_from_db()
+        self.assertEqual(unit.target, "Restricted text.")
+        self.assertEqual(peer.target, "")
+        matches = get_other_units(self.user, unit)["matching"]
+        self.assertEqual(matches, [peer])
+        self.assertFalse(matches[0].is_propagated)
 
     def test_edit_propagated(self) -> None:
         units = Unit.objects.filter(
