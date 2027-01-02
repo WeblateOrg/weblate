@@ -361,7 +361,7 @@ class Category(
         with ExitStack() as stack, transaction.atomic(using=using):
             self._save_locked(stack, *args, created_paths=created_paths, **kwargs)
 
-    def _save_locked(  # ruff: ignore[complex-structure]
+    def _save_locked(
         self,
         stack: ExitStack,
         *args,

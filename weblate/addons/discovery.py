@@ -22,10 +22,13 @@ from weblate.addons.events import (
     AddonEvent,
     AddonEventOutcome,
 )
-from weblate.addons.forms import DiscoveryForm
-from weblate.addons.models import AddonActivityLog
 from weblate.addons.forms import BranchDiscoveryForm, DiscoveryForm
-from weblate.addons.models import ADDONS, Addon, branch_repository_scope
+from weblate.addons.models import (
+    ADDONS,
+    Addon,
+    AddonActivityLog,
+    branch_repository_scope,
+)
 from weblate.trans.component_creation import (
     branch_component_settings,
     build_branch_component,

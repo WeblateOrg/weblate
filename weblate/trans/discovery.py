@@ -32,7 +32,6 @@ from weblate.trans.component_copy import (
 from weblate.trans.defines import CATEGORY_DEPTH, COMPONENT_NAME_LENGTH
 from weblate.trans.inherited_settings import apply_create_inheritance_defaults
 from weblate.trans.models import Category, Component, Project
-from weblate.trans.models import Category, Component
 from weblate.trans.tasks import create_component
 from weblate.trans.util import path_separator
 from weblate.utils.change_origin import acting_user_context, capture_change_origin
