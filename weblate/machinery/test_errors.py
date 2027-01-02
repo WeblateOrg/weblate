@@ -58,16 +58,27 @@ class MachineryErrorTest(TestCase):
         DeepLTranslation({}).report_error("Validation", ValueError("Invalid key"))
         self.assertFalse(MachineryError.objects.exists())
 
+    def test_target_languages_are_preserved_in_diagnostics(self) -> None:
+        self.machine.settings["allowed_target_languages"] = ["de", "en"]
+        self.machine.report_error(
+            "Provider failure", ValueError("Permission denied for en to de")
+        )
+        self.assertEqual(
+            MachineryError.objects.get().error,
+            "Provider failure: ValueError: Permission denied for en to de",
+        )
+
     def test_redaction(self) -> None:
         secret = "a secret/with+symbols"  # ruff: ignore[hardcoded-password-string]
         nested = "nested-credential"
         self.machine.settings.update(
             cast("SettingsDict", {"key": secret, "credentials": {"tokens": [nested]}})
         )
-        message = f"Quota exhausted: {secret} {quote(secret, safe='')} {quote_plus(secret)} {nested} https://user:password@[2001:db8::1]/private?key=hidden"  # kingfisher:ignore
+        self.machine.settings["allowed_target_languages"] = ["de", "en"]
+        message = f"Permission denied: {secret} {quote(secret, safe='')} {quote_plus(secret)} {nested} https://user:password@[2001:db8::1]/private?key=hidden"  # kingfisher:ignore
         self.machine.report_error("Provider failure", MachineTranslationError(message))
         error = MachineryError.objects.get().error
-        self.assertIn("Quota exhausted", error)
+        self.assertIn("Permission denied", error)
         self.assertIn("MachineTranslationError", error)
         for value in (
             secret,

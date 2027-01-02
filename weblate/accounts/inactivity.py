@@ -15,10 +15,10 @@ from django.db.models import OuterRef, Q, Subquery
 from django.urls import reverse
 from django.utils.timezone import now
 
-from weblate.accounts.models import AccountActivity
+from weblate.accounts.models import AccountActivity, AuditLog
 from weblate.accounts.notifications import get_notification_emails
 from weblate.accounts.tasks import queue_mails
-from weblate.accounts.utils import remove_user
+from weblate.accounts.utils import RemovalConfirmation, remove_user
 from weblate.auth.bots import InternalBot
 from weblate.auth.models import User
 from weblate.trans.models import Change
@@ -56,7 +56,9 @@ def can_expire_account(user: User, timestamp: datetime) -> bool:
     )
 
 
-def record_account_activity(user: User, *, record: bool = True) -> bool:
+def record_account_activity(
+    user: User, *, record: bool = True, force: bool = False
+) -> bool:
     """Record use and reject an account removed during the locked refresh."""
     if user.is_anonymous or user.is_bot:
         return True
@@ -66,7 +68,7 @@ def record_account_activity(user: User, *, record: bool = True) -> bool:
     ):
         return True
     cache_key = f"account-activity:{user.pk}"
-    if cache.get(cache_key):
+    if not force and cache.get(cache_key):
         return True
 
     with transaction.atomic():
@@ -79,15 +81,15 @@ def record_account_activity(user: User, *, record: bool = True) -> bool:
         state, _created = AccountActivity.objects.get_or_create(user=current)
         last_activity = state.last_activity
         if (
-            state.removal_at is not None
+            force
+            or state.removal_at is not None
             or last_activity is None
             or last_activity <= timestamp - timedelta(seconds=ACTIVITY_REFRESH_SECONDS)
         ):
             last_activity = max(last_activity or timestamp, timestamp)
             state.last_activity = last_activity
-            state.removal_at = None
-            state.reminded = False
-            state.save(update_fields=["last_activity", "removal_at", "reminded"])
+            state.clear_schedule()
+            state.save()
         # A second request might have just updated the database after our cache
         # miss. Expire the cache relative to the stored timestamp in either case.
         timeout = ACTIVITY_REFRESH_SECONDS - int(
@@ -165,9 +167,8 @@ def get_inactive_state(
         if max(last_login, state.last_activity or last_login) <= cutoff:
             return state
     if state.removal_at is not None:
-        state.removal_at = None
-        state.reminded = False
-        state.save(update_fields=["removal_at", "reminded"])
+        state.clear_schedule()
+        state.save()
     return None
 
 
@@ -200,43 +201,70 @@ def check_account(
 
     if state.removal_at is None:
         state.removal_at = timestamp + WARNING_PERIOD
-        state.save()
+        state.reminded = False
+        state.reminder_queued_at = None
     else:
         state.removal_at = timestamp + REMINDER_PERIOD
         state.reminded = True
-        state.save(update_fields=["removal_at", "reminded"])
     # Advance the schedule only after publishing to the best-effort mail queue.
     queue_mails(get_removal_notice(user, state))
+    if state.reminded:
+        state.reminder_queued_at = now()
+    else:
+        state.warning_queued_at = now()
+    state.save()
     return None
 
 
-def confirm_inactive_removal(user: User, cutoff: datetime) -> bool:
+def confirm_inactive_removal(
+    user: User, cutoff: datetime, days: int
+) -> RemovalConfirmation | None:
     """Recheck after the repository flush, within the removal transaction."""
     timestamp = now()
-    state = get_inactive_state(
-        user, change_activity(user.pk).first(), timestamp, cutoff
-    )
+    last_change = change_activity(user.pk).first()
+    state = get_inactive_state(user, last_change, timestamp, cutoff)
     if (
         state is None
         or not state.reminded
         or state.removal_at is None
         or state.removal_at > timestamp
     ):
-        return False
+        return None
     notice = get_removal_notice(user, state, final=True)
 
-    def publish_notice() -> None:
-        queue_mails(notice)
+    def publish_notice(audit: AuditLog) -> None:
+        # Never save() the audit again or recreate an expired entry.
+        queued = False
+        try:
+            queue_mails(notice)
+            queued = True
+        finally:
+            audit.params["inactivity"]["final_queued"] = queued
+            audit.params["inactivity"]["final_attempt_at"] = now().isoformat()
+            AuditLog.objects.filter(pk=audit.pk).update(params=audit.params)
 
-    transaction.on_commit(publish_notice, robust=True)
-    return True
+    return RemovalConfirmation(
+        evidence={
+            "expiry_days": days,
+            "cutoff": cutoff.isoformat(),
+            "last_login": user.last_login and user.last_login.isoformat(),
+            "last_activity": state.last_activity and state.last_activity.isoformat(),
+            "last_change": last_change and last_change.isoformat(),
+            "removal_at": state.removal_at.isoformat(),
+            "warning_queued_at": state.warning_queued_at
+            and state.warning_queued_at.isoformat(),
+            "reminder_queued_at": state.reminder_queued_at
+            and state.reminder_queued_at.isoformat(),
+        },
+        publish_notice=publish_notice,
+    )
 
 
 def check_inactive_accounts() -> None:
     days = account_expiry_days()
     if not days:
         AccountActivity.objects.filter(removal_at__isnull=False).update(
-            removal_at=None, reminded=False
+            **AccountActivity.cleared_schedule()
         )
         return
 
@@ -268,7 +296,9 @@ def check_inactive_accounts() -> None:
                             None,
                             actor=actor,
                             skip_notify=True,
-                            can_remove=partial(confirm_inactive_removal, cutoff=cutoff),
+                            can_remove=partial(
+                                confirm_inactive_removal, cutoff=cutoff, days=days
+                            ),
                         )
             except Exception:
                 report_error(

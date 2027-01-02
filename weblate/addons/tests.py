@@ -1176,6 +1176,28 @@ class DjangoExtractPotFormTest(SimpleTestCase):
                 self.assertIn("excluded_source_directories", form.errors)
 
     @override_settings(LOCALE_FILTER_FILES=False)
+    def test_template_intermediate_cannot_replace_existing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            (source / "page.html").touch()
+            (source / "page.html.py").touch()
+            command = WeblateDjangoMakemessagesCommand()
+            command.domain = "django"
+            command.source_prefix = "."
+            command.excluded_directories = []
+            command.symlinks = False
+            command.ignore_patterns = []
+            command.extensions = {".html"}
+            command.settings_available = False
+            command.locale_paths = [directory]
+            command.default_locale_path = directory
+            command.verbosity = 0
+            with self.assertRaisesRegex(
+                CommandError, "preprocessing path already exists"
+            ):
+                command.find_files(directory)
+
+    @override_settings(LOCALE_FILTER_FILES=False)
     def test_rejects_newline_source_paths(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory)
@@ -1184,6 +1206,7 @@ class DjangoExtractPotFormTest(SimpleTestCase):
             for exclusions in ([], [str(source / "excluded")]):
                 with self.subTest(exclusions=exclusions):
                     command = WeblateDjangoMakemessagesCommand()
+                    command.domain = "django"
                     command.source_prefix = "."
                     command.excluded_directories = exclusions
                     command.symlinks = False
@@ -1556,6 +1579,47 @@ class GettextRepositoryPathValidationTest(SimpleTestCase):
                 "The Meson add-on expects a Meson gettext directory with meson.build and POTFILES or POTFILES.in."
             ],
         )
+
+    def test_django_validates_excluded_file_links(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "page.html.py").symlink_to(root.parent / "outside")
+            component = self.build_fake_component(
+                directory, new_base="locale/django.pot"
+            )
+            addon = self.build_fake_addon(DjangoAddon, component)
+            self.assertFalse(
+                addon.validate_repository_tree(
+                    component, root, excluded_directories=frozenset({"page.html.py"})
+                )
+            )
+
+    def test_django_directory_alias_does_not_hide_unexcluded_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "real" / "nested").mkdir(parents=True)
+            (root / "alias").symlink_to(root / "real")
+            (root / "real" / "nested" / "source.py").symlink_to(root.parent / "outside")
+            component = self.build_fake_component(
+                directory, new_base="locale/django.pot"
+            )
+            addon = self.build_fake_addon(DjangoAddon, component)
+            iterdir = Path.iterdir
+
+            def ordered_entries(path: Path):
+                if path == root:
+                    return iter([root / "real", root / "alias"])
+                return iterdir(path)
+
+            with (
+                patch.object(Path, "iterdir", ordered_entries),
+                patch.object(
+                    addon,
+                    "get_excluded_source_directories",
+                    return_value=["alias/nested"],
+                ),
+            ):
+                self.assertFalse(addon.validate_django_repository_tree(component, root))
 
     def test_django_execute_update_rejects_source_symlink_outside_repository(
         self,
@@ -10696,6 +10760,71 @@ class TestRemoval(ComponentTestCase):
 
 
 class AutoTranslateAddonTest(ComponentTestCase):
+    def test_source_edit_retranslates_previously_automatic_translation(self) -> None:
+        self.make_manager()
+        component = self.create_json_mono(name="SourceEdit", project=self.project)
+        translation = component.translation_set.get(language_code="cs")
+        unit = translation.unit_set.get(context="hello")
+        source_unit = unit.source_unit
+        new_source = "Updated source"
+        with self.captureOnCommitCallbacks(execute=True):
+            unit.translate(
+                self.user,
+                "Old translation",
+                STATE_TRANSLATED,
+                change_action=ActionEvents.AUTO,
+            )
+        unit.refresh_from_db()
+        self.assertTrue(unit.automatically_translated)
+        addon = AutoTranslateAddon.create(
+            acting_user=self.user,
+            project=self.project,
+            run=False,
+            configuration={
+                "q": "state:needs-rewriting",
+                "auto_source": "mt",
+                "engines": ["weblate-translation-memory"],
+                "mode": "translate",
+            },
+        )
+        memory = Memory.objects.create(
+            source_language=component.source_language,
+            target_language=translation.language,
+            source=new_source,
+            target="New translation",
+            origin="test",
+            status=Memory.STATUS_ACTIVE,
+        )
+        MemoryScope.objects.create(
+            memory=memory, scope=MemoryScope.SCOPE_USER, user=addon.user
+        )
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        with (
+            patch.object(
+                AutoTranslateAddon,
+                "trigger_autotranslate",
+                autospec=True,
+                side_effect=AutoTranslateAddon.trigger_autotranslate,
+            ) as trigger,
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = client.post(
+                reverse("api:unit-source", kwargs={"pk": source_unit.pk}),
+                {"source": [new_source], "content_hash": source_unit.content_hash},
+                format="json",
+            )
+        self.assertEqual(response.status_code, 200, response.data)
+        queued_units = [
+            unit_id
+            for call in trigger.call_args_list
+            for unit_id in call.kwargs["unit_ids"]
+        ]
+        self.assertEqual(queued_units.count(unit.pk), 1)
+        unit.refresh_from_db()
+        self.assertEqual(unit.state, STATE_TRANSLATED)
+        self.assertEqual(unit.target, memory.target)
+
     def test_screenshot_change_event_scopes_strings(self) -> None:
         addon = AutoTranslateAddon.create(
             acting_user=get_test_actor(self),

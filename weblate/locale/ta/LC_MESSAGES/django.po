@@ -4,7 +4,7 @@
 # தமிழ்நேரம் <anishprabu.t@gmail.com>, 2024, 2025.
 # GitHub webhook <noreply-webhook-github@weblate.org>, 2025, 2026.
 # தமிழ்நேரம் <tamilneram247@gmail.com>, 2025, 2026.
-# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026.
+# Automatic translation add-on <noreply-addon-autotranslate@weblate.org>, 2026, 2027.
 # GitHub webhook <noreply-webhook-github-integration@weblate.org>, 2026.
 # Rajkumar Ramadoss <lionrajkumar@gmail.com>, 2026.
 # Alagirisamy Rengaraj <radhaalagirisamy@gmail.com>, 2026.
@@ -14,10 +14,10 @@ msgstr ""
 "Project-Id-Version: Weblate 5.16.1\n"
 "Report-Msgid-Bugs-To: https://hosted.weblate.org/projects/weblate/"
 "application/\n"
-"POT-Creation-Date: 2026-12-24 18:34-0600\n"
-"PO-Revision-Date: 2026-12-25 06:42+0000\n"
-"Last-Translator: Alagirisamy Rengaraj "
-"<ahalyachinnasamy1967@users.noreply.hosted.weblate.org>\n"
+"POT-Creation-Date: 2026-12-31 18:43-0600\n"
+"PO-Revision-Date: 2027-01-01 03:05+0000\n"
+"Last-Translator: Automatic translation add-on <noreply-addon-"
+"autotranslate@weblate.org>\n"
 "Language-Team: Tamil <https://hosted.weblate.org/projects/weblate/"
 "application/ta/>\n"
 "Language: ta\n"
@@ -514,6 +514,14 @@ msgstr "கடவுச்சொல் மீட்டமைப்பு உற�
 #, python-brace-format
 msgid "Configured sign in using {method} ({name})."
 msgstr "{method} ({name}) ஐப் பயன்படுத்தி கட்டமைக்கப்பட்ட உள்நுழைவு."
+
+#. Translators: Audit log entry
+msgid "Signed out another session."
+msgstr ""
+
+#. Translators: Audit log entry
+msgid "Signed out all other sessions."
+msgstr ""
 
 #. Translators: Audit log entry
 #, python-brace-format
@@ -1655,6 +1663,16 @@ msgstr "சரத்தை %d கூறுக்கு பரப்ப முட
 #| msgid "Your profile has been updated."
 msgid "Your settings have been imported."
 msgstr "உங்கள் சுயவிவர மேம்படுத்தப்பட்டது."
+
+#, fuzzy
+#| msgid "All repositories have been cleaned up."
+msgid "All other sessions have been signed out."
+msgstr "அனைத்து களஞ்சியங்களும் தூய்மை செய்யப்பட்டுள்ளன."
+
+#, fuzzy
+#| msgid "The translation has been removed."
+msgid "The session has been signed out."
+msgstr "மொழிபெயர்ப்பு அகற்றப்பட்டது."
 
 msgid "Could not remove user identity"
 msgstr "பயனர் அடையாளத்தை அகற்ற முடியவில்லை"
@@ -7328,6 +7346,9 @@ msgstr "மொழிகளின் வரம்பு"
 msgid "Enter a valid language code."
 msgstr "மீண்டும் மொழி குறியீடு"
 
+msgid "Remove the language from components and settings before deleting it."
+msgstr ""
+
 msgid "Language name"
 msgstr "மொழி பெயர்"
 
@@ -8516,6 +8537,10 @@ msgstr "திட்ட பெயர்"
 msgctxt "Translation memory scope"
 msgid "Personal file"
 msgstr "தனிப்பட்ட செய்தி"
+
+#, python-format
+msgid "Translation memory entries exceed the maximum allowed size of %d bytes."
+msgstr ""
 
 #, python-format
 msgid "Unsupported file extension: %s"
@@ -9787,6 +9812,48 @@ msgstr "கணக்கை அகற்று"
 msgid "Add sign-in method"
 msgstr ""
 
+#, fuzzy
+#| msgid "Activate"
+msgid "Active sessions"
+msgstr "செயல்படுத்த"
+
+#, fuzzy
+#| msgid "Browse discovery"
+msgid "Browser and device"
+msgstr "கண்டுபிடிப்பு உலாவுக"
+
+msgid "IP address"
+msgstr "ip விலாசம்"
+
+#, fuzzy
+#| msgid "Sign in"
+msgid "Signed in"
+msgstr "உள்நுழைக"
+
+#, fuzzy
+#| msgid "Account activity"
+msgid "Last activity"
+msgstr "கணக்கு செயல்பாடு"
+
+msgid "Unknown"
+msgstr "தெரியவில்லை"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "OpenID Connect only"
+msgstr "கணக்கை அகற்று"
+
+#, fuzzy
+#| msgid "Current links"
+msgid "Current session"
+msgstr "தற்போதைய இணைப்புகள்"
+
+msgid "Sign out"
+msgstr "வெளியேறு"
+
+msgid "Sign out all other sessions"
+msgstr ""
+
 msgid "API access"
 msgstr "பநிஇ அணுகல்"
 
@@ -9864,9 +9931,6 @@ msgstr "தணிக்கை பதிவு"
 
 msgid "When"
 msgstr "எப்பொழுது"
-
-msgid "IP address"
-msgstr "ip விலாசம்"
 
 msgid "User agent"
 msgstr "பயனர் முகவர்"
@@ -11111,9 +11175,6 @@ msgstr "பட்டியலிடல் கண்ணோட்டம்"
 
 msgid "Translation memory"
 msgstr "மொழிபெயர்ப்பு நினைவகம்"
-
-msgid "Sign out"
-msgstr "வெளியேறு"
 
 msgid "Help"
 msgstr "உதவி"
@@ -14344,6 +14405,21 @@ msgstr "தனிப்பட்ட விசையைப் பதிவிற�
 msgid "The private key is needed to access the remote backup repository."
 msgstr "தொலைதூர காப்புப்பிரதி களஞ்சியத்தை அணுக தனிப்பட்ட விசை தேவை."
 
+#, fuzzy
+#| msgid "Language name"
+msgid "Management menu"
+msgstr "மொழி பெயர்"
+
+#, fuzzy
+#| msgid "Manage"
+msgid "Management"
+msgstr "நிர்வகிக்கவும்"
+
+#, fuzzy, python-format
+#| msgid "Toggle navigation"
+msgid "Toggle %(label)s navigation"
+msgstr "வழிசெலுத்தலை மாற்றவும்"
+
 msgid "SSH keys"
 msgstr "பாஓடு விசைகள்"
 
@@ -16386,6 +16462,11 @@ msgstr "திட்டம் %(project)s"
 msgid "Watch component %(component)s"
 msgstr "கண்காணிப்பு கூறு %(component)s"
 
+#, fuzzy
+#| msgid "Contribute to Weblate"
+msgid "Sign in to Weblate"
+msgstr "வலைபெயர்ப்புக்கு பங்களிக்கவும்"
+
 msgid ""
 "You are about to continue resetting the password for your Weblate account."
 msgstr ""
@@ -16859,6 +16940,16 @@ msgid ""
 "requests."
 msgstr ""
 
+#, fuzzy
+#| msgid "Back to account settings"
+msgid "Manage GitLab connections"
+msgstr "கணக்கு அமைப்புகளுக்குத் திரும்பு"
+
+msgid ""
+"Ask a workspace administrator to check the GitLab connection, renew access, "
+"and refresh the repository list."
+msgstr ""
+
 msgid ""
 "This glossary has no remote repository, and ‘Manage strings’ is disabled. "
 "You cannot add glossary terms directly in Weblate, and terminology entries "
@@ -17275,6 +17366,9 @@ msgid "Start from scratch"
 msgstr "மீண்டும் முதலில் இருந்து துவங்கு"
 
 msgid "From GitHub"
+msgstr ""
+
+msgid "From GitLab"
 msgstr ""
 
 msgid "Create component"
@@ -18301,6 +18395,13 @@ msgid "Connected accounts"
 msgstr "கணக்கை அகற்று"
 
 #, fuzzy
+#| msgctxt "Label on donate page"
+#| msgid "GitHub star"
+#| msgid_plural "GitHub stars"
+msgid "GitLab host"
+msgstr "அறிவிலிமையம் விண்மீன்"
+
+#, fuzzy
 #| msgid "Provider"
 msgid "Provider ID"
 msgstr "வழங்குநர்"
@@ -18313,6 +18414,11 @@ msgstr "களஞ்சியங்கள்"
 msgid "No connected accounts yet."
 msgstr "கணக்கை அகற்று"
 
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Create a workspace before connecting a GitLab account."
+msgstr "நிலுவையில் உள்ள அழைப்புகள்"
+
 msgid "Create a workspace before connecting a GitHub account."
 msgstr ""
 
@@ -18320,6 +18426,11 @@ msgid ""
 "A site administrator needs to register a GitHub App for this host before an "
 "account can be connected."
 msgstr ""
+
+#, fuzzy
+#| msgid "Pending invitations"
+msgid "Choose a workspace to connect a GitLab account"
+msgstr "நிலுவையில் உள்ள அழைப்புகள்"
 
 #, python-format
 msgid "Choose a workspace to connect on %(hostname)s"
@@ -18398,6 +18509,11 @@ msgstr ""
 msgid "Install on %(hostname)s"
 msgstr "%(project_name)s க்கு அழைப்பு"
 
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connected GitLab account: %(login)s"
+msgstr "இந்த கணக்கை நீக்கு"
+
 #, python-format
 msgid "Connected GitHub account: %(login)s"
 msgstr ""
@@ -18421,6 +18537,9 @@ msgstr ""
 msgid "GitHub installation ID"
 msgstr "அறிவிலிமையம் விண்மீன்"
 
+msgid "Access"
+msgstr "அணுகல்"
+
 #, fuzzy
 #| msgid "Repository outdated."
 msgid "Repositories updated"
@@ -18436,10 +18555,10 @@ msgstr "களஞ்சியங்கள்"
 msgid "Visibility"
 msgstr "தெரிவுநிலை மாற்றப்பட்டது"
 
-#, fuzzy
-#| msgid "Report"
-msgid "Import"
-msgstr "அறிக்கை"
+msgid ""
+"No repositories found. Refresh the repository list to fetch projects from "
+"GitLab."
+msgstr ""
 
 msgid ""
 "No repositories found. Click 'Refresh repositories' to fetch the list from "
@@ -18452,9 +18571,9 @@ msgid "Weblate GitHub Apps"
 msgstr "வலைபெயர்ப்பு நிலை"
 
 msgid ""
-"No code-hosting app is registered yet. Use the button above to create one "
-"with the right permissions and webhook URL already filled in — Weblate will "
-"store the credentials automatically once GitHub redirects back."
+"No GitHub app is registered yet. Use the button above to create one with the "
+"right permissions and webhook URL already filled in — Weblate will store the "
+"credentials automatically once GitHub redirects back."
 msgstr ""
 
 msgid ""
@@ -18465,47 +18584,8 @@ msgstr ""
 
 #, fuzzy
 #| msgid "No authenticator apps registered yet."
-msgid "No code-hosting app is registered yet."
+msgid "No GitHub app is registered yet."
 msgstr "அங்கீகார பயன்பாடுகள் இதுவரை பதிவு செய்யப்படவில்லை."
-
-#, fuzzy
-#| msgid "Remove"
-msgid "Remove app"
-msgstr "அகற்று"
-
-#, fuzzy
-#| msgid "Remove my account"
-msgid "Remove connected accounts first."
-msgstr "எனது கணக்கை அகற்று"
-
-msgid "App ID"
-msgstr ""
-
-msgid "Remove Weblate GitHub App?"
-msgstr ""
-
-#, python-format
-msgid ""
-"This deletes the stored credentials for the <code>%(slug)s</code> App on "
-"<code>%(host)s</code>."
-msgstr ""
-
-msgid ""
-"The App itself stays installed on GitHub. Delete it from GitHub separately "
-"if you no longer need it."
-msgstr ""
-
-#, fuzzy, python-format
-#| msgid "Remove account"
-msgid "One connected account"
-msgid_plural "%(count)s connected accounts"
-msgstr[0] "கணக்கை அகற்று"
-msgstr[1] "கணக்கை அகற்று"
-
-#, fuzzy
-#| msgid "Hosting translations"
-msgid "View connections"
-msgstr "ஓச்டிங் மொழிபெயர்ப்புகள்"
 
 #, fuzzy
 #| msgid "View all alerts"
@@ -18513,52 +18593,27 @@ msgid "View all connections"
 msgstr "எல்லா விழிப்பூட்டல்களையும் காண்க"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "From connected account"
-msgstr "கணக்கை அகற்று"
+#| msgid "Authentication"
+msgid "GitLab applications"
+msgstr "அங்கீகார"
 
 #, fuzzy
-#| msgid "Remove account"
-msgid "Import from connected account"
-msgstr "கணக்கை அகற்று"
+#| msgid "Authentication"
+msgid "Register GitLab application"
+msgstr "அங்கீகார"
 
-msgid ""
-"Select a project with a workspace before connecting an account. Code-hosting "
-"accounts are connected to workspaces."
-msgstr ""
-
-msgid "Refresh"
+msgid "Connect a group or personal account to import repositories from GitLab."
 msgstr ""
 
 #, fuzzy
-#| msgid "Remove my account"
-msgid "Repositories from these accounts"
-msgstr "எனது கணக்கை அகற்று"
-
-msgid ""
-"Select a repository to import. This will pre-fill the component creation "
-"form with the repository URL and branch."
-msgstr ""
-
-msgid "No repositories available from connected accounts."
-msgstr ""
-
-msgid ""
-"Install the Weblate GitHub app to connect an organization or user account."
-msgstr ""
-
-msgid "Ask a workspace owner to connect a GitHub account."
-msgstr ""
+#| msgid "No authenticator apps registered yet."
+msgid "No GitLab application is registered yet."
+msgstr "அங்கீகார பயன்பாடுகள் இதுவரை பதிவு செய்யப்படவில்லை."
 
 #, fuzzy
-#| msgid "Total number of entries in this Weblate instance"
-msgid "Weblate GitHub app is not registered on this Weblate instance."
-msgstr "இந்த வலைபெயர்ப்பு நிகழ்வில் உள்ளீடுகளின் மொத்த எண்ணிக்கை"
-
-#, fuzzy
-#| msgid "Push the repository"
-msgid "Try refreshing the repository list."
-msgstr "களஞ்சியத்தை தள்ளுங்கள்"
+#| msgid "View all alerts"
+msgid "View all GitLab connections"
+msgstr "எல்லா விழிப்பூட்டல்களையும் காண்க"
 
 #, fuzzy, python-format
 #| msgid "Weblate status"
@@ -18646,23 +18701,129 @@ msgid "Migrate all eligible components across workspaces"
 msgstr "தற்போதைய திட்டத்தில் உள்ள அனைத்து கூறுகளும்"
 
 #, fuzzy
+#| msgid "Delete this account"
+msgid "Connect GitLab account"
+msgstr "இந்த கணக்கை நீக்கு"
+
+#, fuzzy, python-format
+#| msgid "Delete this account"
+msgid "Connect GitLab to %(name)s"
+msgstr "இந்த கணக்கை நீக்கு"
+
+msgid ""
+"Weblate requests Developer access to the selected group and its subgroups. "
+"If group tokens are unavailable or you select your personal namespace, "
+"Weblate stores your OAuth credentials. Pushes and merge requests then act as "
+"you and depend on your continued access."
+msgstr ""
+
+#, fuzzy
+#| msgid "Label name"
+msgid "GitLab namespace"
+msgstr "சிட்டை பெயர்"
+
+#, fuzzy
+#| msgid "No invitations were created."
+msgid "Choose a namespace"
+msgstr "அழைப்பிதழ்கள் எதுவும் உருவாக்கப்படவில்லை."
+
+#, python-format
+msgid "Personal namespace (%(username)s)"
+msgstr ""
+
+#, fuzzy
+#| msgid "Connectivity"
+msgid "Connect"
+msgstr "இணைப்பு"
+
+msgid "GitLab"
+msgstr "அறிவிலிஆய்வு"
+
+#, fuzzy
+#| msgid "Delete this account"
+msgid "Register or update GitLab application"
+msgstr "இந்த கணக்கை நீக்கு"
+
+msgid ""
+"Create a confidential OAuth application with api and write_repository scopes "
+"and this redirect URI."
+msgstr ""
+
+msgid ""
+"Trusted instance applications skip consent. After rotating the secret, "
+"update it here. Deleting the application revokes its grants."
+msgstr ""
+
+#, fuzzy
 #| msgid "Pending invitations"
 msgid "Choose a workspace for code-hosting connections"
 msgstr "நிலுவையில் உள்ள அழைப்புகள்"
 
 #, fuzzy
+#| msgid "Remove account"
+msgid "From connected account"
+msgstr "கணக்கை அகற்று"
+
+#, fuzzy
+#| msgid "Remove account"
+msgid "Import from connected account"
+msgstr "கணக்கை அகற்று"
+
+msgid ""
+"Select a project with a workspace before connecting an account. Code-hosting "
+"accounts are connected to workspaces."
+msgstr ""
+
+#, fuzzy
 #| msgid "Remove my account"
-msgid "Remove connected account?"
+msgid "Repositories from these accounts"
 msgstr "எனது கணக்கை அகற்று"
 
-#, python-format
-msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgid ""
+"Select a repository to import. This will pre-fill the component creation "
+"form with the repository URL and branch."
 msgstr ""
 
 msgid ""
-"If no other Weblate workspace uses this connection, the Weblate GitHub App "
-"will also be uninstalled from GitHub. Reconnecting it then requires "
-"installing the app on GitHub again."
+"On first import, a workspace administrator can register a push webhook. "
+"GitLab may ask for authorization again."
+msgstr ""
+
+msgid "No repositories available from connected accounts."
+msgstr ""
+
+msgid "A site administrator needs to register a GitLab application first."
+msgstr ""
+
+msgid "Connect a GitLab group or personal account to import repositories."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitLab account."
+msgstr ""
+
+msgid ""
+"Install the Weblate GitHub app to connect an organization or user account."
+msgstr ""
+
+msgid "Ask a workspace owner to connect a GitHub account."
+msgstr ""
+
+#, fuzzy
+#| msgid "Total number of entries in this Weblate instance"
+msgid "Weblate GitHub app is not registered on this Weblate instance."
+msgstr "இந்த வலைபெயர்ப்பு நிகழ்வில் உள்ளீடுகளின் மொத்த எண்ணிக்கை"
+
+#, fuzzy
+#| msgid "Push the repository"
+msgid "Try refreshing the repository list."
+msgstr "களஞ்சியத்தை தள்ளுங்கள்"
+
+#, fuzzy
+#| msgid "Disconnect"
+msgid "Reconnect"
+msgstr "துண்டிக்கவும்"
+
+msgid "Refresh"
 msgstr ""
 
 #, fuzzy, python-format
@@ -18682,6 +18843,102 @@ msgstr[0] "%(count)s கருத்து"
 msgstr[1] "%(count)s கருத்துக்கள்"
 
 #, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected account?"
+msgstr "எனது கணக்கை அகற்று"
+
+#, python-format
+msgid "This removes the connected account <code>%(login)s</code> from Weblate."
+msgstr ""
+
+msgid ""
+"Weblate removes registered webhooks and revokes access. Existing components "
+"keep their repository settings."
+msgstr ""
+
+msgid "Authorize Weblate as a GitLab group Owner to remove the group token."
+msgstr ""
+
+msgid ""
+"If no other Weblate workspace uses this connection, the Weblate GitHub App "
+"will also be uninstalled from GitHub. Reconnecting it then requires "
+"installing the app on GitHub again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove"
+msgid "Remove app"
+msgstr "அகற்று"
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected accounts first."
+msgstr "எனது கணக்கை அகற்று"
+
+msgid "App ID"
+msgstr ""
+
+#, fuzzy
+#| msgid "Remove invitation"
+msgid "Remove GitLab application?"
+msgstr "அழைப்பை அகற்று"
+
+msgid "Remove Weblate GitHub App?"
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for %(host)s. The OAuth application "
+"remains on GitLab."
+msgstr ""
+
+#, python-format
+msgid ""
+"This deletes the stored credentials for the <code>%(slug)s</code> App on "
+"<code>%(host)s</code>."
+msgstr ""
+
+msgid ""
+"The App itself stays installed on GitHub. Delete it from GitHub separately "
+"if you no longer need it."
+msgstr ""
+
+#, fuzzy, python-format
+#| msgid "Remove account"
+msgid "One connected account"
+msgid_plural "%(count)s connected accounts"
+msgstr[0] "கணக்கை அகற்று"
+msgstr[1] "கணக்கை அகற்று"
+
+#, fuzzy
+#| msgid "Hosting translations"
+msgid "View connections"
+msgstr "ஓச்டிங் மொழிபெயர்ப்புகள்"
+
+#, fuzzy
+#| msgid "Update frequency"
+msgid "Update credentials"
+msgstr "புதுப்பிப்பு அதிர்வெண்"
+
+msgid "Internal"
+msgstr ""
+
+#, fuzzy
+#| msgid "Report"
+msgid "Import"
+msgstr "அறிக்கை"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "Webhook registered"
+msgstr "இன்னும் அளவிடப்படவில்லை"
+
+#, fuzzy
+#| msgid "Not yet measured"
+msgid "No webhook registered"
+msgstr "இன்னும் அளவிடப்படவில்லை"
+
+#, fuzzy
 #| msgid "Add new user"
 msgid "Find a workspace"
 msgstr "புதிய பயனரைச் சேர்க்கவும்"
@@ -18695,14 +18952,19 @@ msgid "A site administrator needs to register a code-hosting app first."
 msgstr ""
 
 msgid ""
-"Use connected accounts to import repositories and migrate existing "
-"components."
+"Use connected accounts to import repositories. You can also migrate existing "
+"components to the GitHub App."
 msgstr ""
 
 #, fuzzy
 #| msgid "Restricted component"
 msgid "Migrate all eligible components"
 msgstr "தடைசெய்யப்பட்ட கூறு"
+
+#, fuzzy
+#| msgid "Show components with linked repositories"
+msgid "Use a connected GitLab account to import repositories."
+msgstr "இணைக்கப்பட்ட களஞ்சியங்களுடன் கூறுகளைக் காட்டு"
 
 #, fuzzy
 #| msgid "Hosting translations"
@@ -18719,6 +18981,12 @@ msgid ""
 "Code-hosting app credentials are not registered for %(hostname)s. Existing "
 "connected accounts can be removed, but new accounts cannot be connected "
 "until a site administrator registers the app again."
+msgstr ""
+
+msgid "Pushes and merge requests use the connected user’s access."
+msgstr ""
+
+msgid "Connect the group again to try upgrading to a group token."
 msgstr ""
 
 msgid "Invitations"
@@ -18820,6 +19088,11 @@ msgstr ""
 
 msgid "A workspace associated with billing cannot be removed."
 msgstr ""
+
+#, fuzzy
+#| msgid "Remove my account"
+msgid "Remove connected GitLab accounts before removing this workspace."
+msgstr "எனது கணக்கை அகற்று"
 
 #, fuzzy
 #| msgid "I understand the consequences, delete this translation"
@@ -19834,6 +20107,11 @@ msgstr "கோப்பு முகமூடி போட்டிகள் இ
 msgid "Inexistent files."
 msgstr "எளிதான கோப்புகள்."
 
+#, fuzzy
+#| msgid "This translation needs editing."
+msgid "The GitLab connection needs attention."
+msgstr "இந்த மொழிபெயர்ப்புக்கு திருத்தம் தேவை."
+
 msgid "This component can be migrated to the Weblate GitHub App integration."
 msgstr ""
 
@@ -20243,6 +20521,11 @@ msgid ""
 "preview."
 msgstr ""
 
+#, fuzzy
+#| msgid "You do not have permission to accept suggestions."
+msgid "You cannot use GitLab connections in this workspace."
+msgstr "பரிந்துரைகளை ஏற்க உங்களுக்கு இசைவு இல்லை."
+
 msgid "You cannot use GitHub App installations in this workspace."
 msgstr ""
 
@@ -20488,6 +20771,10 @@ msgstr "கண்டுபிடிப்பு கட்டமைப்பு"
 #| msgid "Could not render template: {}"
 msgid "Could not render %(setting)s template: %(error)s"
 msgstr "வார்ப்புருவை வழங்க முடியவில்லை: {}"
+
+msgid ""
+"Component discovery stopped because matching repository paths took too long."
+msgstr ""
 
 msgid ""
 "Component discovery stopped because the repository contains too many paths."
@@ -21515,9 +21802,6 @@ msgstr ""
 "அங்கீகரிக்கப்பட்ட மட்டும் உறுதி கொள்கைக்கு மொழிபெயர்ப்பு மதிப்பாய்வுகள் தேவை. மொழிபெயர்ப்பு "
 "மதிப்புரைகளை முடக்குவதற்கு முன், வேறு உறுதி கொள்கையைத் தேர்வு செய்யவும்."
 
-msgid "Access"
-msgstr "அணுகல்"
-
 #, fuzzy
 #| msgid ""
 #| "Uses and contributes to the pool of shared translations between projects."
@@ -21638,6 +21922,11 @@ msgid ""
 msgstr ""
 "வாக்கியம் எந்த மாற்றமும் இல்லாமல் மூல மொழியில் அப்படியே இருக்க வேண்டுமானால், இந்த "
 "விருப்பத்தைக் குறிக்கவும்."
+
+msgid ""
+"A glossary entry cannot be both untranslatable and forbidden in the same "
+"language."
+msgstr ""
 
 #, fuzzy
 #| msgid "Invalid suggestion!"
@@ -23523,11 +23812,6 @@ msgid ""
 "saving."
 msgstr ""
 
-msgid ""
-"A glossary entry cannot be both untranslatable and forbidden in the same "
-"language."
-msgstr ""
-
 #, fuzzy
 #| msgid "Unmark as untranslatable"
 msgid "Unmark as untranslatable for all languages"
@@ -24255,9 +24539,6 @@ msgstr ""
 msgid "All languages have been added, updates of translations are in progress."
 msgstr ""
 "எல்லா மொழிகளும் சேர்க்கப்பட்டுள்ளன, மொழிபெயர்ப்புகளின் புதுப்பிப்புகள் நடந்து வருகின்றன."
-
-msgid "User not found."
-msgstr "பயனர் கிடைக்கவில்லை."
 
 msgid "You do not have permission to accept suggestions."
 msgstr "பரிந்துரைகளை ஏற்க உங்களுக்கு இசைவு இல்லை."
@@ -25849,6 +26130,11 @@ msgid ""
 "address."
 msgstr ""
 
+#, fuzzy
+#| msgid "ZIP file containing translations"
+msgid "The ZIP file contains too much data after unpacking."
+msgstr "மொழிபெயர்ப்புகளைக் கொண்ட சுருக்கு கோப்பு"
+
 #, fuzzy, python-brace-format
 #| msgid "ZIP file containing project backup"
 msgid "ZIP file contains invalid path: {path}"
@@ -26283,6 +26569,20 @@ msgid ""
 "App on the GitHub Marketplace."
 msgstr ""
 
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "Application ID"
+msgstr "பயன்பாட்டு அடிப்படை முகவரி"
+
+msgid "Secret"
+msgstr "மறைபொருள்"
+
+#, fuzzy
+#| msgid "Repeated language code"
+msgid "Enter a valid GitLab host."
+msgstr "மீண்டும் மொழி குறியீடு"
+
 msgid "This will force push changes to the upstream repository."
 msgstr "இது மேலோடை களஞ்சியத்தில் மாற்றங்களை கட்டாயப்படுத்தும்."
 
@@ -26413,6 +26713,104 @@ msgid ""
 "Repository is not available from a connected GitHub account for this "
 "workspace."
 msgstr ""
+
+msgid "Group access token"
+msgstr ""
+
+#, fuzzy
+#| msgid "Personal API key"
+msgid "Personal OAuth access"
+msgstr "தனிப்பட்ட பநிஇ விசை"
+
+#, fuzzy
+#| msgid "Activation token"
+msgid "Reauthorization required"
+msgstr "செயல்படுத்தல் குறிஅடையாளம்"
+
+#, fuzzy
+#| msgid "Revoke access"
+msgid "Revoked"
+msgstr "அணுகலை நீக்கறல்"
+
+#, fuzzy
+#| msgid "Weblate administration"
+msgid "GitLab (via Weblate integration)"
+msgstr "வலைபெயர்ப்பு நிர்வாகம்"
+
+msgid "Connect this GitLab repository to the project workspace first."
+msgstr ""
+
+#, fuzzy
+#| msgctxt "Automatic suggestion service configuration"
+#| msgid "Application base URL"
+msgid "GitLab application saved."
+msgstr "பயன்பாட்டு அடிப்படை முகவரி"
+
+#, fuzzy
+#| msgctxt "Notification name"
+#| msgid "New translation component was created"
+msgid "GitLab application credentials removed."
+msgstr "புதிய மொழிபெயர்ப்பு கூறு உருவாக்கப்பட்டது"
+
+#, fuzzy
+#| msgid "Authentication cancelled."
+msgid "GitLab authorization was cancelled."
+msgstr "ஏற்பு ரத்து செய்யப்பட்டது."
+
+msgid ""
+"GitLab authorization failed. Check the application settings and try again."
+msgstr ""
+
+msgid "This integration requires GitLab 19.1 or later."
+msgstr ""
+
+#, fuzzy
+#| msgid "Confirm account removal"
+msgid "GitLab account removed."
+msgstr "கணக்கு அகற்றுவதை உறுதிப்படுத்தவும்"
+
+#, fuzzy
+#| msgid "Rescan all translation files in the Weblate repository"
+msgid ""
+"Could not complete the GitLab connection. Check access and refresh the "
+"repository list."
+msgstr "வலைபெயர்ப்பு களஞ்சியத்தில் உள்ள அனைத்து மொழிபெயர்ப்பு கோப்புகளையும் மீட்டமைக்கவும்"
+
+#, fuzzy
+#| msgid "This string seems to already exist."
+msgid "This GitLab connection already exists."
+msgstr "இந்த சரம் ஏற்கனவே இருப்பதாக தெரிகிறது."
+
+#, fuzzy
+#| msgid "This account is inactive."
+msgid "GitLab account connected."
+msgstr "இந்தக் கணக்கு செயலற்ற நிலையில் உள்ளது."
+
+#, fuzzy
+#| msgid "Could not resolve the URL domain: {}"
+msgid "Could not retrieve the GitLab bot username."
+msgstr "முகவரி டொமைனைத் தீர்க்க முடியவில்லை: {}"
+
+msgid ""
+"Could not load GitLab repositories. Check access and refresh the repository "
+"list."
+msgstr ""
+
+msgid "GitLab could not create the webhook. Periodic updates remain available."
+msgstr ""
+
+msgid "Reconnect GitLab to renew access."
+msgstr ""
+
+msgid ""
+"GitLab could not complete the operation. Check your permissions and try "
+"again."
+msgstr ""
+
+#, fuzzy
+#| msgid "Repository rebased"
+msgid "Repository list refreshed."
+msgstr "களஞ்சியம் மீண்டும் செய்யப்பட்டது"
 
 msgid "This will push changes to the upstream Mercurial repository."
 msgstr "இது மேலோடை மெர்குரியல் களஞ்சியத்தில் மாற்றங்களைத் தூண்டும்."
@@ -27279,6 +27677,16 @@ msgid "Weblate status"
 msgstr "வலைபெயர்ப்பு நிலை"
 
 #, fuzzy
+#| msgid "Generate"
+msgid "General"
+msgstr "உருவாக்கு"
+
+#, fuzzy
+#| msgid "Repository maintenance"
+msgid "Maintenance"
+msgstr "களஞ்சிய பராமரிப்பு"
+
+#, fuzzy
 #| msgid ""
 #| "Please change SITE_TITLE in settings to make your Weblate easy to "
 #| "recognize in discover."
@@ -27505,6 +27913,9 @@ msgstr ""
 #| msgid "Source has been removed."
 msgid "The workspace has been removed."
 msgstr "சான்று அகற்றப்பட்டுள்ளது."
+
+#~ msgid "User not found."
+#~ msgstr "பயனர் கிடைக்கவில்லை."
 
 #~ msgid ""
 #~ "Use Django template syntax. This template must include {{ component }}."
@@ -28077,9 +28488,6 @@ msgstr "சான்று அகற்றப்பட்டுள்ளது."
 #~ "அனைத்து களஞ்சியங்களும் மீட்டமைக்கப்பட்டுள்ளன, மொழிபெயர்ப்புகளின் புதுப்பிப்புகள் நடந்து "
 #~ "வருகின்றன."
 
-#~ msgid "All repositories have been cleaned up."
-#~ msgstr "அனைத்து களஞ்சியங்களும் தூய்மை செய்யப்பட்டுள்ளன."
-
 #, fuzzy
 #~| msgid "All repositories have been cleaned up."
 #~ msgid "Accessible repositories have been cleaned up."
@@ -28368,9 +28776,6 @@ msgstr "சான்று அகற்றப்பட்டுள்ளது."
 #~ msgid "User %s was removed as a billing admin."
 #~ msgstr "பயனர் %s பட்டியலிடல் நிர்வாகியாக நீக்கப்பட்டார்."
 
-#~ msgid "Revoke access"
-#~ msgstr "அணுகலை நீக்கறல்"
-
 #~ msgid "Add admin"
 #~ msgstr "நிர்வாகியைச் சேர்க்கவும்"
 
@@ -28619,9 +29024,6 @@ msgstr "சான்று அகற்றப்பட்டுள்ளது."
 #~ msgid_plural "%(count)s hours from now"
 #~ msgstr[0] "இப்போதிலிருந்து %(count)s மணிநேரம்"
 #~ msgstr[1] "இப்போதிலிருந்து %(count)s மணிநேரங்கள்"
-
-#~ msgid "Secret"
-#~ msgstr "மறைபொருள்"
 
 #~ msgid "A Base64 encoded string"
 #~ msgstr "ஒரு BASE64 குறியிடப்பட்ட சரம்"

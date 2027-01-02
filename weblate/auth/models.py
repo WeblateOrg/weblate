@@ -1412,8 +1412,7 @@ class User(AbstractBaseUser):
                 if email_changed:
                     activity_fields = {
                         "last_activity": timezone.now(),
-                        "removal_at": None,
-                        "reminded": False,
+                        **AccountActivity.cleared_schedule(),
                     }
                     activity_states = AccountActivity.objects.using(using)
                     if account_expiry_days():
@@ -1835,9 +1834,10 @@ class User(AbstractBaseUser):
             .values_list("pk", flat=True)
         )
 
-    @cached_property
-    def administered_group_ids(self):
-        return set(self.administered_group_set.values_list("id", flat=True))
+    def effective_administered_groups(self):
+        """Suspend legacy conflicting grants until a manager resolves them."""
+        limited = self.team_memberships.filter(limit_languages__isnull=False)
+        return self.administered_group_set.exclude(pk__in=limited.values("group_id"))
 
     @cached_property
     def cached_memberships(self) -> list[CachedPermissionMembership]:
@@ -2922,7 +2922,7 @@ class InvitationUserMismatchError(InvitationError):
 
 
 class InvitationBlockedAdminError(InvitationError):
-    """Invitation would grant project administration to a blocked user."""
+    """Invitation would grant incompatible administrative permissions."""
 
 
 class InvitationRemovedError(InvitationError):
@@ -3070,7 +3070,8 @@ class Invitation(models.Model):
             None,
             [email],
             "invite",
-            info=f"{self}",
+            # The full name can be an e-mail address, so neither is logged
+            info=f"invitation for {'existing' if self.user else 'new'} user to {self.group}",
             context={
                 "invitation": self,
                 "validity": settings.SOCIAL_AUTH_EMAIL_VALIDATION_EXPIRED_THRESHOLD,
@@ -3155,11 +3156,11 @@ class Invitation(models.Model):
             validate_admin_team_assignment(
                 user,
                 current.group,
-                team_admin=current.team_admin,
+                team_admin=current.team_admin or None,
                 limit_languages=limit_languages,
             )
         except ValidationError as error:
-            raise InvitationBlockedAdminError from error
+            raise InvitationBlockedAdminError(error.messages[0]) from error
 
         if current.is_superuser:
             user.store_audit_state()

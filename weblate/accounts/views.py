@@ -12,8 +12,9 @@ from binascii import unhexlify
 from collections import defaultdict
 from contextlib import nullcontext
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import wraps
+from operator import attrgetter
 from typing import TYPE_CHECKING, Any, ClassVar
 from urllib.parse import quote
 
@@ -162,8 +163,13 @@ from weblate.accounts.forms import (
 )
 from weblate.accounts.idp_launch import IDP_LAUNCH_SESSION
 from weblate.accounts.import_data import import_user_settings
-from weblate.accounts.inactivity import account_expiry_days
-from weblate.accounts.models import AuditLog, Subscription, VerifiedEmail
+from weblate.accounts.inactivity import account_expiry_days, change_activity
+from weblate.accounts.models import (
+    AccountActivity,
+    AuditLog,
+    Subscription,
+    VerifiedEmail,
+)
 from weblate.accounts.notification_debug import (
     NOTIFICATION_DETAIL_LIMIT,
     NotificationDebugger,
@@ -229,6 +235,7 @@ from weblate.accounts.visibility import (
     is_resource_bounded,
     profile_response,
 )
+from weblate.auth.audit import audit_team_changes
 from weblate.auth.decorators import check_account_edit_access, check_management_access
 from weblate.auth.forms import UserEditForm
 from weblate.auth.models import Group, Invitation, User, get_anonymous
@@ -237,6 +244,7 @@ from weblate.auth.utils import (
     format_membership_limit_language_codes,
     get_auth_keys,
     prefetch_membership_limit_languages,
+    validate_admin_team_assignment,
     validate_team_assignable_user,
 )
 from weblate.billing.defines import TRIAL_DAYS, TRIAL_PLAN_SLUG
@@ -254,6 +262,7 @@ from weblate.trans.tasks import (
 from weblate.trans.util import redirect_next, sort_unicode
 from weblate.utils import messages
 from weblate.utils.errors import add_breadcrumb, log_handled_exception, report_error
+from weblate.utils.hash import calculate_checksum
 from weblate.utils.ratelimit import check_rate_limit, session_ratelimit_post
 from weblate.utils.request import get_ip_address, get_user_agent
 from weblate.utils.search import SearchQueryError, parse_query
@@ -387,7 +396,7 @@ def mail_admins_contact(
     raise_invalid_email: bool = False,
 ) -> bool:
     """Return whether the mail backend or Zammad accepted the message."""
-    LOGGER.info("contact form from %s", email)
+    LOGGER.info("contact form from %s", calculate_checksum(email))
     subject = f"{settings.EMAIL_SUBJECT_PREFIX}{subject}"
     body = MESSAGE_TEMPLATE.format(
         message=message % context,
@@ -1104,6 +1113,76 @@ def team_search(request: AuthenticatedHttpRequest) -> JsonResponse:
     )
 
 
+@dataclass
+class NoticeEvent:
+    timestamp: datetime
+    message: str
+
+
+def removal_diagnostics(user: User, state: AccountActivity | None) -> dict[str, Any]:
+    """Combine the retained decision or live schedule with the audit timeline."""
+    removal = (
+        user.auditlog_set.removals().order().first() if user.is_anonymized else None
+    )
+    if not removal and not (state and state.removal_at):
+        return {}
+
+    params = removal.params if removal else {}
+    snapshot = params.get("inactivity", {})
+
+    def recorded(field: str) -> datetime | None:
+        value = snapshot.get(field)
+        return datetime.fromisoformat(value) if value else None
+
+    warning = state.warning_queued_at if state else recorded("warning_queued_at")
+    reminder = state.reminder_queued_at if state else recorded("reminder_queued_at")
+    final = recorded("final_attempt_at")
+    notices = []
+    if warning:
+        notices.append(NoticeEvent(warning, gettext("Inactivity warning queued.")))
+    if reminder:
+        notices.append(NoticeEvent(reminder, gettext("Removal reminder queued.")))
+    if final:
+        notices.append(
+            NoticeEvent(
+                final,
+                gettext("Removal confirmation queued.")
+                if snapshot["final_queued"]
+                else gettext("Failed to queue removal confirmation."),
+            )
+        )
+
+    return {
+        "removal": removal,
+        "automatic": bool(snapshot)
+        or params.get("username") == "weblate:account-cleanup",
+        "owner_request": params.get("owner_request", False),
+        "expiry_days": snapshot.get("expiry_days")
+        if removal
+        else account_expiry_days(),
+        "cutoff": recorded("cutoff"),
+        "last_login": recorded("last_login") if snapshot else user.last_login,
+        "last_activity": state.last_activity if state else recorded("last_activity"),
+        "last_change": recorded("last_change")
+        if snapshot
+        else change_activity(user.pk).first(),
+        "last_authored": Change.objects.filter(author=user)
+        .order_by("-timestamp")
+        .values_list("timestamp", flat=True)
+        .first(),
+        "deadline": state.removal_at if state else recorded("removal_at"),
+        "warning": warning,
+        "reminder": reminder,
+        "reminded": state.reminded if state else bool(reminder),
+        "final": final,
+        "timeline": sorted(
+            [*user.auditlog_set.order(), *notices],
+            key=attrgetter("timestamp"),
+            reverse=True,
+        ),
+    }
+
+
 @method_decorator(profile_response, name="dispatch")
 class UserPage(UpdateView):
     model = User
@@ -1129,14 +1208,17 @@ class UserPage(UpdateView):
                 messages.error(request, message)
             return HttpResponseRedirect(f"{self.get_success_url()}#groups")
         group = self.group_form.cleaned_data["add_group"]
-        had_membership = user.team_memberships.filter(group=group).exists()
-        user.add_team(request, group)
-        membership = user.team_memberships.get(group=group)
-        membership.set_limit_languages(
-            self.group_form.cleaned_data["limit_languages"],
-            request,
-            audit=had_membership,
-        )
+        limits = self.group_form.cleaned_data["limit_languages"]
+        with audit_team_changes(group, request.user, request):
+            try:
+                validate_admin_team_assignment(user, group, limit_languages=limits)
+            except ValidationError as error:
+                self.group_form.add_error("limit_languages", error)
+                return None
+            had_membership = user.team_memberships.filter(group=group).exists()
+            user.add_team(request, group)
+            membership = user.team_memberships.get(group=group)
+            membership.set_limit_languages(limits, request, audit=had_membership)
         return HttpResponseRedirect(f"{self.get_success_url()}#groups")
 
     def post(self, request: AuthenticatedHttpRequest, *args, **kwargs):  # type: ignore[override]
@@ -1305,6 +1387,18 @@ class UserPage(UpdateView):
         if not request.user.has_perm("user.edit"):
             return context
         activity = getattr(user, "activity_state", None)
+        if (
+            request.user.has_perm("management.use")
+            and (
+                user.is_anonymized
+                or (activity and activity.removal_at and account_expiry_days())
+            )
+            and has_recent_sensitive_verification(request)
+        ):
+            context["diagnostics"] = removal_diagnostics(user, activity)
+        context["audit_timeline"] = context.get("diagnostics", {}).get(
+            "timeline", user.auditlog_set.order()
+        )
         context["page_user_last_activity"] = (
             activity.last_activity if activity else None
         )

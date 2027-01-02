@@ -242,6 +242,18 @@ class AuditLogLoggingTestCase(TestCase):
         self.assertIn("admin", mail.outbox[0].body)
         self.assertEqual(mail.outbox[0].body.count("Triggered by"), 1)
 
+    def test_notification_log_omits_ip_address(self) -> None:
+        user = User.objects.create_user("target", "target@example.com")
+        request = RequestFactory().post("/", REMOTE_ADDR="192.0.2.10")
+        request.user = user
+        audit = AuditLog.objects.create(user, request, "connect")
+        self.assertEqual(audit.address, "192.0.2.10")
+        with self.assertLogs("weblate", "INFO") as logs:
+            notify_auditlog(audit.pk, user.email)
+        output = "\n".join(logs.output)
+        self.assertIn("sending notification account_activity on connect to", output)
+        self.assertNotIn("192.0.2.10", output)
+
     def test_sitewide_team_add_logged(self) -> None:
         user = User.objects.create_user(
             username="audit-user",

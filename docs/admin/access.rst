@@ -211,6 +211,15 @@ they are blocked in any project covered by the team, or while a covered project
 requires two-factor authentication they have not configured. For a team covering
 multiple projects, the restriction applies to the whole team.
 
+A team administrator cannot have a per-member language limit on the same
+team. Remove the administrator designation before limiting a member to
+specific languages. To grant team administration, first remove the limit.
+
+If an existing membership has both settings, Weblate suspends team
+administration until the conflict is resolved. Restoring a project backup
+keeps the language limit and skips the conflicting administrator grant.
+Permissions from other teams still apply.
+
 This is useful in case you want to build self-governed teams.
 
 .. _team-audit:

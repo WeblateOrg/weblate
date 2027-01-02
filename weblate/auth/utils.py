@@ -103,27 +103,36 @@ def has_project_admin_grant(user: User, project: Project) -> bool:
     ):
         return True
     return any(
-        team_covers_project(team, project) for team in user.administered_group_set.all()
+        team_covers_project(team, project)
+        for team in user.effective_administered_groups()
     )
+
+
+def validate_team_admin_limit(*, team_admin: bool, limited: bool) -> None:
+    if team_admin and limited:
+        raise ValidationError(
+            gettext("Team administrators cannot have a per-member language limit.")
+        )
 
 
 def validate_admin_team_assignment(
     user: User,
     team: Group,
     *,
-    team_admin: bool = False,
+    team_admin: bool | None = None,
     limit_languages: Iterable[Language] | None = None,
 ) -> None:
-    """Reject direct administrative grants across an active project block."""
-    # An omitted limit preserves an existing membership. An explicit empty
-    # collection clears it and restores project-wide permissions.
-    if not team_admin:
-        if limit_languages is None:
-            membership = user.team_memberships.filter(group=team).first()
-            if membership is not None and membership.limit_languages.exists():
-                return
-        elif any(limit_languages):
-            return
+    """Validate the resulting membership, preserving omitted attributes."""
+    limited = (
+        user.team_memberships.filter(group=team, limit_languages__isnull=False).exists()
+        if limit_languages is None
+        else any(limit_languages)
+    )
+    if team_admin is None:
+        team_admin = team.admins.filter(pk=user.pk).exists()
+    validate_team_admin_limit(team_admin=team_admin, limited=limited)
+    if limited:
+        return
     if not team_admin and (
         team.defining_workspace_id
         or team.components.exists()

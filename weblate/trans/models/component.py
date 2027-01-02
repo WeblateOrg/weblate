@@ -1338,6 +1338,29 @@ class Component(  # ruff: ignore[too-many-public-methods]
         self.new_lang_error_message: str | None = None
 
     def save(self, *args, **kwargs) -> None:
+        using = kwargs.get("using") or router.db_for_write(type(self), instance=self)
+        with self._creation_path_lock(using):
+            self._save_with_link_lock(*args, **kwargs)
+
+    @contextmanager
+    def _creation_path_lock(self, using: str) -> Generator[None]:
+        """Serialize checkout creation with categories sharing the namespace."""
+        if self.pk or not self.project_id:
+            yield
+            return
+        from weblate.trans.models.category import Category  # ruff: ignore[import-outside-top-level]
+
+        with transaction.atomic(using=using):
+            Category.category_tree_lock(
+                self.project_id, using=using
+            ).acquire_transaction()
+            # Validation can create the checkout before the component is
+            # persisted. Check ownership on both sides of that gap.
+            self.validate_creation_parent(using)
+            self.clean_unique_together()
+            yield
+
+    def _save_with_link_lock(self, *args, **kwargs) -> None:
         update_fields = kwargs.get("update_fields")
         if self.is_repo_link and (update_fields is None or "repo" in update_fields):
             using = kwargs.get("using") or router.db_for_write(
@@ -6525,7 +6548,13 @@ class Component(  # ruff: ignore[too-many-public-methods]
         validate_worktree: bool = True,
         redirect_retry: bool = True,
     ) -> None:
-        with repository_validation_deadline():
+        using = router.db_for_write(type(self), instance=self)
+        # Discovery can already hold the repository lock. Linked validation
+        # creates no checkout, so defer the tree lock to save() for links.
+        with (
+            nullcontext() if self.is_repo_link else self._creation_path_lock(using),
+            repository_validation_deadline(),
+        ):
             self._clean_repo_with_deadline(
                 validate_worktree=validate_worktree,
                 redirect_retry=redirect_retry,

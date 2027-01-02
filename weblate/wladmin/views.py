@@ -40,6 +40,7 @@ from weblate.accounts.continuation import (
     stage_sensitive_submission,
 )
 from weblate.accounts.forms import AdminUserSearchForm, ContactForm
+from weblate.accounts.models import AuditLog
 from weblate.accounts.utils import (
     delete_api_tokens,
     get_site_api_tokens,
@@ -897,7 +898,13 @@ class AdminUserList(UserList):
     initial_query = "is:active"
 
     def get_base_queryset(self) -> QuerySet[User]:
-        return User.objects.all()
+        return User.objects.prefetch_related(
+            Prefetch(
+                "auditlog_set",
+                queryset=AuditLog.objects.removals().order_by("-timestamp"),
+                to_attr="removal_records",
+            )
+        )
 
     @staticmethod
     def get_invite_form(data=None) -> AdminInviteUserForm:
@@ -1205,6 +1212,8 @@ def site_token_groups(request: AuthenticatedHttpRequest, user_id: int) -> HttpRe
 
 @management_permission_required("user.edit")
 def users_check(request: AuthenticatedHttpRequest) -> HttpResponse:
+    if not has_recent_sensitive_verification(request):
+        return sensitive_verification_redirect(request, request.get_full_path())
     data: QueryDict = request.GET
     # Legacy links for care.weblate.org integration
     if "email" in data and "q" not in data:

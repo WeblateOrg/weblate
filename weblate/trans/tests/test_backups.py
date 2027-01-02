@@ -2945,10 +2945,8 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             set(team.roles.values_list("name", flat=True)),
             set(restored_team.roles.values_list("name", flat=True)),
         )
-        self.assertEqual(
-            set(team.admins.values_list("username", flat=True)),
-            set(restored_team.admins.values_list("username", flat=True)),
-        )
+        # A legacy administrator with a language restriction retains the limit.
+        self.assertFalse(restored_team.admins.exists())
         self.assertEqual(
             set(team.user_set.values_list("username", flat=True)),
             set(restored_team.user_set.values_list("username", flat=True)),
@@ -3298,6 +3296,24 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
         membership = TeamMembership.objects.get(user=user, group=team)
         self.assertEqual(
             list(membership.limit_languages.values_list("code", flat=True)), ["de"]
+        )
+
+    def test_restore_team_members_preserves_limit_over_admin(self) -> None:
+        team = Group.objects.create(name="Limited team")
+        backup = self.trusted_backup()
+        backup.restore_team_members(
+            team,
+            [{"username": self.user.username, "limit_languages": ["cs"]}],
+            admins=[self.user.username],
+        )
+        self.assertTrue(
+            team.memberships.get(user=self.user)
+            .limit_languages.filter(code="cs")
+            .exists()
+        )
+        self.assertFalse(team.admins.filter(pk=self.user.pk).exists())
+        self.assertIn(
+            "Team administrator grants were skipped", str(backup.get_restore_warnings())
         )
 
     def test_restore_team_members_restores_limit_languages(self) -> None:
@@ -4382,7 +4398,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             restore = ProjectBackup(temp_name)
             with (
                 patch(
-                    "weblate.utils.outbound.socket.getaddrinfo",
+                    "weblate.utils.outbound._bounded_getaddrinfo",
                     side_effect=resolve_private_example,
                 ),
                 self.assertRaises(ValidationError) as error,
@@ -4411,7 +4427,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 with (
                     remove_file_after(filename),
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         side_effect=resolve_private_example,
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -4434,7 +4450,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                 VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
             ),
             patch(
-                "weblate.utils.outbound.socket.getaddrinfo",
+                "weblate.utils.outbound._bounded_getaddrinfo",
                 side_effect=resolve_private_example,
             ),
         ):
@@ -4465,7 +4481,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
                         VCS_RESTRICT_PRIVATE=True, VCS_ALLOW_HOSTS=["public.example"]
                     ),
                     patch(
-                        "weblate.utils.outbound.socket.getaddrinfo",
+                        "weblate.utils.outbound._bounded_getaddrinfo",
                         side_effect=resolve_private_example,
                     ),
                     self.assertRaises(ValidationError) as error,
@@ -4601,7 +4617,7 @@ class BackupsTest(ReusableViewTestCase):  # ruff: ignore[too-many-public-methods
             restore = ProjectBackup(temp_name)
             with (
                 patch(
-                    "weblate.utils.outbound.socket.getaddrinfo",
+                    "weblate.utils.outbound._bounded_getaddrinfo",
                     side_effect=resolve_private_example,
                 ),
                 self.assertRaises(ValidationError) as error,
@@ -6045,7 +6061,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         )
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     def test_restore_github_app_uses_managed_push_settings(self, dns: Mock) -> None:
         workspace = Workspace.objects.create(name="GitHub workspace")
@@ -6083,7 +6100,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         )
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     def test_restore_github_app_requires_approved_destination(self, _dns: Mock) -> None:
         workspace = Workspace.objects.create(name="GitHub workspace")
@@ -6133,7 +6151,8 @@ class GitHubAppBackupTest(ReusableViewTestCase):
         self.assertFalse(Path(project.full_path).exists())
 
     @patch(
-        "weblate.utils.outbound.socket.getaddrinfo", side_effect=resolve_private_example
+        "weblate.utils.outbound._bounded_getaddrinfo",
+        side_effect=resolve_private_example,
     )
     @patch("weblate.trans.views.create.import_project_backup.delay")
     def test_view_restore_github_app_requires_installation_access(
