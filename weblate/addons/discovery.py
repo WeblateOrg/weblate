@@ -23,7 +23,12 @@ from weblate.addons.events import (
     AddonEventOutcome,
 )
 from weblate.addons.forms import BranchDiscoveryForm, DiscoveryForm
-from weblate.addons.models import ADDONS, Addon, branch_repository_scope
+from weblate.addons.models import (
+    ADDONS,
+    Addon,
+    AddonActivityLog,
+    branch_repository_scope,
+)
 from weblate.trans.component_creation import (
     branch_component_settings,
     build_branch_component,
@@ -43,6 +48,39 @@ DISCOVERY_LIMIT_ERROR = "Component discovery stopped after exceeding resource li
 DISCOVERY_TEMPLATE_ERROR = (
     "Component discovery stopped because a template could not be rendered."
 )
+DISCOVERY_SCAN_ERROR = "Component file format discovery failed."
+
+
+def finalize_deferred_discovery_log(
+    activity_log_id: int | None,
+    discovery: ComponentDiscovery | None,
+    error: Exception | None = None,
+) -> None:
+    if activity_log_id is None:
+        return
+    activity_log = AddonActivityLog.objects.filter(pk=activity_log_id).first()
+    if activity_log is None:
+        return
+    result: object | None = None
+    status = AddonActivityLog.Status.SUCCESS
+    reason = None
+    if error is not None:
+        result = str(error)
+        status = AddonActivityLog.Status.ERROR
+        reason = AddonActivityLogReason.EXECUTION_FAILED
+    elif discovery is not None:
+        if discovery.limit_exceeded:
+            result = DISCOVERY_LIMIT_ERROR
+        elif discovery.template_error:
+            result = DISCOVERY_TEMPLATE_ERROR
+        elif discovery.scan_error:
+            result = DISCOVERY_SCAN_ERROR
+        if result is not None:
+            status = AddonActivityLog.Status.ERROR
+            reason = AddonActivityLogReason.EXECUTION_FAILED
+    activity_log.update_activity(result, status=status, reason=reason)
+    activity_log.save(update_fields=["details", "status"])
+
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -343,16 +381,18 @@ class DiscoveryAddon(BaseAddon):
     ) -> AddonEventOutcome | None:
         discovery = self.get_discovery(component)
         discovery.perform(
-            remove=self.instance.configuration.get("remove"), background=True
+            remove=self.instance.configuration.get("remove"),
+            background=True,
+            activity_log_id=activity_log_id,
         )
+        if discovery.category_writes_scheduled is True:
+            return AddonEventOutcome.pending()
         if discovery.limit_exceeded:
             return AddonEventOutcome.error(result=DISCOVERY_LIMIT_ERROR)
         if discovery.template_error:
             return AddonEventOutcome.error(result=DISCOVERY_TEMPLATE_ERROR)
         if discovery.scan_error:
-            return AddonEventOutcome.error(
-                result="Component file format discovery failed."
-            )
+            return AddonEventOutcome.error(result=DISCOVERY_SCAN_ERROR)
         return None
 
     def get_settings_form(self, user: User | None, **kwargs) -> BaseAddonForm | None:

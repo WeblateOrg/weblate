@@ -546,6 +546,7 @@ class RepositoryLock:
         self._recovery_pending = False
         self._recovering = False
         self._skip_recovery = RepositoryLockSkipState()
+        self._release_callbacks: list[Callable[[], None]] = []
 
     @property
     def lock_object(self) -> WeblateLock:
@@ -557,6 +558,7 @@ class RepositoryLock:
         self._recovery_pending = lock._recovery_pending
         self._recovering = lock._recovering
         self._skip_recovery = lock._skip_recovery
+        self._release_callbacks = lock._release_callbacks
 
     def replace_lock_if_matching(self, lock: Self) -> bool:
         if self._lock.name != lock._lock.name:
@@ -578,6 +580,12 @@ class RepositoryLock:
                 self._reset_recovery_state()
             raise
 
+    def call_on_release(self, callback: Callable[[], None]) -> None:
+        if self._lock.is_locked:
+            self._release_callbacks.append(callback)
+        else:
+            callback()
+
     def __exit__(
         self,
         exc_type: type[BaseException] | None,
@@ -587,6 +595,10 @@ class RepositoryLock:
         self._lock.__exit__(exc_type, exc_value, traceback)
         if not self._lock.is_locked:
             self._reset_recovery_state()
+            callbacks = self._release_callbacks
+            self._release_callbacks = []
+            for callback in callbacks:
+                callback()
 
     @contextmanager
     def read(self) -> Generator[None]:

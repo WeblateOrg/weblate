@@ -11,13 +11,18 @@ import tempfile
 from typing import TYPE_CHECKING, cast
 from unittest.mock import MagicMock, call, patch
 
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 from lxml import html
 from translation_finder import DiscoveryLimit, DiscoveryResult, DiscoveryResults
 
+from weblate.addons.discovery import DiscoveryAddon
+from weblate.addons.events import AddonEvent
 from weblate.addons.forms import DiscoveryForm
+from weblate.addons.models import AddonActivityLog, execute_addon_event
 from weblate.auth.models import User
 from weblate.trans.actions import ActionEvents
 from weblate.trans.discovery import (
@@ -31,8 +36,9 @@ from weblate.trans.discovery import (
     get_component_detected_discovery_presets,
     get_detected_discovery_preset_values_key,
     get_detected_discovery_presets_from_results,
+    normalize_category_path,
 )
-from weblate.trans.models import Component
+from weblate.trans.models import Category, Component
 from weblate.trans.tasks import create_component
 from weblate.trans.templatetags.translations import format_last_changes_content
 from weblate.trans.tests.test_models import RepoTestCase
@@ -41,6 +47,7 @@ from weblate.utils.change_origin import acting_user_context, change_origin_conte
 from weblate.utils.files import remove_tree
 
 if TYPE_CHECKING:
+    from django.db.models import QuerySet
     from translation_finder.discovery.result import ResultDict
 
 
@@ -61,6 +68,12 @@ class RepositoryImportDiscoveryTest(SimpleTestCase):
             )
             self.assertEqual(attached.perform(remove=True), ([], [], [], []))
             self.assertEqual(attached.errors, discovery.errors)
+
+    def test_normalize_category_path(self) -> None:
+        self.assertEqual(normalize_category_path(None), ())
+        self.assertEqual(normalize_category_path(""), ())
+        self.assertEqual(normalize_category_path("///"), ())
+        self.assertEqual(normalize_category_path("players/ /to/"), ("players", "to"))
 
     def test_with_component_retains_discovery_results(self) -> None:
         with (
@@ -142,7 +155,7 @@ class ComponentDiscoveryTest(RepoTestCase):
 
     def test_discovery_job_without_actor_is_rejected(self) -> None:
         match = self.discovery.matched_components["second-po/*.po"]
-        with patch("weblate.trans.discovery.create_component.delay") as delay:
+        with patch("weblate.trans.discovery.create_component.delay_on_commit") as delay:
             self.discovery.create_component(
                 self.component,
                 match,
@@ -332,6 +345,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
                 "po-brokenlink/*.po": {
                     "files": {
@@ -351,6 +365,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
                 "po-link/*.po": {
                     "files": {"po-link/cs.po", "po-link/de.po", "po-link/it.po"},
@@ -366,6 +381,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
                 "po-mono/*.po": {
                     "files": {
@@ -387,6 +403,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
                 "second-po/*.po": {
                     "files": {"second-po/cs.po", "second-po/de.po"},
@@ -401,6 +418,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
             },
         )
@@ -440,6 +458,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
                 "news_*.md": {
                     "files": {
@@ -459,6 +478,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
                 "news_flash_*.md": {
                     "files": {"news_flash_pt_BR.md"},
@@ -470,6 +490,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                     "base_file": "",
                     "new_base": "",
                     "intermediate": "",
+                    "category_path": (),
                 },
             },
         )
@@ -1051,7 +1072,7 @@ class ComponentDiscoveryTest(RepoTestCase):
         self.component.refresh_from_db()
         match = self.discovery.matched_components["second-po/*.po"]
 
-        with patch("weblate.trans.discovery.create_component.delay") as delay:
+        with patch("weblate.trans.discovery.create_component.delay_on_commit") as delay:
             self.discovery.create_component(
                 self.component,
                 match,
@@ -1225,6 +1246,7 @@ class ComponentDiscoveryTest(RepoTestCase):
                 "base_file": linked_name,
                 "new_base": "",
                 "intermediate": "",
+                "category_path": (),
             }
         )
 
@@ -1287,6 +1309,629 @@ class ComponentDiscoveryTest(RepoTestCase):
         self.assertEqual(len(matched), 0)
         self.assertEqual(len(deleted), 0)
         self.assertEqual(len(skipped), 0)
+
+
+class ComponentDiscoveryCategoryTest(RepoTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.component = self.create_component()
+        self._create_fabric_layout()
+
+    def _create_fabric_layout(self) -> None:
+        root = pathlib.Path(self.component.full_path)
+        source = root / "players/path/to/file.md"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("# source\n", encoding="utf-8")
+        for lang in ("cs", "de"):
+            translation = root / f"translated/{lang}/players/path/to/file.md"
+            translation.parent.mkdir(parents=True, exist_ok=True)
+            translation.write_text(f"# {lang}\n", encoding="utf-8")
+
+    def _discovery(self) -> ComponentDiscovery:
+        return ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="markdown",
+            match=(
+                r"translated/(?P<language>[^/]+)/"
+                r"(?P<category>players/(?:.+/)*)(?P<component>[^/]+)\.md"
+            ),
+            name_template="{{ component }}",
+            base_file_template="{{ category }}{{ component }}.md",
+            language_regex="^[^.]+$",
+        )
+
+    def test_reporter_regex_creates_nested_categories(self) -> None:
+        discovery = self._discovery()
+        match = discovery.matched_components["translated/*/players/path/to/file.md"]
+        self.assertEqual(match["category_path"], ("players", "path", "to"))
+        self.assertEqual(match["base_file"], "players/path/to/file.md")
+
+        category_count = Category.objects.count()
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created = discovery.perform(preview=True)[0]
+        self.assertEqual(Category.objects.count(), category_count)
+        self.assertEqual(len(created), 1)
+        self.assertEqual(created[0][0]["category_path"], ("players", "path", "to"))
+
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created = discovery.perform()[0]
+        self.assertEqual(len(created), 1)
+        component = created[0][1]
+        self.assertIsNotNone(component)
+        assert component is not None
+        self.assertEqual(
+            tuple(component.category.get_url_path()),  # type: ignore[union-attr]
+            (self.component.project.slug, "players", "path", "to"),
+        )
+        self.assertEqual(component.slug, "file")
+        self.assertEqual(
+            Category.objects.filter(project=self.component.project).count(), 3
+        )
+
+    def test_depth_overflow_skips_without_creating_categories(self) -> None:
+        root = pathlib.Path(self.component.full_path)
+        deep = root / "translated/en/players/path/to/extra"
+        deep.mkdir(parents=True, exist_ok=True)
+        (deep / "file.md").write_text("# deep\n", encoding="utf-8")
+        (root / "players/path/to/extra/file.md").parent.mkdir(
+            parents=True, exist_ok=True
+        )
+        (root / "players/path/to/extra/file.md").write_text(
+            "# source\n", encoding="utf-8"
+        )
+
+        discovery = self._discovery()
+        category_count = Category.objects.count()
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created, _matched, _deleted, skipped = discovery.perform()
+        self.assertEqual(len(created), 1)
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("Category path exceeds the maximum nesting depth", skipped[0][1])
+        self.assertEqual(Category.objects.count(), category_count + 3)
+        self.assertFalse(Category.objects.filter(slug="extra").exists())
+
+    def test_same_slug_in_different_categories(self) -> None:
+        root = pathlib.Path(self.component.full_path)
+        for category in (
+            ("players/a/"),
+            ("guides/"),
+        ):
+            source = root / category / "installing.md"
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text("# source\n", encoding="utf-8")
+            translation = root / "translated" / "de" / category / "installing.md"
+            translation.parent.mkdir(parents=True, exist_ok=True)
+            translation.write_text("# de\n", encoding="utf-8")
+
+        discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="markdown",
+            match=(
+                r"translated/(?P<language>[^/]+)/"
+                r"(?P<category>.+?/)(?P<component>installing)\.md"
+            ),
+            name_template="{{ component }}",
+            base_file_template="{{ category }}{{ component }}.md",
+            language_regex="^[^.]+$",
+        )
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created = discovery.perform()[0]
+        self.assertEqual(len(created), 2)
+        slugs = {component.slug for _, component in created if component is not None}
+        self.assertEqual(slugs, {"installing"})
+
+    def test_existing_child_not_moved(self) -> None:
+        discovery = self._discovery()
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            discovery.perform()
+        child = Component.objects.get(
+            linked_component=self.component,
+            filemask="translated/*/players/path/to/file.md",
+        )
+        original_category = child.category_id
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            _, matched, _, _ = discovery.perform()
+        child.refresh_from_db()
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(child.category_id, original_category)
+
+    def test_existing_child_does_not_create_categories(self) -> None:
+        legacy_discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="markdown",
+            match=(
+                r"translated/(?P<language>[^/]+)/"
+                r"(?P<path>players/(?:.+/)*)(?P<component>[^/]+)\.md"
+            ),
+            name_template="{{ component }}",
+            base_file_template="{{ path }}{{ component }}.md",
+            language_regex="^[^.]+$",
+        )
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created = legacy_discovery.perform()[0]
+        self.assertEqual(len(created), 1)
+        child = created[0][1]
+        assert child is not None
+        self.assertEqual(child.category_id, self.component.category_id)
+
+        category_count = Category.objects.count()
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created, matched, _deleted, skipped = self._discovery().perform()
+
+        self.assertEqual(created, [])
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(matched), 1)
+        self.assertEqual(matched[0][1], child)
+        self.assertEqual(Category.objects.count(), category_count)
+
+    def test_failed_component_creation_does_not_create_categories(self) -> None:
+        discovery = self._discovery()
+        category_count = Category.objects.count()
+        project_categories = Category.objects.filter(
+            project=self.component.project
+        ).count()
+        players = pathlib.Path(self.component.project.full_path) / "players"
+
+        with (
+            patch.object(
+                discovery,
+                "create_component",
+                side_effect=ValidationError("Invalid component"),
+            ),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+        ):
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertEqual(created, [])
+        self.assertEqual(len(skipped), 1)
+        self.assertEqual(Category.objects.count(), category_count)
+        self.assertFalse(players.exists())
+
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertEqual(len(created), 1)
+        self.assertEqual(skipped, [])
+        self.assertEqual(
+            Category.objects.filter(project=self.component.project).count(),
+            project_categories + 3,
+        )
+        self.assertTrue((players / "path" / "to").is_dir())
+
+    def test_failed_component_creation_keeps_existing_category_directory(
+        self,
+    ) -> None:
+        discovery = self._discovery()
+        players = pathlib.Path(self.component.project.full_path) / "players"
+        players.mkdir()
+
+        with (
+            patch.object(
+                discovery,
+                "create_component",
+                side_effect=ValidationError("Invalid component"),
+            ),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+        ):
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertEqual(created, [])
+        self.assertEqual(len(skipped), 1)
+        self.assertFalse(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).exists()
+        )
+        self.assertTrue(players.is_dir())
+        self.assertEqual(list(players.iterdir()), [])
+
+    def test_failed_category_path_creation_leaves_partial_directory(self) -> None:
+        discovery = self._discovery()
+        players = pathlib.Path(self.component.project.full_path) / "players"
+        players.mkdir()
+        partial = players / "path" / "incomplete"
+        original_create_path = Category.create_path
+
+        def create_path(category: Category) -> bool:
+            if category.slug == "path":
+                partial.parent.mkdir(parents=True, exist_ok=True)
+                partial.mkdir()
+                message = "category path creation failed"
+                raise OSError(message)
+            return original_create_path(category)
+
+        with (
+            patch.object(
+                Category, "create_path", autospec=True, side_effect=create_path
+            ),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.assertRaises(OSError),
+        ):
+            discovery.perform()
+
+        self.assertFalse(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).exists()
+        )
+        self.assertTrue(players.is_dir())
+        self.assertTrue(partial.is_dir())
+
+    def test_required_license_uses_parent_license(self) -> None:
+        project = self.component.project
+        project.license = "MIT"
+        project.inherit_license = False
+        project.save(update_fields=["license", "inherit_license"])
+        # blank is fixed when the model is imported, so mirror a process
+        # started with LICENSE_REQUIRED enabled.
+        # ruff: ignore[private-member-access]
+        field = Category._meta.get_field("license")
+        old_blank = field.blank
+        field.blank = False
+        try:
+            with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+                created, _matched, _deleted, skipped = self._discovery().perform()
+        finally:
+            field.blank = old_blank
+
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(created), 1)
+        component = created[0][1]
+        self.assertIsNotNone(component)
+        assert component is not None
+        category = component.category
+        self.assertIsNotNone(category)
+        assert category is not None
+        self.assertEqual(category.license, "")
+        self.assertTrue(category.inherit_license)
+        self.assertEqual(category.effective_license, "MIT")
+
+    @patch("weblate.trans.discovery.create_component.delay_on_commit")
+    def test_background_category_respects_queued_component_slug(
+        self, delay_on_commit: MagicMock
+    ) -> None:
+        root = pathlib.Path(self.component.full_path)
+        for relative in (
+            "guides/install.md",
+            "translated/de/guides/install.md",
+            "guides/install/intro.md",
+            "translated/de/guides/install/intro.md",
+        ):
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("# text\n", encoding="utf-8")
+
+        discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="markdown",
+            match=(
+                r"translated/(?P<language>[^/]+)/"
+                r"(?P<category>guides/(?:.*/)*)(?P<component>[^/]+)\.md"
+            ),
+            name_template="{{ component }}",
+            base_file_template="{{ category }}{{ component }}.md",
+            language_regex="^[^.]+$",
+        )
+        discovery.repository_paths = [
+            "translated/de/guides/install.md",
+            "guides/install.md",
+            "translated/de/guides/install/intro.md",
+            "guides/install/intro.md",
+        ]
+
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            preview_created, _matched, _deleted, preview_skipped = discovery.perform(
+                preview=True
+            )
+            created, _matched, _deleted, skipped = discovery.perform(background=True)
+
+        self.assertEqual(
+            [match["slug"] for match, _component in preview_created], ["install"]
+        )
+        self.assertEqual(preview_skipped[0][0]["slug"], "intro")
+        self.assertEqual(len(created), 1)
+        self.assertIsNone(created[0][1])
+        self.assertEqual(delay_on_commit.call_count, 1)
+        self.assertEqual(delay_on_commit.call_args.kwargs["slug"], "install")
+        self.assertEqual(len(skipped), 1)
+        self.assertIn("install", skipped[0][1])
+        self.assertTrue(
+            Category.objects.filter(
+                project=self.component.project, slug="guides"
+            ).exists()
+        )
+        self.assertFalse(
+            Category.objects.filter(
+                project=self.component.project, slug="install"
+            ).exists()
+        )
+
+    @patch("weblate.trans.discovery.create_component.delay_on_commit")
+    def test_background_creation_queues_after_commit(
+        self, delay_on_commit: MagicMock
+    ) -> None:
+        discovery = self._discovery()
+        with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+            discovery.perform(background=True)
+        delay_on_commit.assert_called_once()
+        self.assertIn("category_id", delay_on_commit.call_args.kwargs)
+
+    @patch("weblate.trans.discovery.create_component.delay_on_commit")
+    def test_background_validation_error_keeps_queued_slug_reservations(
+        self, delay_on_commit: MagicMock
+    ) -> None:
+        root = pathlib.Path(self.component.full_path)
+        for name in ("other", "extra"):
+            source = root / "players/path/to" / f"{name}.md"
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text("# source\n", encoding="utf-8")
+            translation = root / "translated/de/players/path/to" / f"{name}.md"
+            translation.parent.mkdir(parents=True, exist_ok=True)
+            translation.write_text("# de\n", encoding="utf-8")
+
+        discovery = ComponentDiscovery(
+            self.component,
+            user=get_test_actor(self),
+            file_format="markdown",
+            match=(
+                r"translated/(?P<language>[^/]+)/"
+                r"(?P<category>players/(?:.+/)*)(?P<component>[^/]+)\.md"
+            ),
+            name_template="shared",
+            base_file_template="{{ category }}{{ component }}.md",
+            language_regex="^[^.]+$",
+        )
+        original_create = discovery.create_component
+        create_calls = 0
+
+        def create_and_fail_second(*args: object, **kwargs: object) -> Component | None:
+            nonlocal create_calls
+            create_calls += 1
+            if create_calls == 2:
+                msg = "Invalid component"
+                raise ValidationError(msg)
+            return original_create(*args, **kwargs)
+
+        with (
+            patch.object(
+                discovery, "create_component", side_effect=create_and_fail_second
+            ),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+        ):
+            created, _matched, _deleted, skipped = discovery.perform(background=True)
+
+        self.assertEqual(create_calls, 3)
+        self.assertEqual(len(created), 2)
+        self.assertEqual(len(skipped), 1)
+        queued = [
+            (call.kwargs["category_id"], call.kwargs["slug"])
+            for call in delay_on_commit.call_args_list
+        ]
+        self.assertEqual(len(queued), 2)
+        self.assertEqual(len(set(queued)), 2)
+        self.assertEqual(
+            {slug for _category_id, slug in queued}, {"shared", "shared-1"}
+        )
+
+    def test_preview_uses_existing_target_category_settings(self) -> None:
+        project = self.component.project
+        project.instructions = ""
+        project.new_lang = "contact"
+        project.inherit_new_lang = False
+        project.save(update_fields=["instructions", "new_lang", "inherit_new_lang"])
+        Component.objects.filter(pk=self.component.pk).update(inherit_new_lang=True)
+        self.component.refresh_from_db()
+
+        parent = Category.objects.create(
+            name="players",
+            slug="players",
+            project=project,
+            new_lang="url",
+            inherit_new_lang=False,
+        )
+
+        def assert_preview_and_create_skip() -> None:
+            discovery = self._discovery()
+            category_count = Category.objects.count()
+            with override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES):
+                preview_created, _matched, _deleted, preview_skipped = (
+                    discovery.perform(preview=True)
+                )
+                created, _matched, _deleted, skipped = discovery.perform()
+            self.assertEqual(preview_created, [])
+            self.assertEqual(len(preview_skipped), 1)
+            self.assertIn("instruction URL", preview_skipped[0][1])
+            self.assertEqual(created, [])
+            self.assertEqual(len(skipped), 1)
+            self.assertIn("instruction URL", skipped[0][1])
+            self.assertEqual(Category.objects.count(), category_count)
+
+        # Partial path: only the ancestor exists.
+        assert_preview_and_create_skip()
+
+        for name in ("path", "to"):
+            parent = Category.objects.create(
+                name=name,
+                slug=name,
+                project=project,
+                category=parent,
+                inherit_new_lang=True,
+            )
+        # Full path: the target category already exists.
+        assert_preview_and_create_skip()
+
+    def test_reuses_category_created_by_concurrent_discovery(self) -> None:
+        Category.objects.create(
+            name="players",
+            slug="players",
+            project=self.component.project,
+        )
+        discovery = self._discovery()
+        original_filter = Category.objects.filter
+        original_identifiers = ComponentDiscovery._level_identifiers  # ruff: ignore[private-member-access]
+        players_lookups = 0
+        stale_identifiers = True
+
+        def hide_walker_lookup(*args: object, **kwargs: object) -> QuerySet[Category]:
+            nonlocal players_lookups
+            queryset = original_filter(*args, **kwargs)
+            if kwargs.get("slug") == "players" and kwargs.get("project") == (
+                self.component.project
+            ):
+                players_lookups += 1
+                if players_lookups == 2:
+                    return queryset.none()
+            return queryset
+
+        def stale_identifiers_once(
+            project: object, category_id: object
+        ) -> tuple[set[str], set[str]]:
+            nonlocal stale_identifiers
+            if stale_identifiers:
+                stale_identifiers = False
+                return set(), set()
+            return original_identifiers(project, category_id)
+
+        with (
+            patch.object(Category.objects, "filter", side_effect=hide_walker_lookup),
+            patch.object(
+                ComponentDiscovery,
+                "_level_identifiers",
+                side_effect=stale_identifiers_once,
+            ),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+        ):
+            created, _matched, _deleted, skipped = discovery.perform()
+
+        self.assertGreaterEqual(players_lookups, 2)
+        self.assertEqual(skipped, [])
+        self.assertEqual(len(created), 1)
+        self.assertEqual(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).count(),
+            1,
+        )
+        component = created[0][1]
+        self.assertIsNotNone(component)
+        assert component is not None
+        self.assertEqual(component.category.slug, "to")  # type: ignore[union-attr]
+
+    def test_category_creation_waits_for_repository_unlock(self) -> None:
+        discovery = self._discovery()
+        with (
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            self.component.repository.lock,
+        ):
+            discovery.perform()
+            self.assertFalse(
+                Category.objects.filter(
+                    project=self.component.project, slug="players"
+                ).exists()
+            )
+        self.assertTrue(
+            Category.objects.filter(
+                project=self.component.project, slug="players"
+            ).exists()
+        )
+
+    def test_deferred_discovery_error_does_not_escape_repository_lock(self) -> None:
+        discovery = self._discovery()
+        real_perform = ComponentDiscovery.perform
+
+        def perform_raises_when_deferred(
+            discovery_self: ComponentDiscovery, *args: object, **kwargs: object
+        ) -> tuple[list, list, list, list]:
+            if discovery_self._category_writes_deferred:  # ruff: ignore[private-member-access]
+                msg = "deferred failed"
+                raise RuntimeError(msg)
+            return real_perform(discovery_self, *args, **kwargs)
+
+        with (
+            patch.object(ComponentDiscovery, "perform", autospec=True) as perform_mock,
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            self.component.repository.lock,
+        ):
+            perform_mock.side_effect = perform_raises_when_deferred
+            discovery.perform()
+
+    @patch("weblate.trans.discovery.create_component.delay_on_commit")
+    def test_deferred_discovery_rescans_new_match_after_unlock(
+        self, delay_on_commit: MagicMock
+    ) -> None:
+        discovery = self._discovery()
+        root = pathlib.Path(self.component.full_path)
+        with (
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            self.component.repository.lock,
+        ):
+            discovery.perform(background=True)
+            second_source = root / "players/path/to/second.md"
+            second_source.parent.mkdir(parents=True, exist_ok=True)
+            second_source.write_text("# second source\n", encoding="utf-8")
+            second_translation = root / "translated/de/players/path/to/second.md"
+            second_translation.parent.mkdir(parents=True, exist_ok=True)
+            second_translation.write_text("# de second\n", encoding="utf-8")
+
+        self.assertEqual(delay_on_commit.call_count, 2)
+        queued_slugs = {call.kwargs["slug"] for call in delay_on_commit.call_args_list}
+        self.assertEqual(queued_slugs, {"file", "second"})
+
+    def test_deferred_category_writes_wait_for_transaction_commit(self) -> None:
+        discovery = self._discovery()
+        original_tree_lock = Category.category_tree_lock
+        tree_lock_calls = 0
+
+        def track_tree_lock(project_id: int, *, using: str = "default") -> object:
+            nonlocal tree_lock_calls
+            tree_lock_calls += 1
+            return original_tree_lock(project_id, using=using)
+
+        with (
+            patch.object(Category, "category_tree_lock", side_effect=track_tree_lock),
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            transaction.atomic(),
+        ):
+            with self.component.repository.lock:
+                discovery.perform()
+            self.assertEqual(tree_lock_calls, 0)
+        self.assertGreaterEqual(tree_lock_calls, 1)
+
+    def test_deferred_discovery_leaves_addon_activity_pending(self) -> None:
+        addon = DiscoveryAddon.create(
+            acting_user=get_test_actor(self),
+            component=self.component,
+            configuration={**self._discovery().configuration, "remove": False},
+            run=False,
+        )
+        with (
+            override_settings(CREATE_GLOSSARIES=self.CREATE_GLOSSARIES),
+            self.captureOnCommitCallbacks(execute=True),
+            self.component.repository.lock,
+        ):
+            execute_addon_event(
+                addon.instance,
+                self.component,
+                self.component,
+                AddonEvent.EVENT_POST_UPDATE,
+                "post_update",
+                (self.component, "", False, [], True),
+            )
+            activity = AddonActivityLog.objects.filter(addon=addon.instance).latest(
+                "pk"
+            )
+            self.assertEqual(activity.status, AddonActivityLog.Status.PENDING)
+
+        activity.refresh_from_db()
+        self.assertEqual(activity.status, AddonActivityLog.Status.SUCCESS)
 
 
 class DetectedDiscoveryPresetTest(SimpleTestCase):

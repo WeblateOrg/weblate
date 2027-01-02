@@ -5,6 +5,7 @@ Weblate 2027.1.0
 
 .. rubric:: New features
 
+* :ref:`addon-weblate.discovery.discovery` supports a ``category`` named group in the match expression to create categories for newly discovered components.
 * Added :ref:`addon-weblate.discovery.branch` to create components when the registered GitHub App reports a matching new branch.
 * Added :ref:`GitLab workspace connections <gitlab-integration>` for importing repositories, receiving signed push notifications, and opening merge requests.
 * Added optional :ref:`IdP-initiated sign-in <idp-launch>` for OpenID Connect.
@@ -95,6 +96,7 @@ Weblate 2027.1.0
 * The REST API now queues repository operations, automatic translation, translation uploads and creation, and translation, component, and category deletion. Update clients to :ref:`follow task URLs <api-background-operations>` when receiving ``202 Accepted``.
 * Removed the undocumented ``AUTH_RESTRICT_ADMINS`` setting for the :ref:`Django admin interface <admin-interface>`.
 * Existing :ref:`flag lists <custom-checks>` with more than 1,024 unquoted commas and colons in total must be shortened before upgrading. The limit applies to each saved list separately, so combined inherited flags can exceed it.
+* The ``category`` named group in the :ref:`component discovery <addon-weblate.discovery.discovery>` match expression is now reserved for assigning categories. Existing configurations that used it only for templates will create categories for newly discovered components. Rename the group to keep the previous behavior.
 * :ref:`REST API <api>` list responses no longer include ``count``. Paginated responses include ``next`` and ``previous``; follow those URLs as returned. See :ref:`api-pagination`.
 
 .. rubric:: Upgrading
