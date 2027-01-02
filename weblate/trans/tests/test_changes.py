@@ -45,14 +45,13 @@ from weblate.trans.tests.test_views import (
 from weblate.trans.tests.utils import clear_users_cache, get_test_actor
 from weblate.trans.views.changes import ChangesView
 from weblate.utils.change_origin import acting_user_context, change_origin_context
+from weblate.utils.site import get_site_url
 from weblate.utils.state import (
     STATE_EMPTY,
     STATE_FUZZY,
     STATE_READONLY,
     STATE_TRANSLATED,
 )
-from weblate.utils.site import get_site_url
-from weblate.utils.state import STATE_EMPTY, STATE_READONLY, STATE_TRANSLATED
 from weblate.utils.stats import CategoryLanguage, ProjectLanguage
 from weblate.utils.xml import parse_xml
 from weblate.workspaces.models import Workspace
