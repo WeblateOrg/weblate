@@ -58,3 +58,12 @@ PostgreSQL, Valkey, and Traefik services it depends on. See the
 `Weblate page in the MASH documentation
 <https://github.com/mother-of-all-self-hosting/mash-playbook/blob/main/components/weblate/README.md>`_
 for the configuration to add to your inventory.
+
+Weblate on Appdonia
+-------------------
+
+`Appdonia <https://appdonia.com/>`_ installs open-source applications on a
+server you own. It deploys Weblate from the official Docker image, together
+with the PostgreSQL database and Valkey cache it depends on, and sets up the
+domain and HTTPS certificate. See the `Weblate page on Appdonia
+<https://appdonia.com/self-host/weblate>`_ to install it.
