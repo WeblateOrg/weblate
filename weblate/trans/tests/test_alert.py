@@ -1294,6 +1294,43 @@ class AlertTest(ReusableViewTestCase):
             component.alert_set.filter(name__in=REPOSITORY_DIVERGENCE_ALERTS).exists()
         )
 
+    def test_repository_failure_without_owner_hides_legacy_diagnostics(self) -> None:
+        alert = Alert.objects.create(
+            component=self.component,
+            name="UpdateFailure",
+            details={"error": "Old diagnostic"},
+        )
+        self.assertEqual(alert.render(self.user), "")
+        self.component.add_alert("UpdateFailure", error="New diagnostic")
+        refreshed = self.component.alert_set.get(name="UpdateFailure")
+        self.assertIn("New diagnostic", refreshed.render(self.user))
+
+    def test_linked_repository_failure_requires_owner_permission(self) -> None:
+        linked = self.create_link_existing()
+        self.component.add_alert(
+            "MergeFailure",
+            error="Owner diagnostic",
+            conflicts={"paths": ["private.po"], "total": 1},
+        )
+        alert = linked.alert_set.get(name="MergeFailure")
+        role = Role.objects.create(name="Repository alert maintainer")
+        role.permissions.add(Permission.objects.get(codename="vcs.push"))
+        group = Group.objects.create(name="Repository alert maintainers")
+        group.roles.add(role)
+        group.components.add(linked)
+        self.user.groups.add(group)
+        self.user.clear_permissions_cache()
+        self.assertEqual(alert.render(self.user), "")
+
+        group.components.add(self.component)
+        self.user.clear_permissions_cache()
+        rendered = alert.render(self.user)
+        self.assertIn("Owner diagnostic", rendered)
+        self.assertIn("private.po", rendered)
+
+        alert.component.linked_component_id = None
+        self.assertEqual(alert.render(self.user), "")
+
     def test_linked_repository_diagnostic_counts_require_owner_permission(self) -> None:
         linked = self.create_link_existing()
         self.component.add_alert(
@@ -3089,7 +3126,7 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
                     )
 
     def test_merge_failure_renders_legacy_conflict_summary(self) -> None:
-        component = SimpleNamespace(get_export_url="")
+        component = SimpleNamespace(get_export_url="", pk=1, linked_component_id=None)
         user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
         paths = [
             "<conflict>.json",
@@ -3113,7 +3150,7 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
                     "Alert",
                     SimpleNamespace(component=component, details={}, timestamp=None),
                 )
-                alert = MergeFailure(instance, error)
+                alert = MergeFailure(instance, error, repository_owner_id=component.pk)
                 rendered = alert.render(user)
                 summary, details = rendered.split('<details class="mb-3">', 1)
                 self.assertIn("<summary>Repository details</summary>", details)
@@ -3138,7 +3175,7 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
                     self.assertNotIn("more conflicting file", summary)
 
     def test_merge_failure_prefers_captured_conflicts(self) -> None:
-        component = SimpleNamespace(get_export_url="")
+        component = SimpleNamespace(get_export_url="", pk=1, linked_component_id=None)
         user = cast("User", SimpleNamespace(has_perm=lambda *_args: False))
         error = "Unmerged paths:\nboth modified: from-status.json"
         instance = cast(
@@ -3147,7 +3184,12 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
         for paths in ([], ["from-index.json"]):
             with self.subTest(paths=paths):
                 conflicts: RepositoryConflicts = {"paths": paths, "total": len(paths)}
-                alert = MergeFailure(instance, error, conflicts=conflicts)
+                alert = MergeFailure(
+                    instance,
+                    error,
+                    conflicts=conflicts,
+                    repository_owner_id=component.pk,
+                )
                 summary = alert.render(user).split("<details", 1)[0]
                 self.assertNotIn("from-status.json", summary)
                 self.assertEqual("from-index.json" in summary, bool(paths))
@@ -3615,7 +3657,9 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
         instance = cast(
             "Alert",
             SimpleNamespace(
-                component=SimpleNamespace(vcs="git"), details={}, timestamp=None
+                component=SimpleNamespace(vcs="git", pk=1, linked_component_id=None),
+                details={},
+                timestamp=None,
             ),
         )
         for error, instruction, advice in (
@@ -3630,7 +3674,7 @@ class RepositoryAlertTemplateTest(SimpleTestCase):
                 "Ask the server administrators to verify the fingerprint and add the host key.",
             ),
         ):
-            alert = UpdateFailure(instance, error)
+            alert = UpdateFailure(instance, error, repository_owner_id=1)
             for permissions, contact_form, can_manage in (
                 ({"management.use", "management.configure"}, "reply-to", True),
                 ({"management.use"}, "reply-to", False),

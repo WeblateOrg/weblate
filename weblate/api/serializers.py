@@ -69,6 +69,7 @@ from weblate.trans.actions import ActionEvents
 from weblate.trans.alerts.vcs import (
     REPOSITORY_DIVERGENCE_ALERTS,
     REPOSITORY_DIVERGENCE_DETAILS,
+    REPOSITORY_FAILURE_ALERTS,
 )
 from weblate.trans.component_copy import (
     get_inherited_component_fields,
@@ -4923,8 +4924,25 @@ def filter_alert_details(
     details: dict[str, Any],
     user: User | None,
     visible_ids: set[int] | None = None,
+    *,
+    component: Component | None = None,
 ) -> dict[str, Any]:
     """Keep sensitive alert details within the requester's view scope."""
+    if name in REPOSITORY_FAILURE_ALERTS:
+        # History can outlive both the alert and the repository link. Keep
+        # diagnostics on the original component, with no internal owner ID.
+        owner_id = details.get("repository_owner_id")
+        if component is None:
+            return {}
+        if owner_id is not None and owner_id != (
+            component.linked_component_id or component.pk
+        ):
+            return {}
+        if owner_id != component.pk and (user is None or not user.is_superuser):
+            return {}
+        return {
+            key: value for key, value in details.items() if key != "repository_owner_id"
+        }
     if name in REPOSITORY_DIVERGENCE_ALERTS:
         return {
             key: value
@@ -4991,6 +5009,7 @@ class AlertSerializer(serializers.ModelSerializer[Alert]):
                 details,
                 getattr(request, "user", None),
                 self.context.get("visible_conflict_ids"),
+                component=self.context.get("alert_component"),
             )
         return data
 
@@ -5152,9 +5171,11 @@ class ChangeSerializer(RemovableSerializer[Change]):
             and change.alert.name == "ConflictingRepositorySetup"
         ) or change.details.get("alert") == "ConflictingRepositorySetup":
             self.get_visible_conflict_ids(change)
-        serializer = AlertSerializer(context=self.context)
+        serializer = AlertSerializer(
+            change.alert, context={**self.context, "alert_component": change.component}
+        )
         if change.alert_id is not None:
-            data = dict(AlertSerializer(change.alert, context=self.context).data)
+            data = dict(serializer.data)
         elif change.action == ActionEvents.ALERT_DISMISSED and isinstance(
             change.details.get("alert_snapshot"), dict
         ):
@@ -5169,11 +5190,19 @@ class ChangeSerializer(RemovableSerializer[Change]):
                     "timestamp",
                     "updated",
                     "severity",
-                    "details",
                     "category",
                 ):
                     if field in snapshot:
                         data[field] = snapshot[field]
+                if isinstance(snapshot.get("details"), dict):
+                    request = self.context.get("request")
+                    data["details"] = filter_alert_details(
+                        data["name"],
+                        snapshot["details"],
+                        getattr(request, "user", None),
+                        self.context.get("visible_conflict_ids"),
+                        component=change.component,
+                    )
             data["dismissed_at"] = serializer.fields["dismissed_at"].to_representation(
                 change.timestamp
             )
@@ -5186,17 +5215,6 @@ class ChangeSerializer(RemovableSerializer[Change]):
         if not self.can_view_alert_details():
             data["details"] = {}
             data["dismissal_reason"] = ""
-        elif isinstance(data.get("details"), dict):
-            request = self.context.get("request")
-            name = data["name"]
-            data["details"] = filter_alert_details(
-                name,
-                data["details"],
-                getattr(request, "user", None),
-                self.get_visible_conflict_ids(change)
-                if name == "ConflictingRepositorySetup"
-                else None,
-            )
         return data
 
     def to_representation(self, instance):
@@ -5242,6 +5260,7 @@ class ChangeSerializer(RemovableSerializer[Change]):
             if (
                 alert_name in {"ConflictingRepositorySetup", "DuplicateFilemask"}
                 or alert_name in REPOSITORY_DIVERGENCE_ALERTS
+                or alert_name in REPOSITORY_FAILURE_ALERTS
             ):
                 details = deepcopy(details)
                 data["details"] = details
@@ -5258,6 +5277,7 @@ class ChangeSerializer(RemovableSerializer[Change]):
                         self.get_visible_conflict_ids(instance)
                         if alert_name == "ConflictingRepositorySetup"
                         else None,
+                        component=instance.component,
                     )
         if self.can_view_alert_details():
             return data

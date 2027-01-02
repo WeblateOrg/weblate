@@ -70,7 +70,7 @@ from weblate.trans.alerts.registry import (
     get_import_alerts,
     update_alerts,
 )
-from weblate.trans.alerts.vcs import RepositoryChanges
+from weblate.trans.alerts.vcs import REPOSITORY_FAILURE_ALERTS, RepositoryChanges
 from weblate.trans.defines import (
     BRANCH_LENGTH,
     CATEGORY_DEPTH,
@@ -5467,6 +5467,10 @@ class Component(  # ruff: ignore[too-many-public-methods]
         if is_removed_component(self.pk):
             return
         alert_class = get_alert_class(alert)
+        if alert in REPOSITORY_FAILURE_ALERTS:
+            details.setdefault(
+                "repository_owner_id", self.linked_component_id or self.pk
+            )
         if alert in LOCKING_ALERTS and alert_class.link_wide:
             with transaction.atomic():
                 Component.objects.get_for_update(pk=self.pk)

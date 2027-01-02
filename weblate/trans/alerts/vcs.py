@@ -55,6 +55,16 @@ if TYPE_CHECKING:
     from weblate.vcs.base import RepositoryConflicts
 
 
+REPOSITORY_FAILURE_ALERTS = frozenset(
+    {
+        "MergeFailure",
+        "RepositoryOperationFailure",
+        "PushFailure",
+        "UpdateFailure",
+        "AutomergeFailure",
+        "PullRequestUpdateFailure",
+    }
+)
 REPOSITORY_DIVERGENCE_ALERTS = ("RepositoryOutdated", "RepositoryChanges")
 REPOSITORY_BACKLOG_FINGERPRINT = "backlog_fingerprint"
 REPOSITORY_DIVERGENCE_DETAILS = frozenset(
@@ -254,7 +264,9 @@ class RepositoryErrorAlert(ErrorAlert):
         instance,
         error: str | RepositoryStructuredError,
         diagnoses: list[RepositoryDiagnosis] | None = None,
+        repository_owner_id: int | None = None,
     ) -> None:
+        self.repository_owner_id = repository_owner_id
         self.stored_error = error
         canonical_error = format_stored_repository_error(error)
         super().__init__(instance, canonical_error)
@@ -263,6 +275,22 @@ class RepositoryErrorAlert(ErrorAlert):
             if diagnoses is None
             else diagnoses
         )
+
+    def can_view_diagnostics(self, user: User | None) -> bool:
+        if not self.link_wide:
+            return True
+        component = self.instance.component
+        if self.repository_owner_id != (component.linked_component_id or component.pk):
+            # Legacy alerts and alerts retained after relinking lack a trusted owner.
+            return False
+        return component.linked_component_id is None or (
+            user is not None and bool(user.has_perm("meta:vcs.status", component))
+        )
+
+    def render(self, user: User) -> str:
+        if not self.can_view_diagnostics(user):
+            return ""
+        return super().render(user)
 
     def get_context(self, user: User) -> dict[str, Any]:
         result = super().get_context(user)
@@ -307,7 +335,7 @@ class RepositoryErrorAlert(ErrorAlert):
         )
 
     def get_instance_documentation_url(self, user: User | None = None) -> str:
-        if self.is_repository_url_error:
+        if self.is_repository_url_error and self.can_view_diagnostics(user):
             return get_doc_url("vcs", "vcs-repository-url-troubleshooting", user=user)
         return super().get_instance_documentation_url(user)
 
@@ -374,7 +402,7 @@ class RepositoryErrorAlert(ErrorAlert):
         identity_details = {
             key: value
             for key, value in details.items()
-            if key not in {"diagnoses", "error"}
+            if key not in {"diagnoses", "error", "repository_owner_id"}
         }
         if error := details.get("error"):
             identity_details["error"] = normalize_repository_error_fingerprint(
@@ -444,8 +472,9 @@ class MergeFailure(RepositoryErrorAlert):
         error: str | RepositoryStructuredError,
         diagnoses: list[RepositoryDiagnosis] | None = None,
         conflicts: RepositoryConflicts | None = None,
+        repository_owner_id: int | None = None,
     ) -> None:
-        super().__init__(instance, error, diagnoses)
+        super().__init__(instance, error, diagnoses, repository_owner_id)
         self.conflicts = conflicts
 
     def get_legacy_conflicts(self) -> RepositoryConflicts:
