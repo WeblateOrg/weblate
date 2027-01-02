@@ -19,6 +19,7 @@ DEFAULT_WEBLATE_ADDONS: tuple[str, ...] = (
     "weblate.addons.cleanup.ResetAddon",
     "weblate.addons.consistency.LanguageConsistencyAddon",
     "weblate.addons.discovery.DiscoveryAddon",
+    "weblate.addons.discovery.BranchDiscoveryAddon",
     "weblate.addons.autotranslate.AutoTranslateAddon",
     "weblate.addons.ai.AIEvaluationAddon",
     "weblate.addons.flags.SourceEditAddon",

@@ -167,6 +167,9 @@ class TestGithubAppHookUtils(TestCase):
         self.assertFalse(verify_webhook_signature(b"t", "invalid", "s"))
 
         self.assertFalse(verify_webhook_signature(b"t", "", "s"))
+        self.assertFalse(
+            verify_webhook_signature(payload, sign_webhook_payload(payload, ""), "")
+        )
 
     def test_verify_webhook_signature_non_ascii(self) -> None:
         for signature in ("sha256=é", "sha256=" + "é" * 64, "sha256=🔒"):
